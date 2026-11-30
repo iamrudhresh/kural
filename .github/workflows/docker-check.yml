@@ -1,0 +1,46 @@
+# Starts the app the way a judge would: fresh checkout, no .env, one compose command.
+name: Docker check
+on:
+  push:
+    branches: [ci/docker-check]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: No .env file present
+        run: test ! -f .env
+      - name: Build and start
+        run: docker compose up --build -d
+      - name: App answers on port 3000
+        run: |
+          set -eux
+          curl -sSf --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/ -o page.html
+          grep -q 'Kural Saatchi' page.html
+          curl -sSf http://localhost:3000/ledger.js | grep -q totals
+          curl -sSf http://localhost:3000/api/config | tee config.json; echo
+          grep -q '"ai":false' config.json
+          curl -sSf -H 'Content-Type: application/json' --data '{"text":"Full day today, two hours overtime, took 200 advance"}' http://localhost:3000/api/parse | tee parse.json; echo
+          jq -e '.day == 1 and .overtime_hours == 2 and .advance == 200' parse.json
+      - name: Language screen renders in Chrome
+        run: |
+          set -eux
+          google-chrome --headless=new --disable-gpu --virtual-time-budget=5000 --dump-dom http://localhost:3000/ > dom.html
+          grep -q 'id="viewLang" class="view"' dom.html
+      - name: Container health check passes
+        run: |
+          for i in $(seq 1 45); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q kural-saatchi)")
+            echo "health: $status"
+            [ "$status" = healthy ] && exit 0
+            [ "$status" = unhealthy ] && break
+            sleep 2
+          done
+          docker inspect --format '{{json .State.Health}}' "$(docker compose ps -q kural-saatchi)"
+          exit 1
+      - name: Container logs
+        if: always()
+        run: docker compose ps && docker compose logs
