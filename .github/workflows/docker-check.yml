@@ -21,6 +21,12 @@ jobs:
           curl -sSf --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/ -o page.html
           grep -q 'Kural Saatchi' page.html
           curl -sSf http://localhost:3000/ledger.js | grep -q totals
+          curl -sSf http://localhost:3000/about.html | grep -q 'Try a sentence'
+          curl -sSf http://localhost:3000/about.js -o /dev/null
+          curl -sSf http://localhost:3000/about.css -o /dev/null
+          for f in app-home app-readback app-statement; do
+            curl -sSf -o /dev/null -w '%{content_type}' http://localhost:3000/img/$f.jpg | grep -q image/jpeg
+          done
           curl -sSf http://localhost:3000/api/config | tee config.json; echo
           grep -q '"ai":false' config.json
           curl -sSf -H 'Content-Type: application/json' --data '{"text":"Full day today, two hours overtime, took 200 advance"}' http://localhost:3000/api/parse | tee parse.json; echo
