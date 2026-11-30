@@ -424,18 +424,19 @@
     const entries = [];
     const day = new Date(); day.setHours(18, 30, 0, 0);
     let worked = 0;
-    const saturdays = [];
-    // 19 working days before today, skipping Sundays; an advance of ₹1,000 on four Saturdays.
+    const advanceTimes = [];
+    // 19 working days before today, skipping Sundays; an advance of ₹1,000 on every fifth one.
+    // Counting working days (not weekdays) gives four advances whenever the demo is loaded.
     while (worked < 19) {
       day.setDate(day.getDate() - 1);
       if (day.getDay() === 0) continue;
       entries.push({ id: Store.id(), jobId: job.id, at: day.getTime(), day: 1, overtime_hours: 0, advance: 0, transcript: 'demo', status: 'confirmed', hasAudio: false });
-      if (day.getDay() === 6) saturdays.push(day.getTime() + 60000);
+      if (worked % 5 === 2) advanceTimes.push(day.getTime() + 60000);
       worked++;
     }
     job.createdAt = day.getTime() - 3600000;
     job.confirmedAt = job.createdAt;
-    saturdays.slice(0, 4).forEach((at) => entries.push({ id: Store.id(), jobId: job.id, at, day: null, overtime_hours: 0, advance: 1000, transcript: 'demo', status: 'confirmed', hasAudio: false }));
+    advanceTimes.forEach((at) => entries.push({ id: Store.id(), jobId: job.id, at, day: null, overtime_hours: 0, advance: 1000, transcript: 'demo', status: 'confirmed', hasAudio: false }));
     S.jobs = S.jobs.filter((j) => j.maistry !== 'Murugan').concat(job);
     S.entries = S.entries.filter((e) => S.jobs.some((j) => j.id === e.jobId)).concat(entries);
     S.activeJobId = job.id;

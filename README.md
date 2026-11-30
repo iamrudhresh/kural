@@ -65,7 +65,7 @@ src/llm.js          optional AI fallback for sentences the parser can't read
 public/app.js       voice flow: listen, read back, confirm, fallbacks, statement
 public/voice.js     speech recognition + recording + text-to-speech
 public/store.js     data on the worker's own phone (localStorage + IndexedDB for clips)
-test/               16 tests covering the sentences above
+test/               17 tests: the sentences above, wage maths and demo data
 ```
 
 - **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.

@@ -122,3 +122,21 @@ test('ledger maths matches the Activity 1 example', () => {
   entries[entries.length - 1].status = 'replaced';
   assert.equal(Ledger.totals(job, entries).due, 11200);
 });
+
+// Judges and the demo video rely on these totals, whatever day the demo is loaded.
+test('Load demo gives the same totals on every day of the week', () => {
+  const app = require('node:fs').readFileSync(require.resolve('../public/app.js'), 'utf8');
+  const source = app.slice(app.indexOf('function loadDemo()'), app.indexOf('// ---------- Small helpers'));
+  for (let date = 1; date <= 7; date++) {
+    class Today extends Date {
+      constructor(...args) { if (args.length) super(...args); else super(2026, 11, date, 20); }
+    }
+    let id = 0;
+    const S = { jobs: [], entries: [] };
+    new Function('Date', 'Store', 'S', 'persist', 'render', `${source}; loadDemo();`)(
+      Today, { id: () => `id${id++}` }, S, () => {}, () => {});
+    const t = Ledger.totals(S.jobs[0], S.entries);
+    assert.deepEqual([t.days, t.earned, t.received, t.due], [19, 15200, 4000, 11200], new Today().toDateString());
+    assert.ok(S.entries.every((e) => e.at >= S.jobs[0].createdAt && e.at < new Today().setHours(0, 0, 0, 0)), 'entries sit between job start and yesterday');
+  }
+});
