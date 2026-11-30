@@ -1,0 +1,455 @@
+// The voice flow. Every spoken entry is read back and confirmed before it is saved.
+// Nothing is ever erased: a corrected entry is marked "replaced" and kept as evidence.
+// Plain TypeScript with the browser passed in, so the whole flow can be tested.
+
+import { buildDemo } from '../../lib/demo.ts';
+import { I18N, LABELS, type LabelKey } from '../../lib/i18n.ts';
+import { totals } from '../../lib/ledger.ts';
+import { emptyData, type Store } from '../../lib/store.ts';
+import type { AppData, Entry, Job, Lang, Place, Understanding } from '../../lib/types.ts';
+import type { ListenResult, Voice } from '../../lib/voice.ts';
+
+export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';
+export type View = 'lang' | 'home' | 'statement';
+
+export interface ConfirmView {
+  fields: [string, string][];
+  warning: string;
+}
+
+export interface Fallback {
+  day: number | null;
+  ot: number;
+  advance: string;
+}
+
+export interface FlowState {
+  view: View;
+  data: AppData;
+  mode: Mode;
+  status: 'tap' | 'listening' | 'thinking';
+  heard: string;
+  reply: string;
+  confirm: ConfirmView | null;
+  maistry: { jobId: string; secondsLeft: number | null } | null;
+  fallback: Fallback | null;
+  typeOpen: boolean;
+  speechNotice: boolean;
+  todayDismissed: boolean;
+}
+
+export interface Deps {
+  voice: Voice;
+  store: Store;
+  parse: (body: Record<string, unknown>) => Promise<Understanding>;
+  place: () => Promise<Place | null>;
+  now: () => number;
+}
+
+type Spoken = Pick<Understanding, 'day' | 'overtime_hours' | 'advance'> & Partial<Understanding>;
+
+type Pending =
+  | { kind: 'job' | 'entry' | 'payment'; data: Spoken; audio: Blob | null; transcript: string }
+  | { kind: 'undo'; entryId: string };
+
+export const rupees = (n: number) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+
+export const initialState: FlowState = {
+  view: 'lang', data: emptyData(), mode: 'idle', status: 'tap', heard: '', reply: '', confirm: null,
+  maistry: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
+};
+
+export function createFlow(deps: Deps) {
+  const { voice, store } = deps;
+  let state: FlowState = initialState;
+  const listeners = new Set<() => void>();
+
+  let pending: Pending | null = null;
+  let failCount = 0; // unheard or not understood in a row
+  let noCount = 0; // "no" answers to read-backs
+  let lastHeard: Understanding | null = null; // used to pre-fill the buttons
+  let typed = false; // last input came from the keyboard, so don't auto-listen
+
+  function set(patch: Partial<FlowState>) {
+    state = { ...state, ...patch };
+    listeners.forEach((fn) => fn());
+  }
+
+  const lang = (): Lang => state.data.lang || 'ta';
+  const T = () => I18N[lang()];
+  const plain = (key: LabelKey) => LABELS[key][lang() === 'ta' ? 0 : 1];
+  const activeJob = () => state.data.jobs.find((j) => j.id === state.data.activeJobId) || null;
+  const totalsFor = (job: Job) => totals(job, state.data.entries);
+
+  /** Save to the phone and refresh the screen. */
+  function persist(patch: Partial<AppData> = {}) {
+    const data = { ...state.data, ...patch };
+    store.save(data);
+    set({ data });
+  }
+  const addEntry = (entry: Entry) => persist({ entries: [...state.data.entries, entry] });
+  const updateEntry = (id: string, patch: Partial<Entry>) =>
+    persist({ entries: state.data.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+  const updateJob = (id: string, patch: Partial<Job>) =>
+    persist({ jobs: state.data.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j)) });
+
+  /** How a saved entry reads in the history. It never says "today". */
+  function describeEntry(e: Pick<Entry, 'day' | 'overtime_hours' | 'advance'>) {
+    if (e.day === null && !e.overtime_hours && e.advance) return `${rupees(e.advance)} ${plain('adv')}`;
+    return T().entryParts(e, e.day === null ? '' : T().day[e.day], false) || '—';
+  }
+
+  // Shows the reply on screen and speaks it. Screen text is always shown,
+  // so the app still works on phones with no Tamil/Hindi voice installed.
+  async function say(text: string) {
+    set({ reply: text });
+    await voice.speak(text, T().speechLang);
+  }
+
+  // After a question, listen straight away, but only if the worker is using voice.
+  function autoListen() {
+    if (voice.canListen() && !typed) void micTap();
+  }
+
+  // ---------- Listening ----------
+  async function micTap() {
+    if (state.mode === 'listening' || state.mode === 'maistry') return;
+    if (!voice.canListen()) return set({ speechNotice: true, typeOpen: true });
+    typed = false;
+    const before: Mode = state.mode;
+    set({ mode: 'listening', status: 'listening' });
+    const r = await voice.listen(T().speechLang);
+    // The worker may have pressed Yes or No while we were listening.
+    if (before === 'confirm' && !pending) return set({ mode: 'idle', status: 'tap' });
+    set({ mode: before, status: 'tap' });
+    if (r.error) return onNotHeard(r);
+    set({ heard: r.transcript || '' });
+    await handleText(r.transcript || '', r.audio || null);
+  }
+
+  async function onNotHeard(r: ListenResult) {
+    if (r.error === 'not-allowed') return say(T().micDenied);
+    failCount++;
+    await keepUnclearAudio(r.audio || null);
+    if (failCount >= 2) return openFallback(T().useButtons);
+    await say(T().notHeard);
+  }
+
+  // Audio that could not be understood is still kept, marked "to be checked".
+  async function keepUnclearAudio(audio: Blob | null) {
+    const job = activeJob();
+    if (!audio || !job) return;
+    const id = store.id();
+    const hasAudio = await store.putClip(id, audio);
+    addEntry({ id, jobId: job.id, at: deps.now(), day: null, overtime_hours: 0, advance: 0, transcript: '', status: 'to_check', hasAudio });
+  }
+
+  async function handleText(text: string, audio: Blob | null = null): Promise<void> {
+    set({ status: 'thinking' });
+    const job = activeJob();
+    let r: Understanding;
+    try {
+      r = await deps.parse({
+        text,
+        lang: lang(),
+        maistries: state.data.jobs.map((j) => j.maistry).filter(Boolean),
+        job: job ? { rate: job.rate } : null,
+        due: job ? totalsFor(job).due : undefined,
+      });
+    } catch {
+      set({ status: 'tap' });
+      return say(T().notUnderstood);
+    }
+    set({ status: 'tap' });
+    lastHeard = r;
+
+    // Answering a read-back
+    if (state.mode === 'confirm') {
+      if (r.intent === 'yes') return commit();
+      if (r.intent === 'no') return onNo();
+      if (['new_job', 'daily_entry', 'payment'].includes(r.intent)) {
+        set({ mode: 'idle' });
+        return handleText(text, audio);
+      }
+      await say(T().isRight);
+      return autoListen();
+    }
+
+    // Answering "Full day or half day?"
+    if (state.mode === 'askDay' && pending && pending.kind !== 'undo') {
+      if (r.day !== null && r.day !== undefined) {
+        pending.data = { ...pending.data, day: r.day };
+        return readBack();
+      }
+      return say(T().askDay);
+    }
+
+    switch (r.intent) {
+      case 'new_job':
+        failCount = 0;
+        pending = { kind: 'job', data: r, audio, transcript: text };
+        return readBack();
+      case 'daily_entry':
+      case 'payment':
+        failCount = 0;
+        if (!activeJob()) return say(T().noJob);
+        pending = { kind: r.intent === 'payment' ? 'payment' : 'entry', data: r, audio, transcript: text };
+        if (r.intent === 'daily_entry' && r.day === null) {
+          set({ mode: 'askDay' });
+          await say(T().askDay);
+          return autoListen();
+        }
+        return readBack();
+      case 'balance':
+        return answerBalance(r);
+      case 'statement':
+        return openStatement(true);
+      case 'undo':
+        return askUndo();
+      case 'yes':
+      case 'no':
+        return say(T().notUnderstood);
+      default:
+        failCount++;
+        await keepUnclearAudio(audio);
+        if (failCount >= 2) return openFallback(T().useButtons);
+        return say(T().notUnderstood);
+    }
+  }
+
+  // ---------- Read back, then confirm ----------
+  async function readBack() {
+    if (!pending || pending.kind === 'undo') return;
+    const t = T();
+    const d = pending.data;
+    let text: string;
+    let fields: [string, string][];
+    if (pending.kind === 'job') {
+      const job = { maistry: d.maistry ?? null, site: d.site ?? null, rate: d.rate ?? null };
+      text = t.confirmJob(job);
+      fields = [[plain('maistryConfirm').split(' ')[0], job.maistry || '?'], [plain('site'), job.site || '—'], [plain('wage'), job.rate ? rupees(job.rate) : '?']];
+    } else if (pending.kind === 'payment') {
+      text = t.confirmPayment(activeJob()?.maistry || '?', d.advance);
+      fields = [[plain('adv'), rupees(d.advance)]];
+    } else {
+      const dayText = d.day === null ? '' : t.day[d.day];
+      text = t.confirmEntry(t.entryParts(d, dayText));
+      fields = [[plain('work'), dayText || '—'], [plain('ot'), `${d.overtime_hours || 0}`], [plain('adv'), rupees(d.advance)]];
+    }
+    const warning = (d.warnings || []).map((w) => t.warn[w]).filter(Boolean).join(' ');
+    if (warning) text = `${t.check}${warning} ${text}`;
+
+    set({ confirm: { fields, warning }, fallback: null, mode: 'confirm' });
+    await say(text);
+    // Listen for the yes or no straight after the question.
+    if (state.mode === 'confirm') autoListen();
+  }
+
+  async function onNo() {
+    noCount++;
+    pending = null;
+    set({ confirm: null, mode: 'idle' });
+    if (noCount >= 2) {
+      noCount = 0;
+      return openFallback(T().useButtons);
+    }
+    await say(T().repeat);
+    autoListen();
+  }
+
+  async function commit() {
+    const p = pending;
+    pending = null;
+    noCount = 0;
+    failCount = 0;
+    set({ confirm: null, mode: 'idle' });
+    if (!p) return;
+    const t = T();
+
+    if (p.kind === 'undo') {
+      updateEntry(p.entryId, { status: 'replaced' });
+      return say(t.undone);
+    }
+
+    if (p.kind === 'job') {
+      const job: Job = {
+        id: store.id(), maistry: p.data.maistry ?? null, site: p.data.site ?? null, rate: p.data.rate || 0,
+        createdAt: deps.now(), confirmed: false, confirmAudioId: null, transcript: p.transcript,
+      };
+      if (p.audio) job.hasAudio = await store.putClip(job.id, p.audio);
+      persist({ jobs: [...state.data.jobs, job], activeJobId: job.id });
+      await say(t.savedJob);
+      return set({ maistry: { jobId: job.id, secondsLeft: null } });
+    }
+
+    const job = activeJob();
+    if (!job) return say(t.noJob);
+    const id = store.id();
+    const hasAudio = p.audio ? await store.putClip(id, p.audio) : false;
+    addEntry({
+      id, jobId: job.id, at: deps.now(),
+      day: p.kind === 'payment' ? null : p.data.day,
+      overtime_hours: p.kind === 'payment' ? 0 : p.data.overtime_hours || 0,
+      advance: p.data.advance || 0,
+      transcript: p.transcript, status: 'confirmed', hasAudio, place: null,
+    });
+    void deps.place().then((place) => { if (place) updateEntry(id, { place }); });
+    await say(t.savedEntry(job.maistry || '?', totalsFor(job).due));
+  }
+
+  // ---------- Balance, statement, undo ----------
+  async function answerBalance(r: Understanding) {
+    let job = activeJob();
+    if (!job) return say(T().noJob);
+    let prefix = '';
+    if (r.maistry) {
+      const match = state.data.jobs.find((j) => j.maistry === r.maistry);
+      if (match) {
+        job = match;
+        persist({ activeJobId: match.id });
+      }
+      if (!r.transcript.toLowerCase().includes(r.maistry.toLowerCase())) prefix = `${T().didYouMean(r.maistry)} `;
+    }
+    return say(prefix + T().balance(totalsFor(job)));
+  }
+
+  async function askUndo() {
+    const job = activeJob();
+    const last = job && state.data.entries
+      .filter((e) => e.jobId === job.id && e.status !== 'replaced')
+      .sort((a, b) => b.at - a.at)[0];
+    if (!last) return say(T().notUnderstood);
+    pending = { kind: 'undo', entryId: last.id };
+    set({ confirm: { fields: [[new Date(last.at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), describeEntry(last)]], warning: '' }, mode: 'confirm' });
+    await say(T().undoConfirm(describeEntry(last)));
+    if (state.mode === 'confirm') autoListen();
+  }
+
+  async function openStatement(speak: boolean) {
+    const job = activeJob();
+    if (!job) return say(T().noJob);
+    set({ view: 'statement' });
+    if (speak) await say(`${T().statement} ${T().balance(totalsFor(job))}`);
+  }
+
+  // ---------- Maistry confirmation ----------
+  async function recordMaistry() {
+    const box = state.maistry;
+    if (!box) return;
+    let left = 6;
+    set({ mode: 'maistry', maistry: { ...box, secondsLeft: left } });
+    const tick = setInterval(() => set({ maistry: { ...box, secondsLeft: Math.max(0, --left) } }), 1000);
+    const clip = await voice.recordClip(6);
+    clearInterval(tick);
+    set({ mode: 'idle', maistry: null });
+    if (!clip) return;
+    const clipId = `${box.jobId}-maistry`;
+    await store.putClip(clipId, clip);
+    updateJob(box.jobId, { confirmAudioId: clipId, confirmed: true, confirmedAt: deps.now() });
+    await say(T().maistrySaved);
+  }
+
+  // ---------- Fallback buttons after two failures ----------
+  async function openFallback(message: string) {
+    failCount = 0;
+    pending = null;
+    set({
+      mode: 'idle', confirm: null,
+      fallback: { day: lastHeard?.day ?? null, ot: lastHeard?.overtime_hours || 0, advance: String(lastHeard?.advance || 0) },
+    });
+    await say(message);
+  }
+
+  async function saveFallback() {
+    const f = state.fallback;
+    if (!f) return;
+    if (!activeJob()) return say(T().noJob);
+    const advance = Number(f.advance) || 0;
+    if (f.day === null && !advance) return say(T().askDay);
+    pending = {
+      kind: f.day === null ? 'payment' : 'entry',
+      data: { day: f.day, overtime_hours: f.ot, advance },
+      audio: null,
+      transcript: '(buttons)',
+    };
+    set({ fallback: null });
+    await commit();
+  }
+
+  // ---------- Screens and demo data ----------
+  function setLang(next: Lang) {
+    persist({ lang: next });
+    set({ view: 'home', status: 'tap' });
+  }
+
+  function loadDemo() {
+    const { job, entries } = buildDemo(deps.now(), store.id);
+    const jobs = [...state.data.jobs.filter((j) => j.maistry !== 'Murugan'), job];
+    const kept = state.data.entries.filter((e) => jobs.some((j) => j.id === e.jobId));
+    persist({ jobs, entries: [...kept, ...entries], activeJobId: job.id });
+  }
+
+  /** Called once in the browser. `search` is the page's query string. */
+  function init(search: string) {
+    const data = store.load();
+    set({ data, view: data.lang ? 'home' : 'lang' });
+    // "?demo=1" (from the landing page) opens with the example. It never touches saved work.
+    const query = new URLSearchParams(search);
+    if (query.get('demo') === '1' && !data.jobs.length) {
+      setLang(query.get('lang') === 'hi' ? 'hi' : data.lang || 'ta');
+      loadDemo();
+    }
+  }
+
+  async function reset() {
+    pending = null;
+    const data = { ...emptyData(), lang: state.data.lang };
+    store.save(data);
+    set({ ...initialState, view: 'home', data });
+    await store.clearClips();
+  }
+
+  return {
+    getState: () => state,
+    subscribe(fn: () => void) {
+      listeners.add(fn);
+      return () => { listeners.delete(fn); };
+    },
+    init,
+    setLang,
+    loadDemo,
+    reset,
+    micTap,
+    describeEntry,
+    submitText(text: string) {
+      const value = text.trim();
+      if (!value) return Promise.resolve();
+      typed = true;
+      set({ heard: value });
+      return handleText(value);
+    },
+    yes: commit,
+    no: onNo,
+    recordMaistry,
+    skipMaistry: () => set({ maistry: null }),
+    editFallback(patch: Partial<Fallback>) {
+      if (state.fallback) set({ fallback: { ...state.fallback, ...patch } });
+    },
+    saveFallback,
+    selectJob: (id: string) => persist({ activeJobId: id }),
+    openStatement: () => openStatement(false),
+    back: () => set({ view: 'home' }),
+    setTypeOpen: (typeOpen: boolean) => set({ typeOpen }),
+    async answerToday() {
+      set({ todayDismissed: true });
+      typed = false;
+      await say(T().askToday);
+      await micTap();
+    },
+    async playClip(id: string) {
+      voice.play(await store.getClip(id));
+    },
+  };
+}
+
+export type Flow = ReturnType<typeof createFlow>;

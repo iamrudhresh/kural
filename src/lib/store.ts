@@ -1,0 +1,81 @@
+// Storage on the worker's own phone. No login, no server copy.
+// Jobs and entries live in localStorage; voice clips (the evidence) in IndexedDB.
+
+import type { AppData } from './types.ts';
+
+const KEY = 'kural-saatchi-v1';
+
+export const emptyData = (): AppData => ({ lang: null, jobs: [], activeJobId: null, entries: [] });
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+function db() {
+  if (!('indexedDB' in window)) return Promise.reject(new Error('no indexedDB'));
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open('kural-saatchi-audio', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('clips');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+export const browserStore = {
+  load(): AppData {
+    try {
+      return { ...emptyData(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+    } catch {
+      return emptyData();
+    }
+  },
+
+  save(data: AppData) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Could not save', e);
+    }
+  },
+
+  async putClip(id: string, blob: Blob) {
+    try {
+      const d = await db();
+      await new Promise<void>((resolve, reject) => {
+        const tx = d.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put(blob, id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      return true;
+    } catch (e) {
+      console.warn('Clip not saved', e);
+      return false;
+    }
+  },
+
+  async getClip(id: string): Promise<Blob | null> {
+    try {
+      const d = await db();
+      return await new Promise((resolve, reject) => {
+        const req = d.transaction('clips').objectStore('clips').get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return null;
+    }
+  },
+
+  async clearClips() {
+    try {
+      const d = await db();
+      d.transaction('clips', 'readwrite').objectStore('clips').clear();
+    } catch {
+      /* nothing to clear */
+    }
+  },
+
+  id: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+};
+
+export type Store = typeof browserStore;

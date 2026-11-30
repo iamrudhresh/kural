@@ -8,7 +8,7 @@ On construction sites, the daily wage is agreed by word of mouth. At settlement 
 Kural Saatchi ("voice witness") lets the worker build that proof by speaking one sentence a day,
 in Tamil or Hindi, mixed with English as people really talk.
 
-See **/about.html** (for example http://localhost:3000/about.html) for a visual walkthrough.
+See **/about** (http://localhost:3000/about) for a visual walkthrough.
 
 ## Run it
 
@@ -18,8 +18,14 @@ docker compose up --build
 
 Open **http://localhost:3000** in Chrome. No API keys and no `.env` file are needed.
 
-Without Docker: `node server.js` (Node 18+, no `npm install` needed).
-Run the tests: `npm test`.
+Without Docker (Node 22.18 or newer):
+
+```bash
+npm install
+npm run build && npm start
+```
+
+Run the tests: `npm test`. Check types: `npm run typecheck`.
 
 > Voice input uses Chrome's built-in speech recognition (Tamil `ta-IN`, Hindi `hi-IN`).
 > The microphone works on `localhost` or HTTPS. In other browsers, use **Type instead**:
@@ -59,15 +65,19 @@ Run the tests: `npm test`.
 
 ## How it is built
 
+Next.js (App Router), React, TypeScript, Tailwind CSS and shadcn/ui.
+
 ```
-server.js           zero-dependency Node HTTP server, /api/parse, /api/config
-src/parser.js       Tamil/Hindi/English intent + number parser (no AI key needed)
-src/ledger.js       wage maths, shared by server tests and browser
-src/llm.js          optional AI fallback for sentences the parser can't read
-public/app.js       voice flow: listen, read back, confirm, fallbacks, statement
-public/voice.js     speech recognition + recording + text-to-speech
-public/store.js     data on the worker's own phone (localStorage + IndexedDB for clips)
-test/               18 tests: the sentences above, wage maths, demo data and history wording
+src/app/                      pages (/ and /about) and API routes (/api/parse, /api/config, /api/health)
+src/features/wage-record/     the voice flow (controller.ts) and its screens
+src/features/landing/         the register and "try a sentence" on /about
+src/components/ui/            shadcn/ui components
+src/lib/parser.ts             Tamil/Hindi/English intent and number parser (no AI key needed)
+src/lib/ledger.ts             wage maths
+src/lib/voice.ts              speech recognition, recording and text-to-speech
+src/lib/store.ts              data on the worker's own phone (localStorage + IndexedDB for clips)
+src/lib/llm.ts                optional AI fallback for sentences the parser can't read
+tests/                        26 tests: spoken sentences, wage maths and the full voice flow
 ```
 
 - **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.

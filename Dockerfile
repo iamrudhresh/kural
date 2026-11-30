@@ -1,11 +1,22 @@
-FROM node:20-alpine
+FROM node:22-alpine AS base
 WORKDIR /app
-# No npm dependencies: the server uses only Node's built-in modules.
-COPY package.json ./
-COPY server.js ./
-COPY src ./src
-COPY public ./public
-ENV PORT=3000
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS deps
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+FROM base AS build
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+FROM base AS run
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+USER node
 EXPOSE 3000
 # 127.0.0.1, not localhost: Alpine tries IPv6 first, and the server listens on IPv4.
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1

@@ -1,0 +1,59 @@
+# Tests the code, then starts the app the way a judge would: fresh checkout, no .env, one command.
+name: CI
+on:
+  push:
+    branches: [main, 'feature/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run typecheck
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: No .env file present
+        run: test ! -f .env
+      - name: Build and start
+        run: docker compose up --build -d
+      - name: App answers on port 3000
+        run: |
+          set -eux
+          curl -sSf --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/ -o page.html
+          grep -q 'Kural Saatchi' page.html
+          grep -q 'id="viewLang"' page.html
+          curl -sSf http://localhost:3000/about -o about.html
+          grep -q 'Say it the way a worker would' about.html
+          curl -sSfL http://localhost:3000/about.html -o /dev/null
+          for f in app-home app-readback app-statement; do
+            curl -sSf -o /dev/null -w '%{content_type}' http://localhost:3000/img/$f.jpg | grep -q image/jpeg
+          done
+          curl -sSf http://localhost:3000/api/config | tee config.json; echo
+          grep -q '"ai":false' config.json
+          curl -sSf -H 'Content-Type: application/json' --data '{"text":"Full day today, two hours overtime, took 200 advance"}' http://localhost:3000/api/parse | tee parse.json; echo
+          jq -e '.day == 1 and .overtime_hours == 2 and .advance == 200' parse.json
+      - name: Container health check passes
+        run: |
+          for i in $(seq 1 45); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q kural-saatchi)")
+            echo "health: $status"
+            [ "$status" = healthy ] && exit 0
+            [ "$status" = unhealthy ] && break
+            sleep 2
+          done
+          exit 1
+      - name: Container logs
+        if: always()
+        run: docker compose ps && docker compose logs

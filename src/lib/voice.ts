@@ -1,0 +1,157 @@
+// Voice in and out.
+// Listening: the browser's speech recognition (Chrome supports ta-IN and hi-IN, no key needed),
+// while the same microphone is recorded so the worker's own voice is kept as evidence.
+// Speaking: the browser's text-to-speech; if no Tamil/Hindi voice is installed, text only.
+
+export interface ListenResult {
+  transcript?: string;
+  /** 'no-speech', 'not-allowed', 'unsupported', 'network', or null when heard. */
+  error: string | null;
+  audio?: Blob | null;
+}
+
+export interface Voice {
+  canListen(): boolean;
+  listen(lang: string): Promise<ListenResult>;
+  recordClip(seconds: number): Promise<Blob | null>;
+  speak(text: string, lang: string): Promise<boolean>;
+  play(blob: Blob | null): void;
+}
+
+// The parts of the Web Speech API used here (not in TypeScript's standard DOM types).
+interface Recognition {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+}
+
+function recognitionClass(): (new () => Recognition) | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const w = window as unknown as Record<string, new () => Recognition>;
+  return w.SpeechRecognition || w.webkitSpeechRecognition;
+}
+
+const canRecord = () => typeof window !== 'undefined' && Boolean(navigator.mediaDevices && window.MediaRecorder);
+
+function toBlob(chunks: Blob[], recorder: MediaRecorder | null) {
+  return chunks.length ? new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' }) : null;
+}
+
+/** Listen once and return what was heard together with the recording. */
+async function listen(lang: string): Promise<ListenResult> {
+  let stream: MediaStream | null = null;
+  let recorder: MediaRecorder | null = null;
+  const chunks: Blob[] = [];
+
+  if (canRecord()) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.start();
+    } catch (e) {
+      if ((e as Error).name === 'NotAllowedError') return { error: 'not-allowed' };
+    }
+  }
+
+  return new Promise((resolve) => {
+    const finish = (result: ListenResult) => {
+      const done = () => {
+        stream?.getTracks().forEach((t) => t.stop());
+        resolve({ ...result, audio: toBlob(chunks, recorder) });
+      };
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.onstop = done;
+        recorder.stop();
+      } else done();
+    };
+
+    const Speech = recognitionClass();
+    if (!Speech) {
+      // No recognition: record 5 seconds so the audio can still be kept.
+      setTimeout(() => finish({ error: 'unsupported' }), 5000);
+      return;
+    }
+
+    const rec = new Speech();
+    rec.lang = lang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+    rec.continuous = false; // stops by itself after a pause in speech
+    let heard: string | undefined;
+    let error: string | undefined;
+    rec.onresult = (e) => { heard = e.results[0][0].transcript; };
+    rec.onerror = (e) => { error = e.error; };
+    rec.onend = () => finish(heard ? { transcript: heard, error: null } : { error: error || 'no-speech' });
+    try {
+      rec.start();
+    } catch {
+      finish({ error: 'no-speech' });
+    }
+  });
+}
+
+/** Record without recognition, for the maistry's confirmation (any language). */
+async function recordClip(seconds: number): Promise<Blob | null> {
+  if (!canRecord()) return null;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    return await new Promise((resolve) => {
+      const recorder = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        resolve(toBlob(chunks, recorder));
+      };
+      recorder.start();
+      setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, seconds * 1000);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Speak a reply. Resolves when finished, or at once if no voice is available. */
+function speak(text: string, lang: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return resolve(false);
+    const prefix = lang.slice(0, 2);
+    const voices = speechSynthesis.getVoices();
+    const voice = voices.find((v) => v.lang === lang) || voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+    if (!voice) return resolve(false);
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.voice = voice;
+    u.rate = 0.95;
+    u.onend = () => resolve(true);
+    u.onerror = () => resolve(false);
+    speechSynthesis.speak(u);
+    setTimeout(() => resolve(true), 15000); // never hang the flow
+  });
+}
+
+function play(blob: Blob | null) {
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  audio.onended = () => URL.revokeObjectURL(url);
+  void audio.play();
+}
+
+export const browserVoice: Voice = {
+  canListen: () => Boolean(recognitionClass()),
+  listen,
+  recordClip,
+  speak,
+  play,
+};
+
+// Ask the browser to load its voices early, so the first reply can be spoken.
+if (typeof window !== 'undefined') window.speechSynthesis?.getVoices();
