@@ -59,7 +59,7 @@ Run the tests: `npm test`.
 
 ```
 server.js           zero-dependency Node HTTP server, /api/parse, /api/config
-src/parser.js       Tamil/Hindi/English intent + number parser (works offline, no key)
+src/parser.js       Tamil/Hindi/English intent + number parser (no AI key needed)
 src/ledger.js       wage maths, shared by server tests and browser
 src/llm.js          optional AI fallback for sentences the parser can't read
 public/app.js       voice flow: listen, read back, confirm, fallbacks, statement
@@ -69,7 +69,7 @@ test/               17 tests: the sentences above, wage maths and demo data
 ```
 
 - **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.
-- **Privacy:** all records and recordings stay on the worker's phone. No login, no server copy.
+- **Privacy:** records and recordings are saved on the worker's phone, with no login and no server database. Chrome's online service turns speech into text, and this app's server reads that text without saving it.
 - **Optional AI:** set `LLM_API_KEY` (any OpenAI-compatible API) and sentences the parser can't read are sent to the model. Without it, the app shows "AI key not set · built-in parser" and works normally.
 
 ## Limits of this prototype

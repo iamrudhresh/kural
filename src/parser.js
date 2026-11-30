@@ -1,5 +1,5 @@
 // Kural Saatchi — rule-based understanding of what a worker says.
-// Works fully offline, with no API key. Handles Tamil (script and romanised),
+// Needs no API key or outside service. Handles Tamil (script and romanised),
 // Hindi (Devanagari and romanised) and English mixed in one sentence.
 
 'use strict';
