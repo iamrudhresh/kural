@@ -44,7 +44,7 @@
   function describeEntry(e) {
     const t = T();
     if (e.day === null && !e.overtime_hours && e.advance) return `${rupees(e.advance)} ${plain('adv')}`;
-    return t.entryParts(e, e.day === null ? '' : t.day[e.day]) || '—';
+    return t.entryParts(e, e.day === null ? '' : t.day[e.day], false) || '—';
   }
 
   // ---------- Rendering ----------
@@ -57,7 +57,7 @@
     const job = activeJob();
     const jc = $('jobCard');
     if (!job) {
-      jc.innerHTML = `<p class="muted">${label('noJobYet')}</p>`;
+      jc.innerHTML = `<p class="muted">${label('noJobYet')}</p><button type="button" class="btn demo-start" data-demo>${label('demoStart')}</button>`;
       $('totals').innerHTML = '';
     } else {
       jc.innerHTML = `
@@ -391,10 +391,12 @@
     if (!job) return say(T().noJob);
     const rows = Ledger.statementRows(job, S.entries);
     const t = totalsFor(job);
-    const both = (k) => `${plain(k)} / ${LABELS[k][2]}`;
+    // Always Tamil and English, whichever language the worker speaks.
+    const ta = (k) => LABELS[k][0];
+    const both = (k) => `${ta(k)} / ${LABELS[k][2]}`;
     $('statement').innerHTML = `
-      <h1>${T().name} · Wage statement</h1>
-      <p class="muted">கூலி கணக்கு · मज़दूरी का हिसाब · Generated ${new Date().toLocaleString('en-IN')}</p>
+      <h1>${I18N.ta.name} · Wage statement</h1>
+      <p class="muted">கூலி கணக்கு · Generated ${new Date().toLocaleString('en-IN')}</p>
       <table class="meta">
         <tr><th>Maistry / மேஸ்திரி</th><td>${escapeHtml(job.maistry || '?')}</td></tr>
         <tr><th>Site / சைட்</th><td>${escapeHtml(job.site || '—')}</td></tr>
@@ -405,15 +407,15 @@
         <thead><tr><th>${both('date')}</th><th>${both('work')}</th><th>${both('ot')}</th><th>${both('wage')}</th><th>${both('adv')}</th><th>${both('running')}</th><th>${both('voice')}</th></tr></thead>
         <tbody>${rows.map((r) => `<tr class="${r.status}">
           <td class="nowrap">${fmtDay(r.date)}</td>
-          <td>${r.day === null ? (r.status === 'to_check' ? plain('toCheck') : plain('adv')) : `${T().day[r.day]} / ${({ 1: 'Full', 0.5: 'Half', 0: 'None' })[r.day]}`}</td>
+          <td>${r.day === null ? (r.status === 'to_check' ? both('toCheck') : both('adv')) : `${I18N.ta.day[r.day]} / ${({ 1: 'Full', 0.5: 'Half', 0: 'None' })[r.day]}`}</td>
           <td>${r.overtime || ''}</td><td>${r.earned ? rupees(r.earned) : ''}</td><td>${r.advance ? rupees(r.advance) : ''}</td>
           <td>${rupees(r.runningDue)}</td>
           <td>${r.hasAudio ? `<button class="play no-print" data-clip="${r.id}">▶</button><span class="print-only">✓</span>` : ''}${r.place ? ` <small>${r.place.lat},${r.place.lon}</small>` : ''}</td>
         </tr>`).join('')}</tbody>
         <tfoot><tr><td>Total</td><td>${t.days} days</td><td>${t.otHours} h</td><td>${rupees(t.earned)}</td><td>${rupees(t.received)}</td><td><b>${rupees(t.due)}</b></td><td></td></tr></tfoot>
       </table></div>
-      <p class="due-line">${plain('due')} / Amount due: <b>${rupees(t.due)}</b></p>
-      <p class="muted small">Each row was spoken by the worker on the same day and read back before saving. The original voice recordings are kept on the worker's phone with date and time. Corrected entries are never deleted.</p>`;
+      <p class="due-line">${ta('due')} / Amount due: <b>${rupees(t.due)}</b></p>
+      <p class="muted small">Spoken entries are read back to the worker before saving. Where a voice recording is marked, it is kept on the worker's phone with date and time. Corrected entries are never deleted.</p>`;
     show('viewStatement');
     if (speak) say(T().statement + ' ' + T().balance(t));
   }
@@ -486,6 +488,7 @@
       else inp.value = String(Number((inp.value === '0' ? '' : inp.value) + key.dataset.key));
       return;
     }
+    if (e.target.closest('[data-demo]')) return loadDemo();
     const ex = e.target.closest('#exampleList .link');
     if (ex) { $('typeInput').value = ex.textContent; return; }
   });
@@ -535,6 +538,11 @@
   }).catch(() => {});
   if (!Voice.canListen) { $('speechStatus').textContent = ''; $('speechStatus').innerHTML = label('noSpeech'); $('speechStatus').classList.remove('hidden'); }
 
-  if (!S.lang) show('viewLang');
+  // "?demo=1" (from the landing page) opens with the example. It never touches saved work.
+  const query = new URLSearchParams(location.search);
+  if (query.get('demo') === '1' && !S.jobs.length) {
+    setLang(query.get('lang') === 'hi' ? 'hi' : S.lang || 'ta');
+    loadDemo();
+  } else if (!S.lang) show('viewLang');
   else { show('viewHome'); setStatus('tap'); render(); }
 })();

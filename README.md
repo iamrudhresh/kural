@@ -8,6 +8,8 @@ On construction sites, the daily wage is agreed by word of mouth. At settlement 
 Kural Saatchi ("voice witness") lets the worker build that proof by speaking one sentence a day,
 in Tamil or Hindi, mixed with English as people really talk.
 
+See **/about.html** (for example http://localhost:3000/about.html) for a visual walkthrough.
+
 ## Run it
 
 ```bash
@@ -65,7 +67,7 @@ src/llm.js          optional AI fallback for sentences the parser can't read
 public/app.js       voice flow: listen, read back, confirm, fallbacks, statement
 public/voice.js     speech recognition + recording + text-to-speech
 public/store.js     data on the worker's own phone (localStorage + IndexedDB for clips)
-test/               17 tests: the sentences above, wage maths and demo data
+test/               18 tests: the sentences above, wage maths, demo data and history wording
 ```
 
 - **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.
