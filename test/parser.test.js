@@ -140,3 +140,14 @@ test('Load demo gives the same totals on every day of the week', () => {
     assert.ok(S.entries.every((e) => e.at >= S.jobs[0].createdAt && e.at < new Today().setHours(0, 0, 0, 0)), 'entries sit between job start and yesterday');
   }
 });
+
+test('past entries are not described as today', () => {
+  const src = require('node:fs').readFileSync(require.resolve('../public/i18n.js'), 'utf8');
+  const I18N = new Function(`${src}; return I18N;`)();
+  const entry = { overtime_hours: 2, advance: 200 };
+  for (const [lang, today] of [['ta', 'இன்னைக்கு'], ['hi', 'आज']]) {
+    const t = I18N[lang];
+    assert.ok(t.entryParts(entry, t.day[1]).startsWith(today), `${lang} read-back says today`);
+    assert.ok(!t.entryParts(entry, t.day[1], false).includes(today), `${lang} history does not`);
+  }
+});

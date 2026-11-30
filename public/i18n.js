@@ -10,8 +10,8 @@ const I18N = {
     confirmJob: (j) => `மேஸ்திரி ${j.maistry || '?'}${j.site ? `, ${j.site} சைட்` : ''}, ஒரு நாளைக்கு ${j.rate ?? '?'} ரூபாய். சரியா?`,
     savedJob: 'சேமிச்சாச்சு. இப்போ மேஸ்திரிகிட்ட போனை குடுங்க. அவர் சம்பளத்தை சொல்லி உறுதி செய்யட்டும்.',
     maistrySaved: 'மேஸ்திரி குரல் சேமிச்சாச்சு.',
-    entryParts: (e, dayText) => [
-      dayText ? `இன்னைக்கு ${dayText}` : '',
+    entryParts: (e, dayText, today = true) => [
+      dayText ? (today ? `இன்னைக்கு ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} மணி நேரம் ஓவர்டைம்` : '',
       e.advance ? `${e.advance} ரூபாய் அட்வான்ஸ்` : '',
     ].filter(Boolean).join(', '),
@@ -47,8 +47,8 @@ const I18N = {
     confirmJob: (j) => `ठेकेदार ${j.maistry || '?'}${j.site ? `, ${j.site} साइट` : ''}, रोज ${j.rate ?? '?'} रुपये। सही है?`,
     savedJob: 'सेव हो गया। अब फ़ोन ठेकेदार को दीजिए। वो मज़दूरी बोलकर पक्का करें।',
     maistrySaved: 'ठेकेदार की आवाज़ सेव हो गई।',
-    entryParts: (e, dayText) => [
-      dayText ? `आज ${dayText}` : '',
+    entryParts: (e, dayText, today = true) => [
+      dayText ? (today ? `आज ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} घंटे ओवरटाइम` : '',
       e.advance ? `${e.advance} रुपये एडवांस` : '',
     ].filter(Boolean).join(', '),
@@ -93,6 +93,7 @@ const LABELS = {
   recent: ['சமீபத்திய பதிவுகள்', 'हाल की एंट्री', 'Recent entries'],
   statement: ['கணக்கு', 'हिसाब', 'Statement'],
   demo: ['டெமோ', 'डेमो', 'Load demo'],
+  demoStart: ['உதாரணம் பாருங்க', 'उदाहरण देखें', 'See a 19-day example'],
   reset: ['அழி', 'मिटाएँ', 'Reset'],
   typeInstead: ['டைப் செய்ய', 'टाइप करें', 'Type instead'],
   send: ['அனுப்பு', 'भेजें', 'Send'],

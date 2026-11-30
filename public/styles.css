@@ -2,7 +2,8 @@
   --green: #14532d;
   --green-2: #166534;
   --leaf: #22c55e;
-  --bg: #f6f5ef;
+  --bg: #eef0ea;
+  --yellow: #f5b700;
   --card: #ffffff;
   --ink: #1c1917;
   --muted: #78716c;
@@ -15,7 +16,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Anek Latin", "Anek Tamil", "Anek Devanagari", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--ink);
   font-size: 18px;
@@ -54,11 +55,13 @@ small { display: block; font-size: 0.7em; opacity: 0.7; font-weight: 400; }
 .job-meta { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 .job-meta select { font: inherit; font-size: 15px; padding: 2px 6px; margin-left: auto; }
 
-.totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+/* The amount due is what the worker came to check, so it leads. */
+.totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .total { background: #fff; border-radius: 12px; padding: 10px 6px; text-align: center; }
 .total .num { font-size: 19px; font-weight: 700; }
 .total .lbl { font-size: 13px; color: var(--muted); }
-.total.due { background: var(--green); color: #fff; }
+.total.due { grid-column: 1 / -1; order: -1; background: var(--green); color: #fff; border-bottom: 6px solid var(--yellow); }
+.total.due .num { font-size: 46px; line-height: 1.15; }
 .total.due .lbl { color: #dcfce7; }
 
 .banner { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fef3c7; color: #78350f; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; }
@@ -147,3 +150,11 @@ h3 small { display: inline; margin-left: 6px; }
 .table-scroll { overflow-x: auto; }
 .statement .rows { min-width: 560px; }
 .nowrap { white-space: nowrap; }
+
+.promise { text-align: center; margin-top: 28px; }
+.promise p { margin: 4px 0; }
+.promise .motto { font-size: 22px; font-weight: 700; color: var(--green); }
+.promise a { display: inline-block; margin-top: 12px; color: var(--green); font-weight: 700; }
+.demo-start { width: 100%; margin-top: 6px; background: var(--yellow); color: var(--ink); }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mic.live { animation: none; } }
