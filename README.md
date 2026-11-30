@@ -1,0 +1,78 @@
+# Kural Saatchi · குரல் சாட்சி
+
+**A spoken wage record for daily-wage construction workers in Tamil Nadu.**
+Build for Bharat 2026 (Scaler × Wispr Flow) · Theme: Livelihoods and small businesses · Tamil Nadu
+
+On construction sites, the daily wage is agreed by word of mouth. At settlement the maistry
+(labour contractor) pays for fewer days or a lower rate, and the worker has no proof.
+Kural Saatchi ("voice witness") lets the worker build that proof by speaking one sentence a day,
+in Tamil or Hindi, mixed with English as people really talk.
+
+## Run it
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000** in Chrome. No API keys and no `.env` file are needed.
+
+Without Docker: `node server.js` (Node 18+, no `npm install` needed).
+Run the tests: `npm test`.
+
+> Voice input uses Chrome's built-in speech recognition (Tamil `ta-IN`, Hindi `hi-IN`).
+> The microphone works on `localhost` or HTTPS. In other browsers, use **Type instead**:
+> everything else works the same.
+
+## Try it in 1 minute
+
+1. Choose **தமிழ்** or **हिंदी**.
+2. Press **Load demo**. This adds maistry Murugan at ₹800/day: 19 days worked, ₹4,000 advance, **₹11,200 due**.
+3. Tap the mic and say: *"Innikku full day velai, rendu mani neram overtime, 200 advance vaanginen"*
+   (or type it). The app reads it back: *"Today full day, 2 hours overtime, ₹200 advance. Right?"*
+4. Say **"aama"** / **"haan"** or press **Yes**. The due becomes **₹12,000**.
+5. Ask *"Murugan evvalavu baaki?"* and it answers aloud.
+6. Say *"en kanakku kudu"* / *"mera hisaab do"*, or press **Statement**, for a printable
+   day-by-day wage statement in Tamil and English, with each day's voice recording.
+
+## The voice flow
+
+| Worker says | App does |
+|---|---|
+| "New work. Maistry Murugan, Avinashi Road site, 800 rupees a day" | Reads it back, saves the job, then asks the maistry to say "yes, 800" into the phone. That clip is kept. |
+| "Full day today, two hours overtime, took 200 advance" | Reads back day, overtime and advance; saves after "yes". |
+| "Murugan gave me 5000" | Records a payment. |
+| "How much does Murugan owe me?" | Speaks days, earned, received, due. |
+| "Give my account" | Opens the statement and reads the totals. |
+| "Delete the last entry" | Asks to confirm, then marks it *replaced*. Nothing is ever erased. |
+
+## When things go wrong
+
+- **Noise / nothing heard:** "Hold the phone close and say it again." The audio is still kept, marked *to check*.
+- **Two failures in a row:** big buttons appear (Full day / Half day / No work), an overtime stepper and a number pad, pre-filled with whatever was heard.
+- **Wrong read-back:** say "illa" / "nahi". Two "no"s open the buttons.
+- **Mixed language:** Tamil script, romanised Tamil, Devanagari, romanised Hindi and English work in one sentence. Number words like *irunooru*, *இருநூறு*, *do sau* and *two hundred* all become 200.
+- **Misheard names:** "Murukan" is matched to the saved "Murugan" by sound, and the app asks "Murugan, right?"
+- **Odd values:** a rate outside ₹300–2,000, overtime over 6 hours, or an advance bigger than the amount due is flagged in the read-back.
+- **No Tamil/Hindi voice installed:** every reply is also shown as large text.
+
+## How it is built
+
+```
+server.js           zero-dependency Node HTTP server, /api/parse, /api/config
+src/parser.js       Tamil/Hindi/English intent + number parser (works offline, no key)
+src/ledger.js       wage maths, shared by server tests and browser
+src/llm.js          optional AI fallback for sentences the parser can't read
+public/app.js       voice flow: listen, read back, confirm, fallbacks, statement
+public/voice.js     speech recognition + recording + text-to-speech
+public/store.js     data on the worker's own phone (localStorage + IndexedDB for clips)
+test/               16 tests covering the sentences above
+```
+
+- **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.
+- **Privacy:** all records and recordings stay on the worker's phone. No login, no server copy.
+- **Optional AI:** set `LLM_API_KEY` (any OpenAI-compatible API) and sentences the parser can't read are sent to the model. Without it, the app shows "AI key not set · built-in parser" and works normally.
+
+## Limits of this prototype
+
+- Speech recognition depends on Chrome's online service; the planned version adds a phone-call (IVR) line for keypad phones and Odia/Bengali support.
+- Location is recorded only if the worker allows it.
