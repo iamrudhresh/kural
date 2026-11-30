@@ -6,8 +6,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { parse, warnings } = require('./src/parser');
-const { understandWithLLM, llmConfigured } = require('./src/llm');
+const { understand, llmConfigured } = require('./src/understand');
 
 loadDotEnv();
 
@@ -61,24 +60,7 @@ async function handleParse(req, res) {
   } catch {
     return sendJson(res, 400, { error: 'Send JSON: {"text": "..."}' });
   }
-  const text = String(body.text || '').slice(0, 500);
-  const context = { maistries: Array.isArray(body.maistries) ? body.maistries.slice(0, 50) : [] };
-
-  // Built-in parser always runs. If an AI key is set and the parser is unsure,
-  // ask the AI model; if that fails for any reason, keep the parser's answer.
-  let result = parse(text, context);
-  let engine = 'rules';
-  if (result.intent === 'unknown' && llmConfigured()) {
-    try {
-      const ai = await understandWithLLM(text, body.lang);
-      if (ai && ai.intent && ai.intent !== 'unknown') { result = { ...result, ...ai }; engine = 'ai'; }
-    } catch (err) {
-      console.warn('AI parse failed, using rules:', err.message);
-    }
-  }
-  const job = body.job || null;
-  const due = typeof body.due === 'number' ? body.due : undefined;
-  sendJson(res, 200, { ...result, engine, warnings: warnings(result, job, due) });
+  sendJson(res, 200, await understand(body));
 }
 
 function serveStatic(req, res) {

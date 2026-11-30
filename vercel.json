@@ -1,0 +1,5 @@
+{
+  "buildCommand": "cp src/ledger.js public/ledger.js",
+  "outputDirectory": "public",
+  "functions": { "api/*.js": { "includeFiles": "src/**" } }
+}
