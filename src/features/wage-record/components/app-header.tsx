@@ -1,4 +1,4 @@
-import { Info, Mic } from 'lucide-react';
+import { AudioLines, Info } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { I18N } from '@/lib/i18n';
@@ -7,35 +7,39 @@ import { cn } from '@/lib/utils';
 
 export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: Lang) => void }) {
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-primary px-4 py-3 text-primary-foreground print:hidden">
-      <div className="flex items-center gap-2.5">
-        <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground">
-          <Mic className="size-5" aria-hidden />
-        </span>
-        <div className="leading-tight">
-          <div className="text-xl font-bold">{I18N[lang || 'ta'].name}</div>
-          <div className="text-xs opacity-80">Kural Saatchi<span className="hidden sm:inline">, voice wage record</span></div>
+    <header className="sticky top-0 z-20 mx-auto w-full max-w-xl px-3 pt-3 print:hidden">
+      <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-foreground bg-card py-2 pr-2 pl-2 shadow-hard-sm">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender">
+            <AudioLines className="size-6" aria-hidden />
+          </span>
+          <div className="min-w-0 leading-tight">
+            <div className="truncate font-heading text-lg font-bold">{I18N[lang || 'ta'].name}</div>
+            <div className="truncate text-xs text-muted-foreground">Kural Saatchi<span className="hidden sm:inline">, voice wage record</span></div>
+          </div>
         </div>
-      </div>
-      <div className="flex items-center gap-1.5" role="group" aria-label="Language">
-        {(['ta', 'hi'] as const).map((code) => (
-          <Button
-            key={code}
-            data-lang={code}
-            variant="ghost"
-            aria-pressed={lang === code}
-            onClick={() => onLang(code)}
-            className={cn(
-              'h-9 rounded-full border border-white/40 px-3 text-base text-primary-foreground hover:bg-white/15 hover:text-primary-foreground',
-              lang === code && 'bg-white text-primary hover:bg-white hover:text-primary',
-            )}
-          >
-            {code === 'ta' ? 'தமிழ்' : 'हिंदी'}
-          </Button>
-        ))}
-        <Link href="/about" aria-label="How it works" className="grid size-9 place-items-center rounded-full hover:bg-white/15">
-          <Info className="size-5" aria-hidden />
-        </Link>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex rounded-xl border-2 border-foreground p-0.5" role="group" aria-label="Language">
+            {(['ta', 'hi'] as const).map((code) => (
+              <Button
+                key={code}
+                data-lang={code}
+                variant="ghost"
+                aria-pressed={lang === code}
+                onClick={() => onLang(code)}
+                className={cn(
+                  'h-8 rounded-lg border-0 px-2.5 text-sm',
+                  lang === code && 'bg-foreground text-background hover:bg-foreground hover:text-background',
+                )}
+              >
+                {code === 'ta' ? 'தமிழ்' : 'हिंदी'}
+              </Button>
+            ))}
+          </div>
+          <Link href="/about" aria-label="How it works" className="grid size-9 place-items-center rounded-xl hover:bg-lavender">
+            <Info className="size-5" aria-hidden />
+          </Link>
+        </div>
       </div>
     </header>
   );

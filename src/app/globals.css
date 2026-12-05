@@ -2,13 +2,25 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* One light theme. Without this, shadcn's dark: styles follow the phone's setting and half-apply. */
+@custom-variant dark (&:is(.dark *));
+
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Anek Latin Variable", "Anek Tamil Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Latin comes from the first face; Tamil and Devanagari fall through to Anek. */
+  --font-sans: "Plus Jakarta Sans Variable", "Anek Tamil Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "DM Sans Variable", "Anek Tamil Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "DM Serif Display", "Anek Tamil Variable", "Anek Devanagari Variable", ui-serif, Georgia, serif;
   --font-mono: ui-monospace, monospace;
-  --font-heading: var(--font-sans);
+  --color-lavender: #f0d7ff;
+  --color-forest: #034f46;
+  --color-marigold: #ffa946;
+  --color-coral: #ff6c4c;
+  --color-cream: #ffffeb;
+  --shadow-hard: 5px 5px 0 var(--foreground);
+  --shadow-hard-sm: 3px 3px 0 var(--foreground);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -34,26 +46,26 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Colours from a building site: register green, helmet yellow, cement, brick. */
+/* Cream paper, ink outlines, and lavender for anything to do with the voice. */
 :root {
-  --background: #eef0ea;
-  --foreground: #17201b;
-  --card: #ffffff;
-  --card-foreground: #17201b;
-  --popover: #ffffff;
-  --popover-foreground: #17201b;
-  --primary: #14532d;
-  --primary-foreground: #ffffff;
-  --secondary: #e2efe5;
-  --secondary-foreground: #14532d;
-  --muted: #f3f5f0;
-  --muted-foreground: #54605a;
-  --accent: #f5b700;
-  --accent-foreground: #17201b;
-  --destructive: #a63d2a;
-  --border: #d6dbd2;
-  --input: #c3cabf;
-  --ring: #a63d2a;
+  --background: #ffffeb;
+  --foreground: #1a1a1a;
+  --card: #fffffa;
+  --card-foreground: #1a1a1a;
+  --popover: #fffffa;
+  --popover-foreground: #1a1a1a;
+  --primary: #1a1a1a;
+  --primary-foreground: #ffffeb;
+  --secondary: #f0d7ff;
+  --secondary-foreground: #1a1a1a;
+  --muted: #f6f6e0;
+  --muted-foreground: #55554b;
+  --accent: #f0d7ff;
+  --accent-foreground: #1a1a1a;
+  --destructive: #a62d17;
+  --border: #dcdcc6;
+  --input: #1a1a1a;
+  --ring: #6d3a9c;
   --radius: 0.75rem;
 }
 
@@ -71,8 +83,18 @@
 
 @layer base {
   html { scroll-behavior: smooth; }
-  body { font-size: 1.125rem; }
+  body { font-size: 1.0625rem; }
   button { cursor: pointer; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+/* The voice mark: a few bars that stand still until someone is speaking. */
+.wave { display: inline-flex; align-items: center; gap: 3px; height: 2.5rem; }
+.wave i { width: 4px; height: var(--h); border-radius: 99px; background: currentColor; }
+.wave[data-live] i { animation: wave 0.9s ease-in-out infinite alternate; animation-delay: var(--d); }
+@keyframes wave {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1.6); }
 }
 
 @media print {
@@ -81,4 +103,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .wave[data-live] i { animation: none; }
 }

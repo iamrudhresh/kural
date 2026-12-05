@@ -18,7 +18,7 @@ export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; fl
       <Card>
         <CardContent className="space-y-3">
           <L k="noJobYet" lang={lang} className="text-lg text-muted-foreground" />
-          <Button data-demo onClick={flow.loadDemo} className="h-auto w-full bg-accent py-3 text-lg font-bold text-accent-foreground hover:bg-accent/85">
+          <Button data-demo onClick={flow.loadDemo} variant="voice" className="h-auto w-full py-3 text-lg font-bold shadow-hard-sm">
             <L k="demoStart" lang={lang} />
           </Button>
         </CardContent>
@@ -39,10 +39,10 @@ export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; fl
         <CardContent className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-2xl font-bold">{job.maistry || '?'}</div>
+              <div className="font-serif text-3xl">{job.maistry || '?'}</div>
               <div className="text-muted-foreground">{job.site}</div>
             </div>
-            <div className="text-2xl font-extrabold text-primary">
+            <div className="font-heading text-2xl font-bold">
               {rupees(job.rate)}
               <span className="text-sm font-normal text-muted-foreground">{LABELS.perDay[index]}</span>
             </div>
@@ -61,7 +61,7 @@ export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; fl
                 aria-label="Job"
                 value={job.id}
                 onChange={(e) => flow.selectJob(e.target.value)}
-                className="ml-auto h-9 rounded-lg border border-input bg-card px-2 text-base"
+                className="ml-auto h-9 rounded-xl border-2 border-input bg-card px-2 text-base"
               >
                 {data.jobs.map((j) => <option key={j.id} value={j.id}>{j.maistry || '?'}</option>)}
               </select>
@@ -71,17 +71,19 @@ export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; fl
       </Card>
 
       {/* The amount due is what the worker came to check, so it leads. */}
-      <div id="totals" className="grid grid-cols-3 gap-2">
-        <div className="total due col-span-3 rounded-2xl border-b-6 border-accent bg-primary p-3 text-center text-primary-foreground">
-          <div className="num text-5xl font-extrabold tabular-nums">{rupees(t.due)}</div>
-          <L k="due" lang={lang} className="text-base" />
+      <div id="totals" className="overflow-hidden rounded-3xl border-2 border-foreground bg-card shadow-hard">
+        <div className="total due bg-forest px-3 py-5 text-center text-cream">
+          <div className="num font-serif text-6xl tabular-nums">{rupees(t.due)}</div>
+          <L k="due" lang={lang} className="mt-1 text-lg text-lavender" />
         </div>
-        {small.map(([key, value]) => (
-          <div key={key} className="total rounded-xl bg-card p-2 text-center ring-1 ring-foreground/10">
-            <div className="num text-xl font-bold tabular-nums">{value}</div>
-            <L k={key} lang={lang} className="text-sm text-muted-foreground" />
-          </div>
-        ))}
+        <div className="grid grid-cols-3 divide-x-2 divide-foreground border-t-2 border-foreground">
+          {small.map(([key, value]) => (
+            <div key={key} className="total px-1 py-3 text-center">
+              <div className="num font-heading text-xl font-bold tabular-nums">{value}</div>
+              <L k={key} lang={lang} className="text-sm text-muted-foreground" />
+            </div>
+          ))}
+        </div>
       </div>
     </>
   );

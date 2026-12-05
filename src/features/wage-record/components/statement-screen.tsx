@@ -35,13 +35,13 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   return (
     <main id="viewStatement" className="mx-auto w-full max-w-3xl space-y-3 p-4 print:max-w-none print:p-0">
       <div className="grid grid-cols-2 gap-3 print:hidden">
-        <Button id="backBtn" variant="outline" onClick={flow.back} className="h-auto bg-card py-2.5"><ArrowLeft aria-hidden /><L k="back" lang={lang} /></Button>
+        <Button id="backBtn" variant="outline" onClick={flow.back} className="h-auto py-2.5"><ArrowLeft aria-hidden /><L k="back" lang={lang} /></Button>
         <Button id="printBtn" onClick={() => window.print()} className="h-auto py-2.5"><Printer aria-hidden /><L k="print" lang={lang} /></Button>
       </div>
-      <Card id="statement" className="print:ring-0">
+      <Card id="statement" className="print:border-0">
         <CardContent className="space-y-4">
           <div>
-            <h1 className="text-2xl font-extrabold">{I18N.ta.name} · Wage statement</h1>
+            <h1 className="font-serif text-3xl">{I18N.ta.name}<span className="block text-2xl">Wage statement</span></h1>
             <p className="text-sm text-muted-foreground">கூலி கணக்கு · Generated {new Date().toLocaleString('en-IN')}</p>
           </div>
           <Table>
@@ -55,14 +55,14 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
             </TableBody>
           </Table>
           <Table className="min-w-xl">
-            <TableHeader className="bg-primary">
-              <TableRow className="hover:bg-primary">
-                {COLUMNS.map((k) => <TableHead key={k} className="text-xs whitespace-normal text-primary-foreground">{both(k)}</TableHead>)}
+            <TableHeader className="bg-lavender">
+              <TableRow className="hover:bg-lavender">
+                {COLUMNS.map((k) => <TableHead key={k} className="text-xs whitespace-normal">{both(k)}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.id} className={cn(r.status === 'to_check' && 'bg-accent/15')}>
+                <TableRow key={r.id} className={cn(r.status === 'to_check' && 'bg-marigold/20')}>
                   <TableCell>{day(r.date)}</TableCell>
                   <TableCell className="whitespace-normal">{r.day === null ? both(r.status === 'to_check' ? 'toCheck' : 'adv') : `${I18N.ta.day[r.day]} / ${DAY_EN[r.day]}`}</TableCell>
                   <TableCell>{r.overtime || ''}</TableCell>
@@ -88,7 +88,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
               </TableRow>
             </TableFooter>
           </Table>
-          <p className="due-line text-2xl">{ta('due')} / Amount due: <b>{rupees(t.due)}</b></p>
+          <p className="due-line rounded-2xl bg-forest px-4 py-3 text-2xl text-cream print:bg-transparent print:px-0 print:text-foreground">{ta('due')} / Amount due: <b>{rupees(t.due)}</b></p>
           <p className="text-sm text-muted-foreground">Spoken entries are read back to the worker before saving. Where a voice recording is marked, it is kept on the worker&apos;s phone with date and time. Corrected entries are never deleted.</p>
         </CardContent>
       </Card>

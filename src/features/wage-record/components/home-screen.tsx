@@ -26,18 +26,18 @@ function Recent({ state, lang, flow }: { state: FlowState; lang: Lang; flow: Flo
     .slice(0, 8);
   return (
     <section>
-      <h2 className="mb-2 flex items-baseline gap-2 text-lg font-bold"><L k="recent" lang={lang} className="items-start" /></h2>
-      <ul id="recent" className="space-y-1.5">
-        {entries.length === 0 && <li className="rounded-xl bg-card p-3 text-muted-foreground">—</li>}
+      <h2 className="mb-2 flex items-baseline gap-2 font-serif text-2xl"><L k="recent" lang={lang} className="items-start [&>[lang=en]]:font-sans" /></h2>
+      <ul id="recent" className="divide-y overflow-hidden rounded-2xl border-2 border-foreground bg-card">
+        {entries.length === 0 && <li className="p-3 text-muted-foreground">—</li>}
         {entries.map((e) => (
-          <li key={e.id} className={cn('flex items-center justify-between gap-2 rounded-xl bg-card p-3 ring-1 ring-foreground/10', e.status === 'replaced' && 'line-through opacity-50')}>
+          <li key={e.id} className={cn('flex items-center justify-between gap-2 p-3', e.status === 'replaced' && 'line-through opacity-50')}>
             <div>
               <div className="text-sm text-muted-foreground">{dateTime(e.at)}</div>
               <div>{flow.describeEntry(e)}</div>
             </div>
             <div className="flex items-center gap-1.5">
               {e.status === 'replaced' && <Badge variant="outline"><L k="replaced" lang={lang} /></Badge>}
-              {e.status === 'to_check' && <Badge className="bg-accent text-accent-foreground"><L k="toCheck" lang={lang} /></Badge>}
+              {e.status === 'to_check' && <Badge className="bg-marigold text-foreground"><L k="toCheck" lang={lang} /></Badge>}
               {e.hasAudio && (
                 <Button size="icon" variant="secondary" aria-label="Play recording" onClick={() => flow.playClip(e.id)}><Play aria-hidden /></Button>
               )}
@@ -53,7 +53,7 @@ function ResetButton({ lang, flow }: { lang: Lang; flow: Flow }) {
   const [open, setOpen] = useState(false);
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger id="resetBtn" render={<Button variant="outline" className="h-auto bg-card py-2.5 text-destructive" />}>
+      <AlertDialogTrigger id="resetBtn" render={<Button variant="destructive" className="h-auto py-2.5" />}>
         <L k="reset" lang={lang} />
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -87,9 +87,9 @@ export function HomeScreen({ state, lang, flow }: { state: FlowState; lang: Lang
       <JobSummary data={state.data} lang={lang} flow={flow} />
 
       {needsToday && (
-        <Alert className="flex items-center justify-between gap-3 border-accent bg-accent/20">
+        <Alert className="flex items-center justify-between gap-3 bg-marigold/30 px-4 py-3">
           <AlertDescription className="text-lg text-foreground"><L k="todayPrompt" lang={lang} className="items-start" /></AlertDescription>
-          <Button id="answerToday" onClick={flow.answerToday} className="h-auto py-2"><L k="answer" lang={lang} /></Button>
+          <Button id="answerToday" onClick={flow.answerToday} className="h-auto px-4 py-2"><L k="answer" lang={lang} /></Button>
         </Alert>
       )}
 
@@ -101,13 +101,13 @@ export function HomeScreen({ state, lang, flow }: { state: FlowState; lang: Lang
 
       <div className="grid grid-cols-3 gap-2">
         <Button id="statementBtn" onClick={flow.openStatement} className="h-auto py-2.5"><L k="statement" lang={lang} /></Button>
-        <Button id="demoBtn" variant="outline" onClick={flow.loadDemo} className="h-auto bg-card py-2.5 text-primary"><L k="demo" lang={lang} /></Button>
+        <Button id="demoBtn" variant="outline" onClick={flow.loadDemo} className="h-auto py-2.5"><L k="demo" lang={lang} /></Button>
         <ResetButton lang={lang} flow={flow} />
       </div>
 
       <div className="flex flex-col items-center gap-2 text-center">
-        {ai !== null && <Badge variant="outline" id="aiStatus" className="h-auto bg-card py-1 text-sm whitespace-normal"><L k={ai ? 'aiOn' : 'aiOff'} lang={lang} /></Badge>}
-        {state.speechNotice && <Alert className="border-accent bg-accent/20"><AlertDescription className="text-foreground"><L k="noSpeech" lang={lang} /></AlertDescription></Alert>}
+        {ai !== null && <Badge variant="outline" id="aiStatus" className="h-auto border bg-card py-1 text-sm whitespace-normal"><L k={ai ? 'aiOn' : 'aiOff'} lang={lang} /></Badge>}
+        {state.speechNotice && <Alert className="bg-marigold/30"><AlertDescription className="text-foreground"><L k="noSpeech" lang={lang} /></AlertDescription></Alert>}
       </div>
     </main>
   );

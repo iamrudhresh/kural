@@ -54,7 +54,7 @@ export function FallbackPad({ state, lang, flow }: { state: FlowState; lang: Lan
         >
           {DAYS.map(([value, key]) => (
             <ToggleGroupItem key={value} value={value} data-day={value} variant="outline"
-              className="h-auto border-2 py-3 text-base aria-pressed:border-primary aria-pressed:bg-secondary">
+              className="h-auto py-3 text-base">
               <L k={key} lang={lang} />
             </ToggleGroupItem>
           ))}
@@ -63,7 +63,7 @@ export function FallbackPad({ state, lang, flow }: { state: FlowState; lang: Lan
           <L k="overtime" lang={lang} />
           <div className="flex items-center gap-3">
             <Button variant="outline" size="icon" className="size-11" aria-label="Less overtime" onClick={() => flow.editFallback({ ot: Math.max(0, f.ot - 1) })}><Minus aria-hidden /></Button>
-            <output className="min-w-8 text-center text-2xl font-bold">{f.ot}</output>
+            <output className="min-w-8 text-center font-heading text-2xl font-bold">{f.ot}</output>
             <Button variant="outline" size="icon" className="size-11" aria-label="More overtime" onClick={() => flow.editFallback({ ot: Math.min(12, f.ot + 1) })}><Plus aria-hidden /></Button>
           </div>
         </div>
@@ -87,14 +87,14 @@ export function TypeBox({ state, lang, flow }: { state: FlowState; lang: Lang; f
   const [text, setText] = useState('');
   return (
     <Collapsible open={state.typeOpen} onOpenChange={flow.setTypeOpen}>
-      <CollapsibleTrigger id="typeToggle" className="flex items-center gap-2 font-bold text-primary">
+      <CollapsibleTrigger id="typeToggle" className="flex items-center gap-2 font-bold">
         <ChevronDown className="size-5 in-data-panel-open:rotate-180" aria-hidden />
         <L k="typeInstead" lang={lang} className="items-start text-left" />
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-3 pt-3">
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setText(''); void flow.submitText(text); }}>
           <Input id="typeInput" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)}
-            placeholder="Full day today, two hours overtime, 200 advance" className="h-12 flex-1 bg-card" />
+            placeholder="Full day today, two hours overtime, 200 advance" className="h-12 flex-1" />
           <Button type="submit" className="h-12 px-4"><L k="send" lang={lang} /></Button>
         </form>
         <div>
@@ -102,7 +102,7 @@ export function TypeBox({ state, lang, flow }: { state: FlowState; lang: Lang; f
           <ul className="mt-1 space-y-1">
             {I18N[lang].examples.map((example) => (
               <li key={example}>
-                <button type="button" className="text-left text-base text-primary underline underline-offset-2" onClick={() => setText(example)}>{example}</button>
+                <button type="button" className="text-left text-base underline decoration-lavender decoration-4 underline-offset-4" onClick={() => setText(example)}>{example}</button>
               </li>
             ))}
           </ul>

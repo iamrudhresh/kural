@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Wave } from '@/components/wave';
 import type { Lang } from '@/lib/types';
 
 const CHOICES: { code: Lang; name: string; english: string }[] = [
@@ -10,28 +11,29 @@ const CHOICES: { code: Lang; name: string; english: string }[] = [
 /** First run: choose a language. */
 export function LanguageScreen({ onLang }: { onLang: (lang: Lang) => void }) {
   return (
-    <section id="viewLang" className="mx-auto w-full max-w-xl p-4 text-center">
-      <h1 className="mt-4 text-3xl font-extrabold">மொழி · भाषा · Language</h1>
-      <div className="mt-6 grid gap-4">
-        {CHOICES.map((c) => (
+    <section id="viewLang" className="mx-auto w-full max-w-xl px-4 pt-8 pb-10 text-center">
+      <Wave className="justify-center" />
+      <h1 className="mt-3 font-serif text-4xl">மொழி · भाषा<span className="block">Language</span></h1>
+      <div className="mt-7 grid gap-4">
+        {CHOICES.map((c, i) => (
           <Button
             key={c.code}
             data-lang={c.code}
-            variant="outline"
+            variant={i === 0 ? 'voice' : 'outline'}
             onClick={() => onLang(c.code)}
-            className="h-auto flex-col gap-0 rounded-2xl border-2 border-primary bg-card py-6 text-4xl font-extrabold text-primary"
+            className="h-auto flex-col gap-1 rounded-3xl py-7 font-heading text-4xl font-bold shadow-hard"
           >
             <span lang={c.code}>{c.name}</span>
-            <span className="text-base font-normal opacity-70">{c.english}</span>
+            <span className="text-base font-normal">{c.english}</span>
           </Button>
         ))}
       </div>
-      <div className="mt-8 space-y-1">
-        <p lang="ta" className="text-2xl font-bold text-primary">உங்க குரலே உங்க சாட்சி</p>
-        <p lang="hi" className="text-2xl font-bold text-primary">आपकी आवाज़ ही आपका गवाह</p>
-        <p>Speak your day&apos;s work. Keep your own proof of what you are owed.</p>
-        <p className="pt-3">
-          <Link href="/about" className="font-bold text-primary underline underline-offset-4">See how it works</Link>
+      <div className="mt-10 rounded-3xl bg-forest px-5 py-7 text-cream">
+        <p lang="ta" className="text-2xl font-bold">உங்க குரலே உங்க சாட்சி</p>
+        <p lang="hi" className="mt-1 text-2xl font-bold">आपकी आवाज़ ही आपका गवाह</p>
+        <p className="mx-auto mt-3 max-w-[36ch]">Speak your day&apos;s work. Keep your own proof of what you are owed.</p>
+        <p className="mt-4">
+          <Link href="/about" className="font-bold text-lavender underline underline-offset-4">See how it works</Link>
         </p>
       </div>
     </section>

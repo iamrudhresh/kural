@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 // Fonts are bundled from npm, so the build never depends on a font server.
-import '@fontsource-variable/anek-latin/standard.css';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource/dm-serif-display';
 import '@fontsource-variable/anek-tamil';
 import '@fontsource-variable/anek-devanagari';
 import './globals.css';
@@ -8,10 +10,10 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Kural Saatchi · குரல் சாட்சி — voice wage record',
   description: 'Daily-wage workers speak their work and advances in Tamil or Hindi, and keep their own proof of what is owed.',
-  icons: { icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>" },
+  icons: { icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1' y='1' width='30' height='30' rx='8' fill='%23f0d7ff' stroke='%231a1a1a' stroke-width='2'/><path d='M8 13v6M12 9v14M16 12v8M20 7v18M24 13v6' stroke='%231a1a1a' stroke-width='2.4' stroke-linecap='round'/></svg>" },
 };
 
-export const viewport: Viewport = { themeColor: '#14532d' };
+export const viewport: Viewport = { themeColor: '#ffffeb' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

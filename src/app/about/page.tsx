@@ -3,8 +3,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Wave } from '@/components/wave';
 import { Register } from '@/features/landing/register';
 import { TrySentence } from '@/features/landing/try-sentence';
+import { VoiceRibbon } from '@/features/landing/voice-ribbon';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -40,112 +42,124 @@ const NOW = ['Tamil and Hindi, mixed with English, in Chrome', 'Spoken read-back
 const NEXT = ['A phone-call line for keypad phones', 'Odia and Bengali', 'A pilot with 500 workers through a union or helpline', 'Testing the statement with labour officers'];
 
 const wrap = 'mx-auto w-full max-w-6xl px-6';
-const h2 = 'text-3xl font-extrabold text-balance md:text-4xl';
-const cta = cn(buttonVariants(), 'h-auto bg-accent px-6 py-3 text-lg font-bold text-accent-foreground hover:bg-accent/85');
+const h2 = 'font-serif text-4xl leading-tight md:text-5xl';
+const lead = 'max-w-[58ch] text-lg text-muted-foreground md:text-xl';
+const cta = cn(buttonVariants({ variant: 'voice' }), 'h-auto px-6 py-3 text-lg font-bold');
 
 export default function About() {
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-primary px-6 py-3.5 text-primary-foreground">
-        <Link href="/about" className="text-xl font-bold"><span lang="ta" className="mr-2.5 text-accent">குரல் சாட்சி</span>Kural Saatchi</Link>
-        <nav className="flex flex-wrap items-center gap-6">
-          <a href="#try">Try a sentence</a>
-          <a href="#how">How it works</a>
-          <a href={REPO}>Code</a>
-          <Link href="/" className={cn(cta, 'px-4 py-1.5 text-base')}>Open the app</Link>
-        </nav>
+      <header className="sticky top-0 z-20 px-3 pt-3">
+        <div className={cn('mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl border-2 border-foreground bg-card py-2.5 pr-2.5 pl-4 shadow-hard-sm')}>
+          <Link href="/about" className="font-heading text-xl font-bold"><span lang="ta" className="mr-2.5 rounded-lg bg-lavender px-2 py-0.5">குரல் சாட்சி</span><span className="hidden sm:inline">Kural Saatchi</span></Link>
+          <nav className="flex flex-wrap items-center gap-6 text-base font-semibold">
+            <a href="#try" className="hidden hover:underline md:inline">Try a sentence</a>
+            <a href="#how" className="hidden hover:underline md:inline">How it works</a>
+            <a href={REPO} className="hidden hover:underline md:inline">Code</a>
+            <Link href="/" className={cn(cta, 'px-4 py-1.5 text-base')}>Open the app</Link>
+          </nav>
+        </div>
       </header>
 
       <main>
-        <section className={cn(wrap, 'grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr]')}>
-          <div className="space-y-6">
-            <h1 className="text-5xl leading-[1.08] font-extrabold text-balance text-primary [font-stretch:85%] md:text-7xl">The maistry says 15 days. Your voice says 19.</h1>
-            <p className="max-w-[58ch] text-xl text-muted-foreground">On Tamil Nadu building sites the daily wage is a spoken promise. Kural Saatchi lets the worker record each day in Tamil or Hindi, and keep their own proof of what is owed.</p>
-            <p className="flex flex-wrap gap-3">
-              {/* A full page load, so the app reads "?demo=1" afresh. */}
-              <a href="/?demo=1" id="exampleLink" className={cta}>Open the 19-day example</a>
-              <a href="#try" className={cn(buttonVariants({ variant: 'outline' }), 'h-auto border-2 border-primary bg-transparent px-6 py-3 text-lg text-primary')}>Try a sentence</a>
-            </p>
-            <p className="text-base text-muted-foreground">Free to try. No sign-in and no API key.</p>
+        {/* The hero runs up behind the floating bar and ends in a curve. */}
+        <section className="-mt-20 rounded-b-[2.5rem] bg-foreground pt-20 text-background md:rounded-b-[50%_6rem]">
+          <div className={cn(wrap, 'grid items-center gap-12 pt-14 pb-20 lg:grid-cols-[1.15fr_0.85fr] lg:pb-28')}>
+            <div className="space-y-6">
+              <h1 className="font-serif text-5xl leading-[1.04] md:text-7xl">The maistry says 15 days. Your voice says 19.</h1>
+              <p className="max-w-[52ch] text-lg text-background/80 md:text-xl">On Tamil Nadu building sites the daily wage is a spoken promise. Kural Saatchi lets the worker record each day in Tamil or Hindi, and keep their own proof of what is owed.</p>
+              <p className="flex flex-wrap gap-3">
+                {/* A full page load, so the app reads "?demo=1" afresh. */}
+                <a href="/?demo=1" id="exampleLink" className={cn(cta, 'border-background')}>Open the 19-day example</a>
+                <a href="#try" className={cn(buttonVariants({ variant: 'outline' }), 'h-auto border-background bg-transparent px-6 py-3 text-lg text-background hover:bg-background/10 hover:text-background')}>Try a sentence</a>
+              </p>
+              <p className="text-base text-background/70">Free to try. No sign-in and no API key.</p>
+            </div>
+            <Register />
           </div>
-          <Register />
         </section>
 
-        <section id="try" className="bg-card py-16">
+        <div className="py-8"><VoiceRibbon /></div>
+
+        <section id="try" className="scroll-mt-20 bg-lavender py-16 md:rounded-t-[3rem] md:rounded-b-[3rem]">
           <div className={cn(wrap, 'space-y-5')}>
             <h2 className={h2}>Say it the way a worker would</h2>
-            <p className="max-w-[58ch] text-xl text-muted-foreground">Pick a sentence or write your own. This sends it to the same parser the app uses, running without any AI key.</p>
+            <p className="max-w-[58ch] text-lg md:text-xl">Pick a sentence or write your own. This sends it to the same parser the app uses, running without any AI key.</p>
             <TrySentence />
           </div>
         </section>
 
-        <section id="how" className={cn(wrap, 'py-16')}>
+        <section id="how" className={cn(wrap, 'scroll-mt-20 py-20')}>
           <h2 className={h2}>From the first day to settlement</h2>
-          <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
               <li key={step.title} className="mx-auto w-full max-w-72">
-                <div className="mb-4 aspect-1/2 overflow-hidden rounded-3xl border-6 border-foreground bg-card">
+                <div className="mb-5 aspect-1/2 overflow-hidden rounded-3xl border-2 border-foreground bg-card shadow-hard">
                   {step.image ? (
                     <Image src={`/img/${step.image}.jpg`} alt={step.alt} width={390} height={780} sizes="288px" className="w-full" />
                   ) : (
                     <div className="flex h-full flex-col justify-center gap-4 p-4">
-                      <p className="rounded-2xl rounded-bl-sm bg-background p-4 text-xl font-bold">New work. Maistry Murugan, 800 rupees a day.</p>
-                      <p className="rounded-2xl rounded-br-sm bg-accent p-4 text-xl font-bold">Yes, 800.<small className="mt-1 block text-sm font-normal">The maistry, into the same phone</small></p>
+                      <p className="rounded-2xl rounded-bl-sm border-2 border-foreground bg-lavender p-4 text-xl font-bold">New work. Maistry Murugan, 800 rupees a day.</p>
+                      <p className="rounded-2xl rounded-br-sm bg-forest p-4 text-xl font-bold text-cream">Yes, 800.<small className="mt-1 block text-sm font-normal">The maistry, into the same phone</small></p>
                     </div>
                   )}
                 </div>
-                <h3 className="text-xl font-bold"><span className="text-destructive">{i + 1}. </span>{step.title}</h3>
-                <p className="mt-2 text-base">{step.text}</p>
+                <h3 className="font-heading text-xl font-bold">{i + 1}. {step.title}</h3>
+                <p className="mt-2 text-base text-muted-foreground">{step.text}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="bg-primary py-16 text-primary-foreground">
+        <section className="bg-forest py-20 text-cream md:rounded-[3rem]">
           <div className={wrap}>
-            <h2 className={h2}>Building sites are noisy, so mistakes are planned for</h2>
-            <ul className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className={cn(h2, 'max-w-[22ch]')}>Building sites are noisy, so mistakes are planned for</h2>
+            <dl className="mt-10 grid gap-x-12 md:grid-cols-2">
               {FAULTS.map(([title, text]) => (
-                <li key={title} className="border-t-3 border-accent pt-3"><b className="block text-xl">{title}</b>{text}</li>
+                <div key={title} className="border-t border-cream/30 py-4">
+                  <dt className="font-heading text-xl font-bold text-lavender">{title}</dt>
+                  <dd className="mt-1">{text}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </div>
         </section>
 
-        <section className={cn(wrap, 'py-16')}>
+        <section className={cn(wrap, 'py-20')}>
           <h2 className={h2}>Who it is for</h2>
-          <p className="mt-4 max-w-[58ch] text-xl text-muted-foreground">Helpers, masons, bar benders and painters on sites in Coimbatore, Tiruppur, Chennai and Kancheepuram, both local Tamil workers and migrants.</p>
-          <div className="mt-8 grid gap-8 md:grid-cols-3">
+          <p className={cn(lead, 'mt-4')}>Helpers, masons, bar benders and painters on sites in Coimbatore, Tiruppur, Chennai and Kancheepuram, both local Tamil workers and migrants.</p>
+          <div className="mt-10 grid gap-10 md:grid-cols-3">
             {FIGURES.map(([number, text, source]) => (
               <div key={number}>
-                <b className="block text-6xl font-extrabold text-primary [font-stretch:80%]">{number}</b>
-                <p>{text}</p>
+                <b className="block font-serif text-6xl font-normal whitespace-nowrap">{number}</b>
+                <p className="mt-2">{text}</p>
                 <cite className="mt-2 block text-sm text-muted-foreground not-italic">{source}</cite>
               </div>
             ))}
           </div>
         </section>
 
-        <section className={cn(wrap, 'grid gap-6 md:grid-cols-2')}>
-          <Card className="border-t-8 border-primary">
-            <CardHeader><CardTitle className="text-2xl font-extrabold">Working today</CardTitle></CardHeader>
-            <CardContent><ul className="list-disc pl-5">{NOW.map((item) => <li key={item}>{item}</li>)}</ul></CardContent>
+        <section className={cn(wrap, 'grid gap-8 md:grid-cols-2')}>
+          <Card className="shadow-hard">
+            <CardHeader><CardTitle className="font-serif text-3xl">Working today</CardTitle></CardHeader>
+            <CardContent><ul className="list-disc space-y-1.5 pl-5 text-base">{NOW.map((item) => <li key={item}>{item}</li>)}</ul></CardContent>
           </Card>
-          <Card className="border-2 border-dashed border-muted-foreground bg-transparent ring-0">
-            <CardHeader><CardTitle className="text-2xl font-extrabold">Planned next</CardTitle></CardHeader>
-            <CardContent><ul className="list-disc pl-5">{NEXT.map((item) => <li key={item}>{item}</li>)}</ul></CardContent>
+          <Card className="border-dashed bg-transparent">
+            <CardHeader><CardTitle className="font-serif text-3xl">Planned next</CardTitle></CardHeader>
+            <CardContent><ul className="list-disc space-y-1.5 pl-5 text-base">{NEXT.map((item) => <li key={item}>{item}</li>)}</ul></CardContent>
           </Card>
         </section>
-        <p className={cn(wrap, 'py-6 text-base text-muted-foreground')}>Speech is turned into text by Chrome&apos;s online service, and this app&apos;s server reads that text without saving it. The example record above is made-up demonstration data.</p>
+        <p className={cn(wrap, 'py-10 text-base text-muted-foreground')}>Speech is turned into text by Chrome&apos;s online service, and this app&apos;s server reads that text without saving it. The example record above is made-up demonstration data.</p>
       </main>
 
-      <footer className="bg-primary py-14 text-primary-foreground">
-        <div className={cn(wrap, 'space-y-4')}>
-          <h2 lang="ta" className={cn(h2, 'text-accent')}>உங்க குரலே உங்க சாட்சி</h2>
-          <p>Your voice is your witness.</p>
-          <p><Link href="/" className={cta}>Open the app</Link></p>
-          <p>Run it yourself: <code className="rounded bg-white/15 px-1.5">docker compose up --build</code>, then open <code className="rounded bg-white/15 px-1.5">localhost:3000</code>.<br />
-            <a href={REPO} className="underline">github.com/iamrudhresh/kural-saatchi</a>. Built for Build for Bharat 2026.</p>
+      <footer className="rounded-t-[2.5rem] bg-foreground py-16 text-center text-background md:rounded-t-[50%_5rem]">
+        <div className={cn(wrap, 'flex flex-col items-center gap-4')}>
+          <Wave className="text-lavender" />
+          <h2 lang="ta" className="text-4xl font-bold md:text-5xl">உங்க குரலே உங்க சாட்சி</h2>
+          <p className="font-serif text-2xl">Your voice is your witness.</p>
+          <p><Link href="/" className={cn(cta, 'border-background')}>Open the app</Link></p>
+          <p className="mt-4 text-base text-background/75">Run it yourself: <code className="rounded bg-background/15 px-1.5">docker compose up --build</code>, then open <code className="rounded bg-background/15 px-1.5">localhost:3000</code>.<br />
+            <a href={REPO} className="break-all underline">github.com/iamrudhresh/kural-saatchi</a>. Built for Build for Bharat 2026.</p>
         </div>
       </footer>
     </>

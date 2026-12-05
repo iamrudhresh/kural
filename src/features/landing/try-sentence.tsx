@@ -65,7 +65,7 @@ export function TrySentence() {
     <div className="space-y-5">
       <div id="samples" className="flex flex-wrap gap-2">
         {SAMPLES.map((sample) => (
-          <Button key={sample} variant="outline" className="h-auto max-w-full shrink rounded-2xl bg-background px-4 py-2 text-left text-base whitespace-normal"
+          <Button key={sample} variant="outline" className="h-auto max-w-full shrink rounded-2xl px-4 py-2 text-left text-base font-normal whitespace-normal hover:bg-background"
             onClick={() => { setText(sample); void read(sample); }}>
             {sample}
           </Button>
@@ -73,15 +73,15 @@ export function TrySentence() {
       </div>
       <form className="flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void read(text.trim()); }}>
         <Input aria-label="Sentence" value={text} maxLength={500} autoComplete="off" onChange={(e) => setText(e.target.value)}
-          className="h-12 min-w-0 flex-1 basis-80 border-2 border-primary text-lg md:text-lg" />
-        <Button type="submit" className="h-12 bg-accent px-6 text-lg font-bold text-accent-foreground hover:bg-accent/85">Read it</Button>
+          className="h-12 min-w-0 flex-1 basis-80 text-lg md:text-lg" />
+        <Button type="submit" className="h-12 px-6 text-lg font-bold">Read it</Button>
       </form>
       <div id="result" aria-live="polite" className="flex min-h-24 flex-wrap gap-3">
         {result && fields(result).map(([name, value]) => (
-          <Card key={name} className="flex-1 basis-40 border-b-4 border-primary bg-muted">
+          <Card key={name} className="flex-1 basis-40 shadow-hard-sm">
             <CardContent>
               <div className="text-sm text-muted-foreground">{name}</div>
-              <div className="text-2xl font-bold break-words">{value}</div>
+              <div className="font-heading text-2xl font-bold break-words">{value}</div>
             </CardContent>
           </Card>
         ))}
