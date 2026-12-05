@@ -35,7 +35,7 @@ const FAULTS = [
 const FIGURES = [
   ['32 lakh', "construction workers registered with Tamil Nadu's welfare board.", 'Union federation figure, reported by The Federal, 2020'],
   ['12.17 lakh', "workers from other states on the labour department's register, all trades.", 'DT Next, 2025'],
-  ['1,227', 'wage-theft complaints to India Labourline from Kerala in 18 months, most lacking proof.', 'The Hindu, via inkl'],
+  ['1,093', 'complaints of unpaid or withheld wages from migrant workers to India Labourline in Kerala in 14 months.', 'The South First, 2024'],
 ];
 
 const NOW = ['Tamil and Hindi, mixed with English, in Chrome', 'Spoken read-back with yes or no', 'Wage maths, balance by voice and a printable statement', "Records and recordings saved on the worker's phone"];
