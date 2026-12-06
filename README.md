@@ -1,12 +1,21 @@
 # Kural Saatchi · குரல் சாட்சி
 
-**A spoken wage record for daily-wage construction workers in Tamil Nadu.**
-Build for Bharat 2026 (Scaler × Wispr Flow) · Theme: Livelihoods and small businesses · Tamil Nadu
+**A spoken record of what two people agreed.**
+Build for Bharat 2026 (Scaler × Wispr Flow) · Small business and livelihoods
 
-On construction sites, the daily wage is agreed by word of mouth. At settlement the maistry
-(labour contractor) pays for fewer days or a lower rate, and the worker has no proof.
+India's informal economy runs on spoken promises, and the person without paper loses the
+argument. On construction sites the daily wage is agreed by word of mouth; at settlement the
+maistry (labour contractor) pays for fewer days or a lower rate, and the worker has no proof.
+
 Kural Saatchi ("voice witness") lets the worker build that proof by speaking one sentence a day,
-in Tamil or Hindi, mixed with English as people really talk.
+in Tamil or Hindi, mixed with English as people really talk. The maistry confirms the rate in
+his own voice on the same phone, so the record is not one person's word. Wages are the first
+use case; the same engine fits shop credit, farm sales and domestic work, where the shape of the
+problem is identical.
+
+Figures used on the site and in the deck are sourced in
+[docs/research/india-wage-evidence.md](docs/research/india-wage-evidence.md), which also lists
+the widely repeated numbers that do not survive checking.
 
 See **/about** (http://localhost:3000/about) for a visual walkthrough.
 
