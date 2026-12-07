@@ -10,5 +10,8 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@kural/evidence": "*"
   }
 }

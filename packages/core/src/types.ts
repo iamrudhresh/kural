@@ -1,3 +1,9 @@
+// The app's data shapes.
+//
+// `Sealed` and `PublicKeyJwk` come from @kural/evidence as types only, so this
+// stays free of crypto at runtime - the import strips to nothing.
+import type { PublicKeyJwk, Sealed } from '@kural/evidence';
+
 export type Lang = 'ta' | 'hi';
 
 export type Intent =
@@ -33,7 +39,10 @@ export interface Job {
   confirmedAt?: number;
   confirmAudioId: string | null;
   transcript?: string;
-  hasAudio?: boolean;
+  hasAudio?: boolean;  /** SHA-256 of the clip of the worker stating the job terms. */
+  audioSha256?: string | null;
+  /** SHA-256 of the maistry's spoken confirmation. */
+  confirmAudioSha256?: string | null;
 }
 
 export interface Place {
@@ -52,6 +61,11 @@ export interface Entry {
   status: 'confirmed' | 'to_check' | 'replaced';
   hasAudio?: boolean;
   place?: Place | null;
+  /** SHA-256 of the voice clip, when one was kept. */
+  audioSha256?: string | null;
+  /** Position of this entry's record in the chain. Absent means unsealed —
+   *  which happens when the phone could not hold a signing key. */
+  seq?: number;
 }
 
 export interface AppData {
@@ -59,4 +73,9 @@ export interface AppData {
   jobs: Job[];
   activeJobId: string | null;
   entries: Entry[];
+  /** The signed records, in order. Entries point into this by `seq`. */
+  chain?: Sealed[];
+  /** keyId -> public key, for every device that has signed into this chain.
+   *  Kept so a worker who changes phone can still verify their old records. */
+  keys?: Record<string, PublicKeyJwk>;
 }

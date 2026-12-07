@@ -8,11 +8,20 @@ import { emptyData } from '../src/lib/store.ts';
 import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
 import type { ListenResult } from '../src/lib/voice.ts';
+import { KEY_ALGORITHM, keyIdOf, publicKeyJwk } from '@kural/evidence';
+import type { Sealer } from '../src/lib/sealer.ts';
+
+/** A signing key for the fake phone. Real crypto, no IndexedDB. */
+async function testSealer(): Promise<Sealer> {
+  const pair = await crypto.subtle.generateKey(KEY_ALGORITHM, false, ['sign', 'verify']);
+  const publicKey = publicKeyJwk(await crypto.subtle.exportKey('jwk', pair.publicKey));
+  return { privateKey: pair.privateKey, publicKey, keyId: await keyIdOf(publicKey), persistent: true };
+}
 
 const NOW = new Date(2026, 10, 30, 20).getTime();
 
 /** The real flow and parser, with the phone's microphone and storage faked. */
-function phone(heard: ListenResult[] = [], saved: AppData = emptyData()) {
+function phone(heard: ListenResult[] = [], saved: AppData = emptyData(), sealer?: Promise<Sealer | null>) {
   const speaks = heard.length > 0;
   let next = 0;
   let stored = saved;
@@ -28,14 +37,20 @@ function phone(heard: ListenResult[] = [], saved: AppData = emptyData()) {
     store: {
       load: () => stored,
       save: (data) => { stored = data; },
-      putClip: async (id) => { clips.push(id); return true; },
+      putClip: async (id, blob) => {
+        clips.push(id);
+        const { sha256Bytes } = await import('@kural/evidence');
+        return sha256Bytes(await blob.arrayBuffer());
+      },
       getClip: async () => null,
+      clipDigest: async () => null,
       clearClips: async () => { clips.length = 0; },
       id: () => `${saved.entries.length}-id${next++}`,
     },
     parse: (body) => understand(body),
     place: async () => null,
     now: () => NOW,
+    sealer: sealer ? () => sealer : async () => null,
   };
   const flow = createFlow(deps);
   flow.init('');
@@ -178,4 +193,101 @@ test('a day spoken as yesterday is saved against yesterday', async () => {
     new Date(NOW - dayMs).toDateString(),
     'stamped yesterday, not today',
   );
+});
+
+// ---------- The seal, through the real flow ----------
+
+/** A phone with a signing key, one job set up, and one day recorded. */
+async function sealedPhone(sentence = 'आज पूरा दिन काम किया') {
+  const sealer = testSealer();
+  const p = phone([], emptyData(), sealer);
+  p.flow.setLang('hi');
+  await p.flow.submitText('नया काम ठेकेदार रमेश रोज 750 रुपये');
+  await p.flow.yes();
+  p.flow.skipMaistry();
+  await p.flow.submitText(sentence);
+  await p.flow.yes();
+  return { ...p, sealer: await sealer };
+}
+
+test('a spoken entry is signed, and the chain verifies', async () => {
+  const p = await sealedPhone('full day today');
+  const data = p.saved();
+
+  const chain = data.chain ?? [];
+  assert.ok(chain.length > 0, 'the entry should have been sealed');
+  assert.equal(chain[0].prevHash, '0'.repeat(64));
+
+  const entry = data.entries.at(-1)!;
+  assert.equal(typeof entry.seq, 'number', 'the entry points into the chain');
+  assert.equal(chain[entry.seq!].seq, entry.seq);
+
+  // The signing key is recorded so a statement can be re-checked later.
+  assert.deepEqual(Object.keys(data.keys ?? {}), [p.sealer!.keyId]);
+
+  const verdict = await p.flow.verify();
+  assert.equal(verdict!.ok, true, 'a freshly sealed chain must verify');
+});
+
+test('a typed entry is sealed with no clip digest, and says so', async () => {
+  const p = await sealedPhone();
+  const entry = p.saved().entries.at(-1)!;
+  const record = p.saved().chain![entry.seq!];
+  assert.equal(record.audioSha256, null, 'nothing was recorded, so nothing is claimed');
+  assert.equal(entry.hasAudio, false);
+});
+
+test('a SPOKEN entry seals the digest of the clip that was stored', async () => {
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  const spoken = { transcript: 'आज पूरा दिन काम किया', error: null, audio: new Blob([bytes]) };
+  const sealer = testSealer();
+  const p = phone([spoken], emptyData(), sealer);
+  p.flow.setLang('hi');
+  await p.flow.submitText('नया काम ठेकेदार रमेश रोज 750 रुपये');
+  await p.flow.yes();
+  p.flow.skipMaistry();
+  await p.flow.micTap();
+  await p.flow.yes();
+
+  const entry = p.saved().entries.at(-1)!;
+  const record = p.saved().chain![entry.seq!];
+
+  assert.equal(entry.hasAudio, true);
+  assert.match(record.audioSha256!, /^[0-9a-f]{64}$/);
+  assert.equal(record.audioSha256, entry.audioSha256, 'entry and record agree');
+
+  // And it is the digest of those exact bytes, not of anything else.
+  const { sha256Bytes } = await import('@kural/evidence');
+  assert.equal(record.audioSha256, await sha256Bytes(bytes));
+  assert.equal(record.transcript, 'आज पूरा दिन काम किया');
+});
+
+test('editing a saved amount makes the chain report that entry', async () => {
+  const p = await sealedPhone('full day today');
+  const data = p.saved();
+
+  // Reach past the app and change the sealed record, as an attacker with
+  // access to the phone's storage would.
+  const entry = data.entries.at(-1)!;
+  (data.chain![entry.seq!].payload as { advance: number }).advance = 5000;
+
+  const verdict = await p.flow.verify();
+  assert.equal(verdict!.ok, false);
+  assert.equal(verdict!.firstBreak, entry.seq);
+  assert.deepEqual(verdict!.records[entry.seq!].problems, ['content changed after sealing']);
+});
+
+test('a phone with no signing key still saves the wage, just unsealed', async () => {
+  const p = phone([], emptyData()); // no sealer
+  p.flow.setLang('hi');
+  await p.flow.submitText('नया काम ठेकेदार रमेश रोज 750 रुपये');
+  await p.flow.yes();
+  p.flow.skipMaistry();
+  await p.flow.submitText('आज पूरा दिन काम किया');
+  await p.flow.yes();
+
+  const data = p.saved();
+  assert.equal(data.entries.length, 1, 'the day is recorded whatever the crypto does');
+  assert.equal(data.entries[0].seq, undefined, 'and is marked unsealed');
+  assert.equal(await p.flow.verify(), null, 'nothing sealed is not the same as intact');
 });
