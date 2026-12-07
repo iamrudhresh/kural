@@ -162,3 +162,20 @@ test('the example link never overwrites saved work', async () => {
   again.flow.init('?demo=1');
   assert.equal(again.due(), 12000);
 });
+
+test('a day spoken as yesterday is saved against yesterday', async () => {
+  const p = demoPhone();
+  const before = p.flow.getState().data.entries.length;
+  await p.flow.submitText('nethu full day velai');
+  await p.flow.submitText('aama');
+
+  const entries = p.flow.getState().data.entries;
+  assert.equal(entries.length, before + 1, 'the entry was saved');
+  const saved = entries[entries.length - 1];
+  const dayMs = 24 * 60 * 60 * 1000;
+  assert.equal(
+    new Date(saved.at).toDateString(),
+    new Date(NOW - dayMs).toDateString(),
+    'stamped yesterday, not today',
+  );
+});

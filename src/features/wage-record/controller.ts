@@ -286,8 +286,10 @@ export function createFlow(deps: Deps) {
     if (!job) return say(t.noJob);
     const id = store.id();
     const hasAudio = p.audio ? await store.putClip(id, p.audio) : false;
+    // "yesterday" moves the entry a day back, so a day worked is not logged twice.
+    const dayMs = 24 * 60 * 60 * 1000;
     addEntry({
-      id, jobId: job.id, at: deps.now(),
+      id, jobId: job.id, at: deps.now() + (p.data.day_offset || 0) * dayMs,
       day: p.kind === 'payment' ? null : p.data.day,
       overtime_hours: p.kind === 'payment' ? 0 : p.data.overtime_hours || 0,
       advance: p.data.advance || 0,

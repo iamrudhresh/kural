@@ -44,11 +44,38 @@ const AMOUNTS: Record<string, number> = {
   nooru: 100, irunooru: 200, munnooru: 300, naanooru: 400, ainooru: 500, arunooru: 600,
   ezhunooru: 700, ennooru: 800, tholaayiram: 900, aayiram: 1000, rendaayiram: 2000, moovaayiram: 3000,
   naalaayiram: 4000, anjaayiram: 5000, pathaayiram: 10000,
+  // Speech recognition spells the long vowel inconsistently: aayiram / ayiram.
+  ayiram: 1000, tholayiram: 900, rendayiram: 2000, moovayiram: 3000,
+  naalayiram: 4000, anjayiram: 5000, pathayiram: 10000,
   'நூறு': 100, 'இருநூறு': 200, 'முன்னூறு': 300, 'நானூறு': 400, 'ஐநூறு': 500, 'அறுநூறு': 600,
   'எழுநூறு': 700, 'எண்ணூறு': 800, 'தொள்ளாயிரம்': 900, 'ஆயிரம்': 1000, 'இரண்டாயிரம்': 2000, 'ரெண்டாயிரம்': 2000,
   'மூவாயிரம்': 3000, 'நாலாயிரம்': 4000, 'ஐயாயிரம்': 5000, 'அஞ்சாயிரம்': 5000, 'பத்தாயிரம்': 10000,
+  // Tamil sandhi forms, used when a tens word follows: "irunooti ambathu" = 250
+  nooti: 100, irunooti: 200, munnooti: 300, naanooti: 400, ainooti: 500,
+  arunooti: 600, ezhunooti: 700, ennooti: 800,
+  'நூற்றி': 100, 'இருநூற்றி': 200, 'முந்நூற்றி': 300, 'நாநூற்றி': 400, 'ஐநூற்றி': 500,
+  'அறுநூற்றி': 600, 'எழுநூற்றி': 700, 'எண்ணூற்றி': 800,
   // Half
   half: 0.5, aadha: 0.5, 'आधा': 0.5, arai: 0.5, 'அரை': 0.5,
+};
+
+// Multiples of ten. Kept apart from UNITS so "ambathu" counts as a real
+// amount on its own, and so hundreds can add a tens word after them.
+const TENS: Record<string, number> = {
+  // English
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  // Tamil romanised
+  irupathu: 20, irubathu: 20, muppathu: 30, muppadhu: 30, naapathu: 40, narpathu: 40, nappathu: 40,
+  ambathu: 50, ambadhu: 50, aimbathu: 50, aruvathu: 60, arupathu: 60, ezhuvathu: 70, elupathu: 70,
+  embathu: 80, enbathu: 80, thonnooru: 90, thonnuru: 90,
+  // Tamil script
+  'இருபது': 20, 'முப்பது': 30, 'நாற்பது': 40, 'ஐம்பது': 50, 'அம்பது': 50, 'அறுபது': 60,
+  'எழுபது': 70, 'எண்பது': 80, 'தொண்ணூறு': 90,
+  // Hindi romanised
+  bees: 20, tees: 30, chalis: 40, chaalis: 40, pachas: 50, pachaas: 50, saath: 60, sattar: 70,
+  assi: 80, nabbe: 90,
+  // Hindi script
+  'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'नब्बे': 90,
 };
 
 const MULTIPLIERS: Record<string, number> = {
@@ -68,7 +95,22 @@ export function tokenize(text: string): Token[] {
       if (MULTIPLIERS[raw[i + 1]]) { n *= MULTIPLIERS[raw[i + 1]]; i++; }
       out.push(n); i++; continue;
     }
-    if (AMOUNTS[w] !== undefined) { out.push(AMOUNTS[w]); i++; continue; }
+    if (AMOUNTS[w] !== undefined) {
+      let n = AMOUNTS[w];
+      let j = i + 1;
+      // "irunooti ambathu" = 250, "ainooti muppathu anju" = 535
+      if (n >= 100 && TENS[raw[j]] !== undefined) {
+        n += TENS[raw[j]]; j++;
+        if (UNITS[raw[j]] !== undefined && UNITS[raw[j]] < 10) { n += UNITS[raw[j]]; j++; }
+      }
+      out.push(n); i = j; continue;
+    }
+    if (TENS[w] !== undefined) {
+      let n = TENS[w];
+      let j = i + 1;
+      if (UNITS[raw[j]] !== undefined && UNITS[raw[j]] < 10) { n += UNITS[raw[j]]; j++; }
+      out.push(n); i = j; continue;
+    }
     if (UNITS[w] !== undefined) {
       let n = UNITS[w];
       let j = i + 1;
@@ -117,7 +159,64 @@ const KW = {
   yes: ['yes', 'yeah', 'correct', 'right', 'ok', 'okay', 'aama', 'aamaa', 'aam', 'seri', 'sari', 'ஆமா', 'ஆமாம்', 'சரி',
     'haan', 'ha', 'han', 'theek hai', 'thik hai', 'हाँ', 'हां', 'हा', 'ठीक है', 'सही'],
   no: ['no', 'nope', 'wrong', 'illa', 'illai', 'venda', 'இல்லை', 'இல்ல', 'வேண்டாம்', 'nahi', 'nahin', 'नहीं', 'नही', 'गलत'],
+  yesterday: ['yesterday', 'nethu', 'nethru', 'nethikki', 'nethiki', 'நேற்று', 'நேத்து', 'நேத்திக்கி', 'kal', 'कल'],
 };
+
+// ---------- Negation ----------
+// A worker who says he took no advance must not have one recorded against him.
+// English puts the "not" on either side ("no overtime", "advance not taken");
+// Tamil and Hindi put it after the word it cancels ("advance nahi liya").
+
+const NEG = ['no', 'not', 'didn', 'dont', 'never', 'without',
+  'nahi', 'nahin', 'illa', 'illai', 'नहीं', 'नही', 'बिना'];
+
+// Tamil negative verbs carry the "not" inside the verb itself.
+const NEG_VERB = ['vaangala', 'vaangalai', 'vangala', 'vangalai', 'vaangikala', 'vaangikkala',
+  'kudukkala', 'kudukala', 'kodukkala', 'tharala', 'tharalai',
+  'வாங்கல', 'வாங்கலை', 'வாங்கிக்கல', 'கொடுக்கல', 'கொடுக்கலை', 'தரல', 'தரலை'];
+
+// "velai illai" / "kaam nahi" already means the day off: that negator belongs
+// to the work, so it must not travel on and cancel an advance said afterwards.
+const WORK_WORDS = ['work', 'worked', 'velai', 'வேலை', 'kaam', 'काम', 'duty', 'job'];
+
+type NegGroup = 'ot' | 'money';
+
+const single = (list: string[]) => list.filter((k) => !k.includes(' '));
+
+/** Which parts of the sentence were cancelled: overtime, money, or neither. */
+function negatedGroups(tokens: Token[]): Set<NegGroup> {
+  const ot = single(KW.overtime);
+  const money = single([...KW.advance, ...KW.paid]);
+  const out = new Set<NegGroup>();
+
+  const groupOf = (t: Token | undefined): NegGroup | null => {
+    if (typeof t !== 'string') return null;
+    if (ot.includes(t)) return 'ot';
+    if (money.includes(t)) return 'money';
+    return null;
+  };
+  // Attach the negator to the nearest thing it could be cancelling, looking
+  // behind it first: that is where Tamil and Hindi put the negated word.
+  const attach = (i: number, back: number, forward: number) => {
+    for (let d = 1; d <= back; d++) {
+      const g = groupOf(tokens[i - d]);
+      if (g) { out.add(g); return; }
+    }
+    for (let d = 1; d <= forward; d++) {
+      const g = groupOf(tokens[i + d]);
+      if (g) { out.add(g); return; }
+    }
+  };
+
+  tokens.forEach((t, i) => {
+    if (typeof t !== 'string') return;
+    const prev = tokens[i - 1];
+    if (typeof prev === 'string' && WORK_WORDS.includes(prev)) return;
+    if (NEG_VERB.includes(t)) attach(i, 4, 1);
+    else if (NEG.includes(t)) attach(i, 2, 4);
+  });
+  return out;
+}
 
 function has(text: string, list: string[]) {
   return list.some((k) => {
@@ -128,7 +227,7 @@ function has(text: string, list: string[]) {
 
 // Index of the first token that matches any keyword in a list (single-word keywords only).
 function findIndex(tokens: Token[], list: string[]) {
-  const singles = list.filter((k) => !k.includes(' '));
+  const singles = single(list);
   return tokens.findIndex((t) => typeof t === 'string' && singles.includes(t));
 }
 
@@ -197,9 +296,11 @@ export function parse(transcript: string, context: { maistries?: string[] } = {}
   const tokens = tokenize(transcript);
   const result: ParseResult = {
     intent: 'unknown', maistry: null, site: null, rate: null,
-    day: null, overtime_hours: 0, advance: 0, transcript: String(transcript || ''),
+    day: null, day_offset: 0, overtime_hours: 0, advance: 0, transcript: String(transcript || ''),
   };
   if (!text) return result;
+  if (has(text, KW.yesterday)) result.day_offset = -1;
+  const cancelled = negatedGroups(tokens);
 
   const words = text.split(' ');
   const shortReply = words.length <= 3;
@@ -238,7 +339,7 @@ export function parse(transcript: string, context: { maistries?: string[] } = {}
   else if (has(text, KW.noWork)) day = 0;
 
   let overtime = 0;
-  if (has(text, KW.overtime)) {
+  if (has(text, KW.overtime) && !cancelled.has('ot')) {
     const otIdx = findIndex(tokens, KW.overtime);
     const hrIdx = findIndex(tokens, KW.hours);
     let h = numberNear(tokens, hrIdx >= 0 ? hrIdx : otIdx, 3);
@@ -247,7 +348,7 @@ export function parse(transcript: string, context: { maistries?: string[] } = {}
   }
 
   let advance = 0;
-  const mentionsMoney = has(text, KW.advance) || has(text, KW.paid);
+  const mentionsMoney = (has(text, KW.advance) || has(text, KW.paid)) && !cancelled.has('money');
   if (mentionsMoney) {
     const advIdx = findIndex(tokens, [...KW.advance, ...KW.paid]);
     let amt = numberNear(tokens, advIdx, 4, true);

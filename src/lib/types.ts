@@ -11,6 +11,8 @@ export interface ParseResult {
   site: string | null;
   rate: number | null;
   day: number | null;
+  /** 0 = today, -1 = the day before. Set when the worker says "yesterday". */
+  day_offset: number;
   overtime_hours: number;
   advance: number;
   transcript: string;
