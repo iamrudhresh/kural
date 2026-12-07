@@ -21,6 +21,16 @@ export {
   type DeviceKey,
 } from './device-key.ts';
 export {
+  TIMESTAMP_QUERY_TYPE,
+  TIMESTAMP_REPLY_TYPE,
+  TimestampError,
+  buildTimestampRequest,
+  parseTimestampResponse,
+  type Anchor,
+  type TimestampRequest,
+  type TimestampToken,
+} from './timestamp.ts';
+export {
   seal,
   verifyChain,
   type ChainVerdict,

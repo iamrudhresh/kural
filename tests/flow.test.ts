@@ -51,6 +51,8 @@ function phone(heard: ListenResult[] = [], saved: AppData = emptyData(), sealer?
     place: async () => null,
     now: () => NOW,
     sealer: sealer ? () => sealer : async () => null,
+    // No network in tests. The anchor path has its own tests against real DER.
+    anchor: async () => ({ anchor: null, skipped: 'offline' as const }),
   };
   const flow = createFlow(deps);
   flow.init('');

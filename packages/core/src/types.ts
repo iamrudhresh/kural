@@ -2,7 +2,7 @@
 //
 // `Sealed` and `PublicKeyJwk` come from @kural/evidence as types only, so this
 // stays free of crypto at runtime - the import strips to nothing.
-import type { PublicKeyJwk, Sealed } from '@kural/evidence';
+import type { Anchor, PublicKeyJwk, Sealed } from '@kural/evidence';
 
 export type Lang = 'ta' | 'hi';
 
@@ -78,4 +78,8 @@ export interface AppData {
   /** keyId -> public key, for every device that has signed into this chain.
    *  Kept so a worker who changes phone can still verify their old records. */
   keys?: Record<string, PublicKeyJwk>;
+  /** Third-party timestamps over chain heads. An anchor at seq N puts a
+   *  ceiling on the age of records 0..N, because each hash commits to all
+   *  the ones before it. */
+  anchors?: Anchor[];
 }

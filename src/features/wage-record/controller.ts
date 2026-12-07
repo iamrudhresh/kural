@@ -9,7 +9,8 @@ import { emptyData, type Store } from '../../lib/store.ts';
 import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/core';
 import type { ListenResult, Voice } from '../../lib/voice.ts';
 import type { Sealer } from '../../lib/sealer.ts';
-import { seal, verifyChain, type ChainVerdict, type Sealed } from '@kural/evidence';
+import type { AnchorResult } from '../../lib/anchor.ts';
+import { seal, verifyChain, type Anchor, type ChainVerdict, type Sealed } from '@kural/evidence';
 
 export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';
 export type View = 'lang' | 'home' | 'statement';
@@ -49,6 +50,12 @@ export interface Deps {
   /** The device's signing key, or null when this browser cannot hold one.
    *  Null means entries are still saved, just unsealed. */
   sealer: () => Promise<Sealer | null>;
+  /** Ask a third party to date the chain head. Never blocks a save. */
+  anchor: (
+    chain: readonly Sealed[],
+    anchors: readonly Anchor[],
+    now: number,
+  ) => Promise<AnchorResult>;
 }
 
 type Spoken = Pick<Understanding, 'day' | 'overtime_hours' | 'advance'> & Partial<Understanding>;
@@ -135,6 +142,23 @@ export function createFlow(deps: Deps) {
       chain: [...chain, record],
       keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey },
     });
+
+    void anchorLater();
+  }
+
+  /**
+   * Date the chain head, after the fact and without waiting.
+   *
+   * Deliberately not awaited by any save path. A worker standing on a site
+   * with one bar of signal must not watch a spinner because a certificate
+   * authority in another country is slow, and the record is already safe on
+   * the phone by the time this runs.
+   */
+  async function anchorLater() {
+    const chain = state.data.chain ?? [];
+    const anchors = state.data.anchors ?? [];
+    const { anchor } = await deps.anchor(chain, anchors, deps.now());
+    if (anchor) persist({ anchors: [...anchors, anchor] });
   }
 
   const addEntry = (entry: Entry) => persist({ entries: [...state.data.entries, entry] });
@@ -485,6 +509,29 @@ export function createFlow(deps: Deps) {
     return verifyChain(chain, new Map(Object.entries(state.data.keys ?? {})), digests);
   }
 
+  /**
+   * The newest timestamp that still covers a record, if any.
+   *
+   * An anchor at seq N covers every record up to N. Later records are not
+   * dated yet, and saying so is the point: the statement must not imply a
+   * third party vouched for a row it never saw.
+   */
+  function anchorFor(seq: number): Anchor | null {
+    const covering = (state.data.anchors ?? []).filter((a) => a.seq >= seq);
+    return covering.length ? covering[0] : null;
+  }
+
+  /** Stamp the head now, for a judge who asks to see it happen. */
+  async function anchorNow(): Promise<Anchor | null> {
+    const chain = state.data.chain ?? [];
+    const head = chain.at(-1);
+    if (!head) return null;
+    // Bypasses the hourly gap: this is an explicit request, not a background tick.
+    const { anchor } = await deps.anchor(chain, [], deps.now());
+    if (anchor) persist({ anchors: [...(state.data.anchors ?? []), anchor] });
+    return anchor;
+  }
+
   /** Which stored clip a record's digest refers to. */
   function clipIdFor(record: Sealed): string | null {
     const payload = record.payload as Record<string, unknown> | null;
@@ -532,7 +579,7 @@ export function createFlow(deps: Deps) {
   }
 
   return {
-    verify, publicKeys,
+    verify, publicKeys, anchorFor, anchorNow,
     getState: () => state,
     subscribe(fn: () => void) {
       listeners.add(fn);
