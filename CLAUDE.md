@@ -1,0 +1,116 @@
+# Kural Saatchi
+
+A voice-first wage record for daily-wage construction workers in Tamil Nadu. The worker speaks one
+sentence a day in Tamil or Hindi, the app reads it back, saves on confirmation, and produces a
+printable statement. No login, no database, no server-side copy of the record.
+
+The claim the whole project defends: **the record belongs to the worker, and nobody else can rewrite
+it — including us.** Most decisions below exist to keep that true.
+
+## Commands
+
+```bash
+npm test          # node --test over tests/ and packages/*/test/ — 135 tests
+npm run typecheck # tsc --noEmit
+npm run build     # next build
+npm run dev       # next dev
+npm run accuracy  # parser accuracy against eval/testset.json (34 cases)
+```
+
+Run `npm test` and `npm run typecheck` before any commit. `npm run accuracy` too if you touched the
+parser, the ledger or anything in `packages/`.
+
+## Layout
+
+```
+src/app/                  Next.js 16 App Router pages and 5 API routes
+src/features/wage-record/ the voice flow: controller.ts (logic), use-flow.ts (React), components/
+src/lib/                  browser- and server-side adapters: stt, sarvam, bhashini, store,
+                          sealer, anchor, voice, demo
+packages/core/            @kural/core  — parser, ledger arithmetic, i18n strings, types
+packages/evidence/        @kural/evidence — canonical encoding, SHA-256, hash chain, device key,
+                          DER codec, RFC 3161 timestamping
+tests/                    app-level tests
+eval/                     accuracy harness and the 34-case test set
+context/ (outside repo)   private research notes — see ../context/README.md
+```
+
+## Things that will bite you
+
+**Workspaces are npm, not pnpm or yarn.** The repo has `package-lock.json` and a live Vercel deploy
+that depends on it. Do not switch package managers.
+
+**`packages/` runs in TypeScript strip-only mode.** Node 22.18+ strips types natively, so the
+packages export `.ts` source directly with no build step (`exports: "./src/index.ts"`,
+`allowImportingTsExtensions`). Strip-only mode **rejects** anything that needs code emitted:
+
+- no parameter properties (`constructor(readonly x: T)`) — assign the field explicitly
+- no `enum`, no `namespace`, no decorators
+- `import type` where you only need the type
+
+This is not a style preference; the code will not run. `engines.node` is `>=22.18` for this reason.
+
+**The app stays at the repo root.** It is *not* in `apps/web/`, even though `packages/` exists.
+Vercel's Root Directory is a dashboard setting with no in-repo equivalent, so moving the app breaks
+the deploy and you cannot fix it from the code.
+
+**`Dockerfile` must `COPY packages ./packages` before `npm ci`.** npm workspaces need every
+manifest present to resolve, so copying only `package*.json` fails.
+
+**Nothing in the money path may need a network call or a model.** The parser is rule-based on
+purpose: `packages/core/src/parser.ts`. There is an optional LLM fallback (`src/lib/llm.ts`), it is
+off on the live site, and it must stay unable to change rupees or days on its own.
+
+**`packages/core` must stay free of `window`, `process`, `fetch` and `crypto`.** It imports two
+*types* from `@kural/evidence` (which strips to nothing, so the dependency edge stays acyclic).
+Anything needing a platform API belongs in `src/lib/`.
+
+## The evidence layer
+
+`packages/evidence/` is the differentiator, and it is easy to break without noticing. Four
+invariants:
+
+**Signing keys are generated non-extractable.** `device-key.ts` uses ECDSA P-256 with
+`extractable: false`, and persists the `CryptoKey` itself in IndexedDB by structured clone. The
+browser will not export the private key to the user, to us, or to anyone — which is the entire
+reason we can say we cannot forge a worker's record. **Never** add an export path, a backup of the
+private key, or a server-side signing fallback. P-256 rather than Ed25519 only because Ed25519
+reached Chrome in 137.
+
+**Verification advances on the stored hash, not the recomputed one.** In `chain.ts`:
+
+```ts
+expectedPrev = record.hash;
+```
+
+That one line is why an altered record is *located* rather than invalidating every record after it.
+If you "fix" it to use the recomputed digest, the tamper demo turns 23 red rows instead of 1.
+
+**An intact record carries an empty `problems` array, and `[]` is truthy.** Any UI that asks "does
+this record have problems?" must check `.length > 0`. This has already shipped as a bug once.
+
+**`canonicalise()` is a deliberate subset of JSON canonicalisation, not RFC 8785.** Sorted keys,
+`undefined` dropped, non-finite numbers refused. It only has to be stable, not standard — but if you
+change it, every previously sealed record stops verifying.
+
+## What we do not claim
+
+Be careful with wording in UI copy, the README and the About page. These distinctions are load-bearing:
+
+- The RFC 3161 timestamp is **verifiable, not verified**. We check the response answers our request;
+  we do not validate the TSA's certificate chain. The UI says so and offers the `openssl` command.
+- The maistry's **voice** is sealed into the chain. His **identity is not bound to it** — there is no
+  phone or OTP check yet.
+- There is **no BSA 2023 s.63(2) certificate**, so this is a well-evidenced record, not an exhibit.
+- Speech-recognition accuracy (WER/CER) has **not been measured on real audio**. The 100% figure is
+  field accuracy on reference text — the parser, not the microphone.
+
+## Conventions
+
+- TypeScript strict. No `any` without a comment saying why.
+- Comments explain *why*, especially where a line looks wrong but is deliberate (see `chain.ts`).
+- Commit subjects are a plain sentence about what changed for the user, not a conventional-commit
+  prefix: "Seal and sign every record the app saves".
+- Secrets live in `.env.local` (app, harness) and `.env` (standalone scripts); both are git-ignored.
+  `.env.example` documents keys and holds no real values.
+- UI strings are bilingual Tamil + English and live in `packages/core/src/i18n.ts`.
