@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { browserStore } from '@/lib/store';
-import type { Place, Understanding } from '@/lib/types';
+import type { Place, Understanding } from '@kural/core';
 import { browserVoice } from '@/lib/voice';
+import { deviceSealer } from '@/lib/sealer';
+import { anchorHead } from '@/lib/anchor';
 import { createFlow, initialState, type Deps } from './controller';
 
 async function parse(body: Record<string, unknown>): Promise<Understanding> {
@@ -27,12 +29,20 @@ function place(): Promise<Place | null> {
   });
 }
 
-const browser: Deps = { voice: browserVoice, store: browserStore, parse, place, now: () => Date.now() };
+const browser: Deps = {
+  voice: browserVoice,
+  store: browserStore,
+  parse,
+  place,
+  now: () => Date.now(),
+  sealer: deviceSealer,
+  anchor: anchorHead,
+};
 
 /** One flow per page, with its state wired into React. */
 export function useFlow() {
   const [flow] = useState(() => createFlow(browser));
   const state = useSyncExternalStore(flow.subscribe, flow.getState, () => initialState);
-  useEffect(() => { flow.init(window.location.search); }, [flow]);
+  useEffect(() => { void flow.init(window.location.search); }, [flow]);
   return { flow, state };
 }

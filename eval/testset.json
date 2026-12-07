@@ -1,0 +1,41 @@
+{
+  "about": "Accuracy test set for Kural Saatchi. 'text' is the reference sentence a worker says. 'expect' lists only the fields that case is about. Drop a matching .wav in eval/recordings/ and the audio run will score speech recognition too.",
+  "cases": [
+    { "id": "ta-01", "lang": "ta", "text": "innikku full day velai", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 0, "advance": 0 }, "note": "the commonest sentence of all" },
+    { "id": "ta-02", "lang": "ta", "text": "innikku full day velai, rendu mani neram overtime, irunooru advance vaanginen", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 2, "advance": 200 }, "note": "the full everyday sentence" },
+    { "id": "ta-03", "lang": "ta", "text": "இன்னைக்கு ஃபுல் டே வேலை ரெண்டு மணி நேரம் ஓவர்டைம் 200 அட்வான்ஸ் வாங்கினேன்", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 2, "advance": 200 }, "note": "Tamil script with English loanwords" },
+    { "id": "ta-04", "lang": "ta", "text": "arai naal velai", "expect": { "intent": "daily_entry", "day": 0.5, "advance": 0 } },
+    { "id": "ta-05", "lang": "ta", "text": "innaikku velai illai", "expect": { "intent": "daily_entry", "day": 0 }, "note": "no work today" },
+    { "id": "ta-06", "lang": "ta", "text": "puthu velai mestri murugan avinashi road site oru naalaikku 800 rupaai", "expect": { "intent": "new_job", "rate": 800 } },
+    { "id": "ta-07", "lang": "ta", "text": "murugan evvalavu baaki", "expect": { "intent": "balance" } },
+    { "id": "ta-08", "lang": "ta", "text": "ennaku kanakku kudu", "expect": { "intent": "statement" } },
+    { "id": "ta-09", "lang": "ta", "text": "innikku full day velai, 200 advance vaangala", "expect": { "intent": "daily_entry", "day": 1, "advance": 0 }, "note": "FIXED BUG: negated advance" },
+    { "id": "ta-10", "lang": "ta", "text": "innikku full day velai, overtime illa", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 0 }, "note": "FIXED BUG: negated overtime" },
+    { "id": "ta-11", "lang": "ta", "text": "innikku full day, irunooti ambathu advance", "expect": { "intent": "daily_entry", "day": 1, "advance": 250 }, "note": "FIXED BUG: compound Tamil number" },
+    { "id": "ta-12", "lang": "ta", "text": "nethu full day velai", "expect": { "intent": "daily_entry", "day": 1, "day_offset": -1 }, "note": "FIXED BUG: yesterday" },
+    { "id": "ta-13", "lang": "ta", "text": "velai illai aana 200 advance vaanginen", "expect": { "day": 0, "advance": 200 }, "note": "no work, but an advance was taken" },
+    { "id": "ta-14", "lang": "ta", "text": "ainooti muppathu advance vaanginen", "expect": { "advance": 530 }, "note": "compound number, payment only" },
+    { "id": "ta-15", "lang": "ta", "text": "innikku full day velai, anju mani neram overtime", "expect": { "day": 1, "overtime_hours": 5 } },
+    { "id": "ta-16", "lang": "ta", "text": "murugan ayiram rupaai kuduthaar", "expect": { "intent": "payment", "advance": 1000 } },
+
+    { "id": "hi-01", "lang": "hi", "text": "aaj full day kaam kiya", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 0, "advance": 0 } },
+    { "id": "hi-02", "lang": "hi", "text": "aaj full day kaam kiya, do ghante overtime, do sau advance liya", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 2, "advance": 200 } },
+    { "id": "hi-03", "lang": "hi", "text": "आज फुल डे काम किया दो घंटे ओवरटाइम 200 एडवांस लिया", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 2, "advance": 200 }, "note": "Devanagari" },
+    { "id": "hi-04", "lang": "hi", "text": "आज आधा दिन काम किया", "expect": { "day": 0.5 } },
+    { "id": "hi-05", "lang": "hi", "text": "आज काम नहीं", "expect": { "day": 0 } },
+    { "id": "hi-06", "lang": "hi", "text": "नया काम ठेकेदार रमेश रोज 750 रुपये", "expect": { "intent": "new_job", "rate": 750 } },
+    { "id": "hi-07", "lang": "hi", "text": "कितना बाकी है", "expect": { "intent": "balance" } },
+    { "id": "hi-08", "lang": "hi", "text": "मेरा हिसाब दो", "expect": { "intent": "statement" } },
+    { "id": "hi-09", "lang": "hi", "text": "aaj full day, 200 advance nahi liya", "expect": { "intent": "daily_entry", "day": 1, "advance": 0 }, "note": "FIXED BUG: negated advance" },
+    { "id": "hi-10", "lang": "hi", "text": "आज पूरा दिन काम किया ओवरटाइम नहीं", "expect": { "day": 1, "overtime_hours": 0 }, "note": "FIXED BUG: negated overtime" },
+    { "id": "hi-11", "lang": "hi", "text": "aaj kaam nahi kiya, 200 advance liya", "expect": { "day": 0, "advance": 200 }, "note": "no work, but an advance was taken" },
+    { "id": "hi-12", "lang": "hi", "text": "रमेश ने 200 रुपये दिए", "expect": { "intent": "payment", "advance": 200 } },
+    { "id": "hi-13", "lang": "hi", "text": "kal full day kaam kiya", "expect": { "day": 1, "day_offset": -1 }, "note": "yesterday in Hindi" },
+
+    { "id": "en-01", "lang": "en", "text": "Full day today, two hours overtime, took 200 advance", "expect": { "intent": "daily_entry", "day": 1, "overtime_hours": 2, "advance": 200 } },
+    { "id": "en-02", "lang": "en", "text": "no overtime today full day", "expect": { "day": 1, "overtime_hours": 0 }, "note": "FIXED BUG: negated overtime" },
+    { "id": "en-03", "lang": "en", "text": "Full day today, advance not taken, 800 rupees pending", "expect": { "day": 1, "advance": 0 }, "note": "FIXED BUG: negated advance" },
+    { "id": "en-04", "lang": "en", "text": "yesterday full day", "expect": { "day": 1, "day_offset": -1 }, "note": "FIXED BUG: yesterday" },
+    { "id": "en-05", "lang": "en", "text": "I did not get 500 advance", "expect": { "advance": 0 }, "note": "FIXED BUG: denied payment" }
+  ]
+}

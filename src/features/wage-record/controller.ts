@@ -3,11 +3,14 @@
 // Plain TypeScript with the browser passed in, so the whole flow can be tested.
 
 import { buildDemo } from '../../lib/demo.ts';
-import { I18N, LABELS, type LabelKey } from '../../lib/i18n.ts';
-import { totals } from '../../lib/ledger.ts';
+import { I18N, LABELS, type LabelKey } from '@kural/core';
+import { totals } from '@kural/core';
 import { emptyData, type Store } from '../../lib/store.ts';
-import type { AppData, Entry, Job, Lang, Place, Understanding } from '../../lib/types.ts';
+import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/core';
 import type { ListenResult, Voice } from '../../lib/voice.ts';
+import type { Sealer } from '../../lib/sealer.ts';
+import type { AnchorResult } from '../../lib/anchor.ts';
+import { seal, verifyChain, type Anchor, type ChainVerdict, type Sealed } from '@kural/evidence';
 
 export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';
 export type View = 'lang' | 'home' | 'statement';
@@ -44,6 +47,15 @@ export interface Deps {
   parse: (body: Record<string, unknown>) => Promise<Understanding>;
   place: () => Promise<Place | null>;
   now: () => number;
+  /** The device's signing key, or null when this browser cannot hold one.
+   *  Null means entries are still saved, just unsealed. */
+  sealer: () => Promise<Sealer | null>;
+  /** Ask a third party to date the chain head. Never blocks a save. */
+  anchor: (
+    chain: readonly Sealed[],
+    anchors: readonly Anchor[],
+    now: number,
+  ) => Promise<AnchorResult>;
 }
 
 type Spoken = Pick<Understanding, 'day' | 'overtime_hours' | 'advance'> & Partial<Understanding>;
@@ -53,6 +65,9 @@ type Pending =
   | { kind: 'undo'; entryId: string };
 
 export const rupees = (n: number) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+
+/** The maistry in the built-in example. Marks data that is safe to tamper with. */
+const DEMO_MAISTRY = 'Murugan';
 
 export const initialState: FlowState = {
   view: 'lang', data: emptyData(), mode: 'idle', status: 'tap', heard: '', reply: '', confirm: null,
@@ -87,6 +102,68 @@ export function createFlow(deps: Deps) {
     store.save(data);
     set({ data });
   }
+  /**
+   * Add an entry, sealing and signing it onto the chain in the same save.
+   *
+   * One persist() call, so the entry and the record that covers it reach
+   * storage together. A crash between them would leave an entry with a `seq`
+   * pointing at nothing.
+   */
+  async function addSealedEntry(
+    entry: Entry,
+    spoken: { transcript: string; lang: Lang; audioSha256: string | null },
+  ) {
+    const sealer = await deps.sealer();
+    if (!sealer) {
+      // No key on this device. The wage record still matters more than the seal.
+      persist({ entries: [...state.data.entries, entry] });
+      return;
+    }
+
+    const chain = state.data.chain ?? [];
+    const record = await seal(
+      chain,
+      {
+        type: 'entry',
+        payload: {
+          entryId: entry.id,
+          jobId: entry.jobId,
+          day: entry.day,
+          overtime_hours: entry.overtime_hours ?? 0,
+          advance: entry.advance ?? 0,
+        },
+        transcript: spoken.transcript || null,
+        lang: spoken.lang,
+        audioSha256: spoken.audioSha256,
+        at: new Date(entry.at).toISOString(),
+      },
+      sealer,
+    );
+
+    persist({
+      entries: [...state.data.entries, { ...entry, seq: record.seq }],
+      chain: [...chain, record],
+      keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey },
+    });
+
+    void anchorLater();
+  }
+
+  /**
+   * Date the chain head, after the fact and without waiting.
+   *
+   * Deliberately not awaited by any save path. A worker standing on a site
+   * with one bar of signal must not watch a spinner because a certificate
+   * authority in another country is slow, and the record is already safe on
+   * the phone by the time this runs.
+   */
+  async function anchorLater() {
+    const chain = state.data.chain ?? [];
+    const anchors = state.data.anchors ?? [];
+    const { anchor } = await deps.anchor(chain, anchors, deps.now());
+    if (anchor) persist({ anchors: [...anchors, anchor] });
+  }
+
   const addEntry = (entry: Entry) => persist({ entries: [...state.data.entries, entry] });
   const updateEntry = (id: string, patch: Partial<Entry>) =>
     persist({ entries: state.data.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
@@ -140,8 +217,11 @@ export function createFlow(deps: Deps) {
     const job = activeJob();
     if (!audio || !job) return;
     const id = store.id();
-    const hasAudio = await store.putClip(id, audio);
-    addEntry({ id, jobId: job.id, at: deps.now(), day: null, overtime_hours: 0, advance: 0, transcript: '', status: 'to_check', hasAudio });
+    const audioSha256 = await store.putClip(id, audio);
+    await addSealedEntry(
+      { id, jobId: job.id, at: deps.now(), day: null, overtime_hours: 0, advance: 0, transcript: '', status: 'to_check', hasAudio: !!audioSha256, audioSha256 },
+      { transcript: '', lang: lang(), audioSha256 },
+    );
   }
 
   async function handleText(text: string, audio: Blob | null = null): Promise<void> {
@@ -276,7 +356,10 @@ export function createFlow(deps: Deps) {
         id: store.id(), maistry: p.data.maistry ?? null, site: p.data.site ?? null, rate: p.data.rate || 0,
         createdAt: deps.now(), confirmed: false, confirmAudioId: null, transcript: p.transcript,
       };
-      if (p.audio) job.hasAudio = await store.putClip(job.id, p.audio);
+      if (p.audio) {
+        job.audioSha256 = await store.putClip(job.id, p.audio);
+        job.hasAudio = !!job.audioSha256;
+      }
       persist({ jobs: [...state.data.jobs, job], activeJobId: job.id });
       await say(t.savedJob);
       return set({ maistry: { jobId: job.id, secondsLeft: null } });
@@ -285,14 +368,19 @@ export function createFlow(deps: Deps) {
     const job = activeJob();
     if (!job) return say(t.noJob);
     const id = store.id();
-    const hasAudio = p.audio ? await store.putClip(id, p.audio) : false;
-    addEntry({
-      id, jobId: job.id, at: deps.now(),
-      day: p.kind === 'payment' ? null : p.data.day,
-      overtime_hours: p.kind === 'payment' ? 0 : p.data.overtime_hours || 0,
-      advance: p.data.advance || 0,
-      transcript: p.transcript, status: 'confirmed', hasAudio, place: null,
-    });
+    const audioSha256 = p.audio ? await store.putClip(id, p.audio) : null;
+    // "yesterday" moves the entry a day back, so a day worked is not logged twice.
+    const dayMs = 24 * 60 * 60 * 1000;
+    await addSealedEntry(
+      {
+        id, jobId: job.id, at: deps.now() + (p.data.day_offset || 0) * dayMs,
+        day: p.kind === 'payment' ? null : p.data.day,
+        overtime_hours: p.kind === 'payment' ? 0 : p.data.overtime_hours || 0,
+        advance: p.data.advance || 0,
+        transcript: p.transcript, status: 'confirmed', hasAudio: !!audioSha256, audioSha256, place: null,
+      },
+      { transcript: p.transcript, lang: lang(), audioSha256 },
+    );
     void deps.place().then((place) => { if (place) updateEntry(id, { place }); });
     await say(t.savedEntry(job.maistry || '?', totalsFor(job).due));
   }
@@ -344,8 +432,34 @@ export function createFlow(deps: Deps) {
     set({ mode: 'idle', maistry: null });
     if (!clip) return;
     const clipId = `${box.jobId}-maistry`;
-    await store.putClip(clipId, clip);
-    updateJob(box.jobId, { confirmAudioId: clipId, confirmed: true, confirmedAt: deps.now() });
+    const audioSha256 = await store.putClip(clipId, clip);
+    const at = deps.now();
+    updateJob(box.jobId, {
+      confirmAudioId: clipId, confirmed: true, confirmedAt: at, confirmAudioSha256: audioSha256,
+    });
+
+    // The maistry's voice joins the worker's chain rather than sitting beside
+    // it, so the confirmation cannot be detached from what it confirmed.
+    const sealer = await deps.sealer();
+    if (sealer) {
+      const chain = state.data.chain ?? [];
+      const record = await seal(
+        chain,
+        {
+          type: 'attestation',
+          payload: { jobId: box.jobId, clipId, by: 'maistry' },
+          transcript: null,
+          lang: lang(),
+          audioSha256,
+          at: new Date(at).toISOString(),
+        },
+        sealer,
+      );
+      persist({
+        chain: [...chain, record],
+        keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey },
+      });
+    }
     await say(T().maistrySaved);
   }
 
@@ -376,28 +490,162 @@ export function createFlow(deps: Deps) {
     await commit();
   }
 
+  /**
+   * Re-check the whole chain, re-hashing every stored clip.
+   *
+   * Returns null when there is nothing sealed yet - a chain of length zero is
+   * not "intact", it is absent, and the difference matters on a statement.
+   */
+  async function verify(): Promise<ChainVerdict | null> {
+    const chain = state.data.chain ?? [];
+    if (!chain.length) return null;
+
+    // Map each record's expected digest to what the stored clip hashes to now.
+    // A clip that has gone missing resolves to null and is reported.
+    const digests = new Map<string, string | null>();
+    for (const record of chain) {
+      if (!record.audioSha256 || digests.has(record.audioSha256)) continue;
+      const clipId = clipIdFor(record);
+      digests.set(record.audioSha256, clipId ? await store.clipDigest(clipId) : null);
+    }
+
+    return verifyChain(chain, new Map(Object.entries(state.data.keys ?? {})), digests);
+  }
+
+  /**
+   * The newest timestamp that still covers a record, if any.
+   *
+   * An anchor at seq N covers every record up to N. Later records are not
+   * dated yet, and saying so is the point: the statement must not imply a
+   * third party vouched for a row it never saw.
+   */
+  function anchorFor(seq: number): Anchor | null {
+    const covering = (state.data.anchors ?? []).filter((a) => a.seq >= seq);
+    return covering.length ? covering[0] : null;
+  }
+
+  /**
+   * Alter one saved record WITHOUT re-sealing it, so the check visibly fails.
+   *
+   * This exists so the integrity claim can be falsified on demand rather than
+   * merely asserted. It refuses unless the active job is the built-in example,
+   * because a tamper switch that can reach a worker's real wages is a far
+   * worse bug than having no demo at all.
+   */
+  function demoTamper(): boolean {
+    const job = activeJob();
+    if (!job || job.maistry !== DEMO_MAISTRY) return false;
+
+    const chain = state.data.chain ?? [];
+    const target = chain.findIndex((r) => r.type === 'entry');
+    if (target < 0) return false;
+
+    const record = chain[target];
+    const payload = { ...(record.payload as Record<string, unknown>) };
+    payload.advance = Number(payload.advance ?? 0) + 500;
+
+    const next = [...chain];
+    next[target] = { ...record, payload: payload as typeof record.payload };
+    persist({ chain: next });
+    return true;
+  }
+
+  /** Stamp the head now, for a judge who asks to see it happen. */
+  async function anchorNow(): Promise<Anchor | null> {
+    const chain = state.data.chain ?? [];
+    const head = chain.at(-1);
+    if (!head) return null;
+    // Bypasses the hourly gap: this is an explicit request, not a background tick.
+    const { anchor } = await deps.anchor(chain, [], deps.now());
+    if (anchor) persist({ anchors: [...(state.data.anchors ?? []), anchor] });
+    return anchor;
+  }
+
+  /** Which stored clip a record's digest refers to. */
+  function clipIdFor(record: Sealed): string | null {
+    const payload = record.payload as Record<string, unknown> | null;
+    if (!payload) return null;
+    if (typeof payload.clipId === 'string') return payload.clipId;
+    if (typeof payload.entryId === 'string') return payload.entryId;
+    if (typeof payload.jobId === 'string') return payload.jobId;
+    return null;
+  }
+
+  /** The public keys to print on a statement, so anyone can re-check it. */
+  const publicKeys = () => state.data.keys ?? {};
+
   // ---------- Screens and demo data ----------
   function setLang(next: Lang) {
     persist({ lang: next });
     set({ view: 'home', status: 'tap' });
   }
 
-  function loadDemo() {
+  /**
+   * Load the worked example, sealed and signed like real work.
+   *
+   * The example is what a judge or a labour officer sees first, so it has to
+   * go through the same chain as a spoken entry. An example showing "not
+   * sealed" would demonstrate the opposite of the point.
+   */
+  async function loadDemo() {
     const { job, entries } = buildDemo(deps.now(), store.id);
-    const jobs = [...state.data.jobs.filter((j) => j.maistry !== 'Murugan'), job];
+    const jobs = [...state.data.jobs.filter((j) => j.maistry !== DEMO_MAISTRY), job];
     const kept = state.data.entries.filter((e) => jobs.some((j) => j.id === e.jobId));
-    persist({ jobs, entries: [...kept, ...entries], activeJobId: job.id });
+
+    const sealer = await deps.sealer();
+    if (!sealer) {
+      persist({ jobs, entries: [...kept, ...entries], activeJobId: job.id });
+      return;
+    }
+
+    // A fresh chain: the example replaces itself rather than appending to
+    // whatever a previous load left behind.
+    const chain: Sealed[] = [];
+    const sealed: Entry[] = [];
+    for (const entry of [...entries].sort((a, b) => a.at - b.at)) {
+      const record = await seal(
+        chain,
+        {
+          type: 'entry',
+          payload: {
+            entryId: entry.id,
+            jobId: entry.jobId,
+            day: entry.day,
+            overtime_hours: entry.overtime_hours ?? 0,
+            advance: entry.advance ?? 0,
+          },
+          transcript: entry.transcript || null,
+          lang: lang(),
+          audioSha256: entry.audioSha256 ?? null,
+          at: new Date(entry.at).toISOString(),
+        },
+        sealer,
+      );
+      chain.push(record);
+      sealed.push({ ...entry, seq: record.seq });
+    }
+
+    persist({
+      jobs,
+      entries: [...kept, ...sealed],
+      activeJobId: job.id,
+      chain,
+      keys: { [sealer.keyId]: sealer.publicKey },
+      anchors: [],
+    });
+    void anchorLater();
   }
 
-  /** Called once in the browser. `search` is the page's query string. */
-  function init(search: string) {
+  /** Called once in the browser. Awaitable, because loading the example now
+   *  seals it, and a caller may need to know when that has finished. */
+  async function init(search: string) {
     const data = store.load();
     set({ data, view: data.lang ? 'home' : 'lang' });
     // "?demo=1" (from the landing page) opens with the example. It never touches saved work.
     const query = new URLSearchParams(search);
     if (query.get('demo') === '1' && !data.jobs.length) {
       setLang(query.get('lang') === 'hi' ? 'hi' : data.lang || 'ta');
-      loadDemo();
+      await loadDemo();
     }
   }
 
@@ -410,6 +658,8 @@ export function createFlow(deps: Deps) {
   }
 
   return {
+    verify, publicKeys, anchorFor, anchorNow, demoTamper,
+    canTamper: () => activeJob()?.maistry === DEMO_MAISTRY && (state.data.chain?.length ?? 0) > 0,
     getState: () => state,
     subscribe(fn: () => void) {
       listeners.add(fn);

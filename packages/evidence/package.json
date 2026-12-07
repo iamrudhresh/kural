@@ -1,0 +1,14 @@
+{
+  "name": "@kural/evidence",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Integrity primitives: canonical encoding, SHA-256 digests, and the per-worker hash chain. WebCrypto only, so the identical code verifies in the browser, in a route handler and in a test.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

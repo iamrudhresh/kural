@@ -1,5 +1,5 @@
 import { buildDemo } from '@/lib/demo';
-import { totals } from '@/lib/ledger';
+import { totals } from '@kural/core';
 
 /** The worker's own muster register, drawn from the same data as the app's example. */
 export function Register() {

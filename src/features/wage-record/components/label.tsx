@@ -1,5 +1,5 @@
-import { LABELS, type LabelKey } from '@/lib/i18n';
-import type { Lang } from '@/lib/types';
+import { LABELS, type LabelKey } from '@kural/core';
+import type { Lang } from '@kural/core';
 import { cn } from '@/lib/utils';
 
 /**

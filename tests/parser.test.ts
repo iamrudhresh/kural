@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import { totals } from '../src/lib/ledger.ts';
-import { matchKnownMaistry, parse } from '../src/lib/parser.ts';
-import type { Entry } from '../src/lib/types.ts';
+import { totals } from '@kural/core';
+import { matchKnownMaistry, parse } from '@kural/core';
+import type { Entry } from '@kural/core';
 
 test('new job in English', () => {
   const r = parse('New work. Maistry Murugan, Avinashi Road site, 800 rupees a day.');
@@ -120,4 +120,91 @@ test('ledger maths matches the Activity 1 example', () => {
 
   entries[entries.length - 1].status = 'replaced';
   assert.equal(totals(job, entries).due, 11200);
+});
+
+// ---------- Negation, compound numbers and "yesterday" ----------
+// A worker who says he took no advance must not have one recorded against him.
+
+test('negated overtime is not recorded', () => {
+  const a = parse('no overtime today full day');
+  assert.equal(a.day, 1);
+  assert.equal(a.overtime_hours, 0);
+
+  const b = parse('आज पूरा दिन काम किया ओवरटाइम नहीं');
+  assert.equal(b.day, 1);
+  assert.equal(b.overtime_hours, 0);
+
+  const c = parse('innikku full day velai, overtime illa');
+  assert.equal(c.day, 1);
+  assert.equal(c.overtime_hours, 0);
+});
+
+test('negated advance is not recorded in English', () => {
+  const r = parse('Full day today, advance not taken, 800 rupees pending');
+  assert.equal(r.intent, 'daily_entry');
+  assert.equal(r.day, 1);
+  assert.equal(r.advance, 0);
+});
+
+test('negated advance is not recorded in romanised Hindi', () => {
+  const r = parse('aaj full day, 200 advance nahi liya');
+  assert.equal(r.intent, 'daily_entry');
+  assert.equal(r.day, 1);
+  assert.equal(r.advance, 0);
+});
+
+test('negated advance is not recorded in romanised Tamil', () => {
+  const r = parse('innikku full day velai, 200 advance vaangala');
+  assert.equal(r.intent, 'daily_entry');
+  assert.equal(r.day, 1);
+  assert.equal(r.advance, 0);
+});
+
+test('a denied payment is never saved as money received', () => {
+  const r = parse('I did not get 500 advance');
+  assert.equal(r.advance, 0);
+  assert.notEqual(r.intent, 'payment');
+});
+
+test('an advance that was taken is still recorded', () => {
+  // The negation fix must not swallow ordinary advances.
+  assert.equal(parse('full day today, took 200 advance').advance, 200);
+  assert.equal(parse('aaj full day, 200 advance liya').advance, 200);
+  assert.equal(parse('innikku full day, irunooru advance vaanginen').advance, 200);
+  assert.equal(parse('full day, three hours overtime').overtime_hours, 3);
+});
+
+test('compound Tamil amounts add the hundreds and the tens', () => {
+  assert.equal(parse('innikku full day, irunooti ambathu advance').advance, 250);
+  assert.equal(parse('innikku full day, irunooru ambathu advance').advance, 250);
+  assert.equal(parse('ainooti muppathu advance vaanginen').advance, 530);
+  assert.equal(parse('full day, ambathu rupees advance').advance, 50);
+});
+
+test('yesterday is not saved as today', () => {
+  const r = parse('yesterday full day');
+  assert.equal(r.day, 1);
+  assert.equal(r.day_offset, -1);
+
+  assert.equal(parse('nethu full day velai').day_offset, -1);
+  assert.equal(parse('कल फुल डे काम किया').day_offset, -1);
+  assert.equal(parse('full day today').day_offset, 0);
+});
+
+test('a negated work day does not cancel an advance taken the same day', () => {
+  // "No work, but I took a 200 advance" — the advance is still real.
+  const r = parse('velai illai aana 200 advance vaanginen');
+  assert.equal(r.day, 0);
+  assert.equal(r.advance, 200);
+
+  const h = parse('aaj kaam nahi kiya, 200 advance liya');
+  assert.equal(h.day, 0);
+  assert.equal(h.advance, 200);
+});
+
+test('short-vowel romanisations of Tamil thousands are understood', () => {
+  // Speech recognition spells these inconsistently: aayiram / ayiram.
+  assert.equal(parse('murugan ayiram rupaai kuduthaar').advance, 1000);
+  assert.equal(parse('murugan aayiram rupaai kuduthaar').advance, 1000);
+  assert.equal(parse('rendayiram advance vaanginen').advance, 2000);
 });

@@ -1,0 +1,51 @@
+import { chooseEngine, sttAvailable, transcribe } from '@/lib/stt';
+
+// Credentials are read per request, never at build time.
+export const dynamic = 'force-dynamic';
+
+// Base64 grows the payload by a third. 8 MB of base64 is about 6 MB of audio,
+// far more than one spoken sentence needs.
+const LIMIT = 8 * 1024 * 1024;
+
+export async function POST(request: Request) {
+  if (!sttAvailable()) {
+    return Response.json(
+      { error: 'Speech recognition is not configured on this server.' },
+      { status: 503 },
+    );
+  }
+
+  const raw = await request.text();
+  if (raw.length > LIMIT) return Response.json({ error: 'Audio too large' }, { status: 413 });
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(raw || '{}');
+    body = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return Response.json({ error: 'Send JSON: {"audio": "<base64>", "lang": "ta-IN"}' }, { status: 400 });
+  }
+
+  const audio = typeof body.audio === 'string' ? body.audio : '';
+  const lang = typeof body.lang === 'string' ? body.lang : '';
+  if (!audio) return Response.json({ error: 'No audio sent' }, { status: 400 });
+  if (!lang) return Response.json({ error: 'No language sent' }, { status: 400 });
+
+  try {
+    const result = await transcribe({
+      audioBase64: audio,
+      lang,
+      audioFormat: typeof body.audioFormat === 'string' ? body.audioFormat : undefined,
+      samplingRate: typeof body.samplingRate === 'number' ? body.samplingRate : undefined,
+      mode: typeof body.mode === 'string' ? body.mode : undefined,
+    });
+    return Response.json(
+      { text: result.text, engine: result.engine, detail: result.detail },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  } catch (err) {
+    // The worker's phone must never see a credential or a stack trace.
+    console.error(`Transcription failed (${chooseEngine()}):`, (err as Error).message);
+    return Response.json({ error: 'Could not transcribe the audio.' }, { status: 502 });
+  }
+}

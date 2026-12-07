@@ -7,3 +7,7 @@ next-env.d.ts
 .vercel
 .env*
 !.env.example
+
+# Recordings for the accuracy harness: audio of real people, kept local.
+eval/recordings/*
+!eval/recordings/README.md

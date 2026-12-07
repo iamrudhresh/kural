@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import type { Understanding } from '@/lib/types';
+import type { Understanding } from '@kural/core';
 
 const SAMPLES = [
   'Innikku full day velai, rendu mani neram overtime, 200 advance vaanginen',

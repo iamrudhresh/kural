@@ -1,7 +1,7 @@
 // The 19-day example. Totals are the same whatever day it is loaded:
 // ₹15,200 earned, ₹4,000 received, ₹11,200 due.
 
-import type { Entry, Job } from './types.ts';
+import type { Entry, Job } from '@kural/core';
 
 export function buildDemo(now: number, id: () => string): { job: Job; entries: Entry[] } {
   const job: Job = {

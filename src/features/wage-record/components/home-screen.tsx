@@ -9,9 +9,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { hasEntryOn } from '@/lib/ledger';
+import { hasEntryOn } from '@kural/core';
 import { cn } from '@/lib/utils';
-import type { Lang } from '@/lib/types';
+import type { Lang } from '@kural/core';
 import type { Flow, FlowState } from '../controller';
 import { dateTime } from '../format';
 import { FallbackPad, MaistryCard, TypeBox } from './helpers';
