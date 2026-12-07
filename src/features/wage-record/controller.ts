@@ -66,6 +66,9 @@ type Pending =
 
 export const rupees = (n: number) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
 
+/** The maistry in the built-in example. Marks data that is safe to tamper with. */
+const DEMO_MAISTRY = 'Murugan';
+
 export const initialState: FlowState = {
   view: 'lang', data: emptyData(), mode: 'idle', status: 'tap', heard: '', reply: '', confirm: null,
   maistry: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
@@ -521,6 +524,32 @@ export function createFlow(deps: Deps) {
     return covering.length ? covering[0] : null;
   }
 
+  /**
+   * Alter one saved record WITHOUT re-sealing it, so the check visibly fails.
+   *
+   * This exists so the integrity claim can be falsified on demand rather than
+   * merely asserted. It refuses unless the active job is the built-in example,
+   * because a tamper switch that can reach a worker's real wages is a far
+   * worse bug than having no demo at all.
+   */
+  function demoTamper(): boolean {
+    const job = activeJob();
+    if (!job || job.maistry !== DEMO_MAISTRY) return false;
+
+    const chain = state.data.chain ?? [];
+    const target = chain.findIndex((r) => r.type === 'entry');
+    if (target < 0) return false;
+
+    const record = chain[target];
+    const payload = { ...(record.payload as Record<string, unknown>) };
+    payload.advance = Number(payload.advance ?? 0) + 500;
+
+    const next = [...chain];
+    next[target] = { ...record, payload: payload as typeof record.payload };
+    persist({ chain: next });
+    return true;
+  }
+
   /** Stamp the head now, for a judge who asks to see it happen. */
   async function anchorNow(): Promise<Anchor | null> {
     const chain = state.data.chain ?? [];
@@ -551,22 +580,72 @@ export function createFlow(deps: Deps) {
     set({ view: 'home', status: 'tap' });
   }
 
-  function loadDemo() {
+  /**
+   * Load the worked example, sealed and signed like real work.
+   *
+   * The example is what a judge or a labour officer sees first, so it has to
+   * go through the same chain as a spoken entry. An example showing "not
+   * sealed" would demonstrate the opposite of the point.
+   */
+  async function loadDemo() {
     const { job, entries } = buildDemo(deps.now(), store.id);
-    const jobs = [...state.data.jobs.filter((j) => j.maistry !== 'Murugan'), job];
+    const jobs = [...state.data.jobs.filter((j) => j.maistry !== DEMO_MAISTRY), job];
     const kept = state.data.entries.filter((e) => jobs.some((j) => j.id === e.jobId));
-    persist({ jobs, entries: [...kept, ...entries], activeJobId: job.id });
+
+    const sealer = await deps.sealer();
+    if (!sealer) {
+      persist({ jobs, entries: [...kept, ...entries], activeJobId: job.id });
+      return;
+    }
+
+    // A fresh chain: the example replaces itself rather than appending to
+    // whatever a previous load left behind.
+    const chain: Sealed[] = [];
+    const sealed: Entry[] = [];
+    for (const entry of [...entries].sort((a, b) => a.at - b.at)) {
+      const record = await seal(
+        chain,
+        {
+          type: 'entry',
+          payload: {
+            entryId: entry.id,
+            jobId: entry.jobId,
+            day: entry.day,
+            overtime_hours: entry.overtime_hours ?? 0,
+            advance: entry.advance ?? 0,
+          },
+          transcript: entry.transcript || null,
+          lang: lang(),
+          audioSha256: entry.audioSha256 ?? null,
+          at: new Date(entry.at).toISOString(),
+        },
+        sealer,
+      );
+      chain.push(record);
+      sealed.push({ ...entry, seq: record.seq });
+    }
+
+    persist({
+      jobs,
+      entries: [...kept, ...sealed],
+      activeJobId: job.id,
+      chain,
+      keys: { [sealer.keyId]: sealer.publicKey },
+      anchors: [],
+    });
+    void anchorLater();
   }
 
-  /** Called once in the browser. `search` is the page's query string. */
-  function init(search: string) {
+  /** Called once in the browser. Awaitable, because loading the example now
+   *  seals it, and a caller may need to know when that has finished. */
+  async function init(search: string) {
     const data = store.load();
     set({ data, view: data.lang ? 'home' : 'lang' });
     // "?demo=1" (from the landing page) opens with the example. It never touches saved work.
     const query = new URLSearchParams(search);
     if (query.get('demo') === '1' && !data.jobs.length) {
       setLang(query.get('lang') === 'hi' ? 'hi' : data.lang || 'ta');
-      loadDemo();
+      await loadDemo();
     }
   }
 
@@ -579,7 +658,8 @@ export function createFlow(deps: Deps) {
   }
 
   return {
-    verify, publicKeys, anchorFor, anchorNow,
+    verify, publicKeys, anchorFor, anchorNow, demoTamper,
+    canTamper: () => activeJob()?.maistry === DEMO_MAISTRY && (state.data.chain?.length ?? 0) > 0,
     getState: () => state,
     subscribe(fn: () => void) {
       listeners.add(fn);

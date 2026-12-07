@@ -43,6 +43,6 @@ const browser: Deps = {
 export function useFlow() {
   const [flow] = useState(() => createFlow(browser));
   const state = useSyncExternalStore(flow.subscribe, flow.getState, () => initialState);
-  useEffect(() => { flow.init(window.location.search); }, [flow]);
+  useEffect(() => { void flow.init(window.location.search); }, [flow]);
   return { flow, state };
 }

@@ -55,7 +55,7 @@ function phone(heard: ListenResult[] = [], saved: AppData = emptyData(), sealer?
     anchor: async () => ({ anchor: null, skipped: 'offline' as const }),
   };
   const flow = createFlow(deps);
-  flow.init('');
+  void flow.init('');
   const due = () => {
     const { data } = flow.getState();
     const job = data.jobs.find((j) => j.id === data.activeJobId)!;
@@ -65,10 +65,10 @@ function phone(heard: ListenResult[] = [], saved: AppData = emptyData(), sealer?
 }
 
 /** A Tamil-speaking phone with the 19-day example loaded. */
-function demoPhone(heard: ListenResult[] = []) {
+async function demoPhone(heard: ListenResult[] = []) {
   const p = phone(heard);
   p.flow.setLang('ta');
-  p.flow.loadDemo();
+  await p.flow.loadDemo();
   return p;
 }
 
@@ -93,7 +93,7 @@ test('past entries are not described as today', () => {
 });
 
 test('a spoken day is read back, then saved only after yes', async () => {
-  const p = demoPhone();
+  const p = await demoPhone();
   await p.flow.submitText('Innikku full day velai, rendu mani neram overtime, 200 advance vaanginen');
   assert.equal(p.flow.getState().mode, 'confirm');
   assert.equal(p.due(), 11200, 'nothing saved before yes');
@@ -122,7 +122,7 @@ test('new job, maistry step, payment, balance and statement', async () => {
 });
 
 test('undo marks the entry replaced and keeps it', async () => {
-  const p = demoPhone();
+  const p = await demoPhone();
   const count = p.flow.getState().data.entries.length;
   await p.flow.submitText('delete the last entry');
   await p.flow.yes();
@@ -132,7 +132,7 @@ test('undo marks the entry replaced and keeps it', async () => {
 });
 
 test('two sentences it cannot read open the buttons', async () => {
-  const p = demoPhone();
+  const p = await demoPhone();
   await p.flow.submitText('the weather is nice');
   assert.equal(p.flow.getState().fallback, null);
   await p.flow.submitText('the weather is nice');
@@ -143,7 +143,7 @@ test('two sentences it cannot read open the buttons', async () => {
 });
 
 test('two noes open the buttons and nothing is saved', async () => {
-  const p = demoPhone();
+  const p = await demoPhone();
   for (let i = 0; i < 2; i++) {
     await p.flow.submitText('full day today');
     await p.flow.no();
@@ -154,7 +154,7 @@ test('two noes open the buttons and nothing is saved', async () => {
 
 test('speaking: yes is heard after the read-back and the recording is kept', async () => {
   const audio = new Blob(['x']);
-  const p = demoPhone([{ transcript: 'full day today', error: null, audio }, { transcript: 'aama', error: null, audio }]);
+  const p = await demoPhone([{ transcript: 'full day today', error: null, audio }, { transcript: 'aama', error: null, audio }]);
   await p.flow.micTap();
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(p.due(), 12000);
@@ -162,7 +162,7 @@ test('speaking: yes is heard after the read-back and the recording is kept', asy
 });
 
 test('unheard audio is kept, marked to check', async () => {
-  const p = demoPhone([{ error: 'no-speech', audio: new Blob(['x']) }]);
+  const p = await demoPhone([{ error: 'no-speech', audio: new Blob(['x']) }]);
   await p.flow.micTap();
   assert.equal(p.flow.getState().data.entries.filter((e) => e.status === 'to_check').length, 1);
   assert.equal(p.due(), 11200);
@@ -170,18 +170,18 @@ test('unheard audio is kept, marked to check', async () => {
 
 test('the example link never overwrites saved work', async () => {
   const first = phone();
-  first.flow.init('?demo=1&lang=hi');
+  await first.flow.init('?demo=1&lang=hi');
   assert.equal(first.due(), 11200);
   assert.equal(first.flow.getState().data.lang, 'hi');
   await first.flow.submitText('आज पूरा दिन काम किया');
   await first.flow.yes();
   const again = phone([], first.saved());
-  again.flow.init('?demo=1');
+  await again.flow.init('?demo=1');
   assert.equal(again.due(), 12000);
 });
 
 test('a day spoken as yesterday is saved against yesterday', async () => {
-  const p = demoPhone();
+  const p = await demoPhone();
   const before = p.flow.getState().data.entries.length;
   await p.flow.submitText('nethu full day velai');
   await p.flow.submitText('aama');

@@ -52,6 +52,8 @@ export function statementRows(job: Rated, entries: Entry[]) {
         status: e.status,
         place: e.place || null,
         runningDue: running,
+        /** Where this row sits in the signed chain, or null if unsealed. */
+        seq: e.seq ?? null,
       };
     });
 }
