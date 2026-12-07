@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Wave } from '@/components/wave';
 import { cn } from '@/lib/utils';
-import type { Lang } from '@/lib/types';
+import type { Lang } from '@kural/core';
 import type { Flow, FlowState } from '../controller';
 import { L } from './label';
 

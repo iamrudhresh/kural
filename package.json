@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"tests/*.test.ts\"",
+    "test": "node --test \"tests/*.test.ts\" \"packages/*/test/*.test.ts\"",
     "accuracy": "node --experimental-strip-types eval/run.ts"
   },
   "dependencies": {
@@ -17,6 +17,8 @@
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@fontsource/dm-serif-display": "^5.3.0",
+    "@kural/core": "*",
+    "@kural/evidence": "*",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.84.0",
@@ -40,5 +42,8 @@
   "type": "module",
   "engines": {
     "node": ">=22.18"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

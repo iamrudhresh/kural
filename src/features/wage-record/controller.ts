@@ -3,10 +3,10 @@
 // Plain TypeScript with the browser passed in, so the whole flow can be tested.
 
 import { buildDemo } from '../../lib/demo.ts';
-import { I18N, LABELS, type LabelKey } from '../../lib/i18n.ts';
-import { totals } from '../../lib/ledger.ts';
+import { I18N, LABELS, type LabelKey } from '@kural/core';
+import { totals } from '@kural/core';
 import { emptyData, type Store } from '../../lib/store.ts';
-import type { AppData, Entry, Job, Lang, Place, Understanding } from '../../lib/types.ts';
+import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/core';
 import type { ListenResult, Voice } from '../../lib/voice.ts';
 
 export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';

@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import { totals } from '../src/lib/ledger.ts';
-import { matchKnownMaistry, parse } from '../src/lib/parser.ts';
-import type { Entry } from '../src/lib/types.ts';
+import { totals } from '@kural/core';
+import { matchKnownMaistry, parse } from '@kural/core';
+import type { Entry } from '@kural/core';
 
 test('new job in English', () => {
   const r = parse('New work. Maistry Murugan, Avinashi Road site, 800 rupees a day.');

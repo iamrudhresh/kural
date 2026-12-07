@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { chooseEngine, sttAvailable, transcribe } from '../src/lib/stt.ts';
 import { type CaseResult, charErrorRate, compareFields, summarise, wordErrorRate } from '../src/lib/accuracy.ts';
-import { parse } from '../src/lib/parser.ts';
+import { parse } from '@kural/core';
 import type { FieldValue } from '../src/lib/accuracy.ts';
 
 interface Case {

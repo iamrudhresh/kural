@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Wave } from '@/components/wave';
-import type { Lang } from '@/lib/types';
+import type { Lang } from '@kural/core';
 
 const CHOICES: { code: Lang; name: string; english: string }[] = [
   { code: 'ta', name: 'தமிழ்', english: 'Tamil' },

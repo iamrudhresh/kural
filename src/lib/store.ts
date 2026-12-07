@@ -1,7 +1,7 @@
 // Storage on the worker's own phone. No login, no server copy.
 // Jobs and entries live in localStorage; voice clips (the evidence) in IndexedDB.
 
-import type { AppData } from './types.ts';
+import type { AppData } from '@kural/core';
 
 const KEY = 'kural-saatchi-v1';
 

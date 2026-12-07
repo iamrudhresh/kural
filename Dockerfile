@@ -4,6 +4,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 COPY package.json package-lock.json ./
+# npm resolves the workspace tree from every manifest, so the packages come first.
+COPY packages ./packages
 RUN npm ci --no-audit --no-fund
 
 FROM base AS build

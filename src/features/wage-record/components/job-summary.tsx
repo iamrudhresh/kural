@@ -2,9 +2,9 @@ import { Play } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { LABELS } from '@/lib/i18n';
-import { totals } from '@/lib/ledger';
-import type { AppData, Lang } from '@/lib/types';
+import { LABELS } from '@kural/core';
+import { totals } from '@kural/core';
+import type { AppData, Lang } from '@kural/core';
 import { rupees, type Flow } from '../controller';
 import { L } from './label';
 

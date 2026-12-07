@@ -7,8 +7,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { I18N } from '@/lib/i18n';
-import type { Lang } from '@/lib/types';
+import { I18N } from '@kural/core';
+import type { Lang } from '@kural/core';
 import type { Flow, FlowState } from '../controller';
 import { L } from './label';
 

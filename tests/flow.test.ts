@@ -2,10 +2,10 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { createFlow, type Deps } from '../src/features/wage-record/controller.ts';
 import { buildDemo } from '../src/lib/demo.ts';
-import { I18N } from '../src/lib/i18n.ts';
-import { totals } from '../src/lib/ledger.ts';
+import { I18N } from '@kural/core';
+import { totals } from '@kural/core';
 import { emptyData } from '../src/lib/store.ts';
-import type { AppData } from '../src/lib/types.ts';
+import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
 import type { ListenResult } from '../src/lib/voice.ts';
 

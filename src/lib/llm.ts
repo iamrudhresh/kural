@@ -1,7 +1,7 @@
 // Optional AI fallback for sentences the built-in parser cannot read.
 // Works with any OpenAI-compatible chat API. Without a key it is simply off.
 
-import type { Intent } from './types.ts';
+import type { Intent } from '@kural/core';
 
 export function llmConfigured() {
   const key = process.env.LLM_API_KEY || '';

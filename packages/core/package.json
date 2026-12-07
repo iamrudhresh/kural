@@ -1,0 +1,14 @@
+{
+  "name": "@kural/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Language and ledger logic: the code-mixed parser, the wage arithmetic, the UI strings. No browser or Node APIs, so it runs identically in a component, a route handler and a test.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

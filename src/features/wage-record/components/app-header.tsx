@@ -1,8 +1,8 @@
 import { AudioLines, Info } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { I18N } from '@/lib/i18n';
-import type { Lang } from '@/lib/types';
+import { I18N } from '@kural/core';
+import type { Lang } from '@kural/core';
 import { cn } from '@/lib/utils';
 
 export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: Lang) => void }) {

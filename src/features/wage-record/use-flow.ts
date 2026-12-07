@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { browserStore } from '@/lib/store';
-import type { Place, Understanding } from '@/lib/types';
+import type { Place, Understanding } from '@kural/core';
 import { browserVoice } from '@/lib/voice';
 import { createFlow, initialState, type Deps } from './controller';
 

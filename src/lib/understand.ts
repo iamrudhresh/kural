@@ -1,8 +1,8 @@
 // Request logic behind /api/parse.
 
 import { llmConfigured, understandWithLLM } from './llm.ts';
-import { parse, warnings } from './parser.ts';
-import type { Understanding } from './types.ts';
+import { parse, warnings } from '@kural/core';
+import type { Understanding } from '@kural/core';
 
 export async function understand(body: Record<string, unknown> = {}): Promise<Understanding> {
   const text = String(body.text || '').slice(0, 500);
