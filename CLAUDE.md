@@ -93,6 +93,15 @@ this record have problems?" must check `.length > 0`. This has already shipped a
 `undefined` dropped, non-finite numbers refused. It only has to be stable, not standard — but if you
 change it, every previously sealed record stops verifying.
 
+**There is exactly one key the server holds, and it is the exception that proves the rule.**
+`src/lib/server-key.ts` signs maistry phone attestations, because only a server can say "the holder
+of this number entered the code we sent". We could forge one of those. We could not forge a wage
+record. Keep the two apart: separate chain record, separate key, and UI copy that says which is
+which. Do not reuse this key to sign anything a worker's device could have signed instead.
+
+The key and `OTP_SECRET` are required configuration, never generated at startup. A per-instance key
+would reject correct codes and orphan yesterday's attestations while looking like broken crypto.
+
 ## What we do not claim
 
 Be careful with wording in UI copy, the README and the About page. These distinctions are load-bearing:
@@ -104,6 +113,9 @@ Be careful with wording in UI copy, the README and the About page. These distinc
 - There is **no BSA 2023 s.63(2) certificate**, so this is a well-evidenced record, not an exhibit.
 - Speech-recognition accuracy (WER/CER) has **not been measured on real audio**. The 100% figure is
   field accuracy on reference text — the parser, not the microphone.
+- The maistry attestation binds a **phone number, not a person**, and is signed by **our** key.
+  Never describe it as proof of identity, and never let it render as the same kind of tick as the
+  worker's own signature.
 
 ## Conventions
 
