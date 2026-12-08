@@ -74,8 +74,14 @@ function ResetButton({ lang, flow }: { lang: Lang; flow: Flow }) {
 
 export function HomeScreen({ state, lang, flow }: { state: FlowState; lang: Lang; flow: Flow }) {
   const [ai, setAi] = useState<boolean | null>(null);
+  // Whether this deployment holds a key to vouch for a phone number. When it
+  // does not, the step is hidden rather than offered and then refused.
+  const [canAttest, setCanAttest] = useState(false);
   useEffect(() => {
-    fetch('/api/config').then((r) => r.json()).then((c) => setAi(Boolean(c.ai))).catch(() => {});
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then((c) => { setAi(Boolean(c.ai)); setCanAttest(Boolean(c.attestation)); })
+      .catch(() => {});
   }, []);
 
   const jobId = state.data.activeJobId;
@@ -84,7 +90,7 @@ export function HomeScreen({ state, lang, flow }: { state: FlowState; lang: Lang
 
   return (
     <main id="viewHome" className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4 pb-10">
-      <JobSummary data={state.data} lang={lang} flow={flow} />
+      <JobSummary data={state.data} lang={lang} flow={flow} canAttest={canAttest} />
 
       {needsToday && (
         <Alert className="flex items-center justify-between gap-3 bg-marigold/30 px-4 py-3">

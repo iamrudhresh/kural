@@ -10,7 +10,13 @@ import { rupees, type Flow } from '../controller';
 import { L } from './label';
 
 /** The current job and what is owed on it. */
-export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; flow: Flow }) {
+export function JobSummary({ data, lang, flow, canAttest = false }: {
+  data: AppData;
+  lang: Lang;
+  flow: Flow;
+  /** False when the server has no signing key, so the step cannot work. */
+  canAttest?: boolean;
+}) {
   const job = data.jobs.find((j) => j.id === data.activeJobId);
   const index = lang === 'ta' ? 0 : 1;
 
@@ -61,12 +67,12 @@ export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; fl
               <Badge variant="secondary" className="h-7 text-sm">
                 {LABELS.phoneBound[index]} {maskPhone(job.maistryPhone)}
               </Badge>
-            ) : (
+            ) : canAttest ? (
               <Button size="sm" variant="outline" className="h-7" onClick={() => flow.openOtp(job.id)}>
                 <Phone aria-hidden className="size-3.5" />
                 {LABELS.bindPhone[index]}
               </Button>
-            )}
+            ) : null}
             {data.jobs.length > 1 && (
               <select
                 aria-label="Job"
