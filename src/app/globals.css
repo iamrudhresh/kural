@@ -99,6 +99,17 @@
 
 @media print {
   body { background: #fff; font-size: 12px; }
+
+  /* A wage row sliced in half by a page boundary is not something to hand a labour officer. */
+  tr { break-inside: avoid; }
+
+  /* Repeat the column headings on every sheet, so page 2 is readable on its own... */
+  thead { display: table-header-group; }
+
+  /* ...but NOT the totals. A tfoot is a table-footer-group, which the browser repeats at the
+     foot of every page — printing the final "19 days / Rs 11,200" under a partial table on
+     page 1. As a plain row group it renders once, in document order, at the end. */
+  tfoot { display: table-row-group; }
 }
 
 @media (prefers-reduced-motion: reduce) {

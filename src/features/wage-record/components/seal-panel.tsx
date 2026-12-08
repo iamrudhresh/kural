@@ -21,6 +21,21 @@ const TONE = {
 /** Short enough to read aloud, long enough not to collide. */
 const short = (hash: string) => `${hash.slice(0, 12)}…`;
 
+/** Rendered twice — collapsed on screen, open on paper — so the wording cannot drift apart.
+ *  The caveat travels with the command on purpose: a printed statement that drops it would
+ *  claim the timestamp is verified when all we have done is store it. */
+const VERIFY_HELP = (
+  <>
+    <p className="mt-2">
+      We have <b>not</b> verified the authority&apos;s signature — that needs its certificate
+      chain. The token is stored exactly as received so that anyone can:
+    </p>
+    <pre className="mt-1 overflow-x-auto rounded-lg bg-foreground/5 p-2 font-mono text-xs print:whitespace-pre-wrap print:break-all">
+      openssl ts -verify -in anchor.tsr -data head.txt -CAfile ca-bundle.crt
+    </pre>
+  </>
+);
+
 export function SealPanel({
   state,
   anchor,
@@ -151,16 +166,18 @@ export function SealPanel({
               Because each record&apos;s digest includes the one before it, this single token shows every
               record up to #{anchor.seq} already existed at that time.
             </p>
-            <details className="print:open">
-              <summary className="cursor-pointer print:hidden">How to check this yourself</summary>
-              <p className="mt-2">
-                We have <b>not</b> verified the authority&apos;s signature — that needs its certificate
-                chain. The token is stored exactly as received so that anyone can:
-              </p>
-              <pre className="mt-1 overflow-x-auto rounded-lg bg-foreground/5 p-2 font-mono text-xs">
-                openssl ts -verify -in anchor.tsr -data head.txt -CAfile ca-bundle.crt
-              </pre>
+            {/* A closed <details> prints as nothing, and there is no Tailwind utility that opens
+                one (`open` is a variant, not a property). Printing this collapsed would drop both
+                the caveat and the command, leaving the paper claiming MORE than the screen does.
+                So: collapsible on screen, always open on paper, with the text written once. */}
+            <details className="print:hidden">
+              <summary className="cursor-pointer">How to check this yourself</summary>
+              {VERIFY_HELP}
             </details>
+            <div className="hidden print:block">
+              <p className="font-semibold">How to check this yourself</p>
+              {VERIFY_HELP}
+            </div>
           </>
         ) : (
           <>
