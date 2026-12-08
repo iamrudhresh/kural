@@ -8,4 +8,5 @@
 export * from './types.ts';
 export * from './parser.ts';
 export * from './ledger.ts';
+export * from './terms.ts';
 export * from './i18n.ts';

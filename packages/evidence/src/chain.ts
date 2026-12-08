@@ -26,8 +26,12 @@ export interface SealedBody {
   seq: number;
   /** Digest of the previous record, or GENESIS for the first. */
   prevHash: string;
-  /** What kind of record this is. */
-  type: 'entry' | 'attestation';
+  /** What kind of record this is.
+   *
+   *  'job' seals the terms the work was agreed on - the daily rate above all.
+   *  Every rupee on the statement is days x rate, so a rate that is not in the
+   *  chain is a number anybody can rewrite while the seal still reads intact. */
+  type: 'entry' | 'attestation' | 'job';
   /** The record's own content — the parsed wage facts, or an attestation. */
   payload: Canonical;
   /** What the speaker actually said, as transcribed. */

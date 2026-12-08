@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
-import { statementRows, totals } from '@kural/core';
+import { checkJobTerms, statementRows, totals } from '@kural/core';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@kural/core';
 import { rupees, type Flow, type FlowState } from '../controller';
@@ -63,6 +63,9 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   if (!job) return null;
   const rows = statementRows(job, state.data.entries);
   const t = totals(job, state.data.entries);
+  // Every number in `t` is days x job.rate. This is the only thing that says
+  // whether that rate is the one that was agreed to and sealed.
+  const terms = checkJobTerms(job, chain);
   const verdict = seal.kind === 'checked' ? seal.verdict : null;
   // An intact record carries an EMPTY problems array, which is truthy. Returning
   // it would paint every sealed row as broken — so collapse empty to null.
@@ -77,7 +80,9 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   const meta: [string, React.ReactNode][] = [
     ['Maistry / மேஸ்திரி', job.maistry || '?'],
     ['Site / சைட்', job.site || '—'],
-    ['Agreed wage / ஒப்புக்கொண்ட சம்பளம்', `${rupees(job.rate)} per day, from ${dateTime(job.createdAt)}`],
+    ['Agreed wage / ஒப்புக்கொண்ட சம்பளம்', terms.status === 'mismatch'
+      ? <span key="w" className="font-semibold text-destructive">{rupees(job.rate)} per day — DOES NOT MATCH the sealed rate of {rupees(terms.sealed.rate)}. See the seal panel below.</span>
+      : `${rupees(job.rate)} per day, from ${dateTime(job.createdAt)}${terms.status === 'match' ? ', sealed' : ', not sealed'}`],
     ['Maistry phone (code confirmed)', job.maistryPhone
       ? `${maskPhone(job.maistryPhone)} — ${maistryOk === false ? 'signature does NOT check out' : 'confirmed by code'}`
       : 'Not confirmed by code'],
@@ -112,6 +117,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
             keys={flow.publicKeys()}
             chainLength={chain.length}
             onVerify={() => void check()}
+            terms={terms}
             maistry={
               job.maistryPhone && attestation
                 ? {

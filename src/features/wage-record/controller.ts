@@ -174,6 +174,52 @@ export function createFlow(deps: Deps) {
   }
 
   /**
+   * Save a new job, sealing the terms it was agreed on onto the chain.
+   *
+   * The rate is the point. Every rupee on the statement is days x rate, so a
+   * rate held only in localStorage is a number anybody can rewrite while the
+   * seal still reads intact. Sealing it makes the terms as tamper-evident as
+   * the days they price.
+   *
+   * If a rate-edit path is ever added, it must call this again to APPEND a new
+   * sealed record. Never edit a sealed record: its hash cannot be rewritten
+   * without breaking every link after it.
+   */
+  async function addSealedJob(job: Job, spoken: { transcript: string; lang: Lang; audioSha256: string | null }) {
+    const sealer = await deps.sealer();
+    if (!sealer) {
+      // No key on this device. The job still has to save - an unsealed wage
+      // record is worth more than no wage record - and checkJobTerms() will
+      // report it as 'unsealed' rather than pretend it was covered.
+      persist({ jobs: [...state.data.jobs, job], activeJobId: job.id });
+      return;
+    }
+
+    const chain = state.data.chain ?? [];
+    const record = await seal(
+      chain,
+      {
+        type: 'job',
+        payload: { jobId: job.id, maistry: job.maistry, site: job.site, rate: job.rate },
+        transcript: spoken.transcript || null,
+        lang: spoken.lang,
+        audioSha256: spoken.audioSha256,
+        at: new Date(job.createdAt).toISOString(),
+      },
+      sealer,
+    );
+
+    persist({
+      jobs: [...state.data.jobs, job],
+      activeJobId: job.id,
+      chain: [...chain, record],
+      keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey },
+    });
+
+    void anchorLater();
+  }
+
+  /**
    * Date the chain head, after the fact and without waiting.
    *
    * Deliberately not awaited by any save path. A worker standing on a site
@@ -384,7 +430,11 @@ export function createFlow(deps: Deps) {
         job.audioSha256 = await store.putClip(job.id, p.audio);
         job.hasAudio = !!job.audioSha256;
       }
-      persist({ jobs: [...state.data.jobs, job], activeJobId: job.id });
+      await addSealedJob(job, {
+        transcript: p.transcript,
+        lang: lang(),
+        audioSha256: job.audioSha256 ?? null,
+      });
       await say(t.savedJob);
       return set({ maistry: { jobId: job.id, secondsLeft: null } });
     }
@@ -725,6 +775,26 @@ export function createFlow(deps: Deps) {
     // whatever a previous load left behind.
     const chain: Sealed[] = [];
     const sealed: Entry[] = [];
+
+    // The terms first, exactly as a real job records them: the rate is agreed
+    // before any day is priced at it, so it is seq 0. Without this the example
+    // would report its own rate as unsealed, and the tamper demo would have
+    // nothing to catch.
+    chain.push(
+      await seal(
+        chain,
+        {
+          type: 'job',
+          payload: { jobId: job.id, maistry: job.maistry, site: job.site, rate: job.rate },
+          transcript: job.transcript || null,
+          lang: lang(),
+          audioSha256: job.audioSha256 ?? null,
+          at: new Date(job.createdAt).toISOString(),
+        },
+        sealer,
+      ),
+    );
+
     for (const entry of [...entries].sort((a, b) => a.at - b.at)) {
       const record = await seal(
         chain,

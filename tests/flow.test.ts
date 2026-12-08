@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createFlow, type Deps } from '../src/features/wage-record/controller.ts';
 import { buildDemo } from '../src/lib/demo.ts';
 import { I18N } from '@kural/core';
-import { totals } from '@kural/core';
+import { checkJobTerms, totals } from '@kural/core';
 import { emptyData } from '../src/lib/store.ts';
 import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
@@ -455,4 +455,80 @@ test('the demo code is only shown when there was no gateway to send it through',
   await p.flow.sendOtp();
 
   assert.equal(p.flow.getState().otp!.demoCode, null, 'the code leaked back on the SMS path');
+});
+
+// --- The agreed rate ------------------------------------------------------
+// Until 8 Dec 2026 the rate lived only in localStorage. Every wage and the
+// total are days x rate, so editing it there rewrote the whole statement while
+// the seal panel still read "seal intact". These tests hold that shut.
+
+test('creating a job seals its terms onto the chain', async () => {
+  const p = await sealedPhone('full day today');
+  const data = p.saved();
+
+  const jobRecords = (data.chain ?? []).filter((r) => r.type === 'job');
+  assert.equal(jobRecords.length, 1, 'exactly one job record');
+
+  const payload = jobRecords[0].payload as Record<string, unknown>;
+  assert.equal(payload.rate, 750);
+  assert.equal(payload.jobId, data.jobs[0].id);
+  assert.equal(payload.maistry, 'रमेश');
+
+  // It must be the FIRST record: the terms are agreed before any day is priced.
+  assert.equal(jobRecords[0].seq, 0);
+
+  // And it has to actually verify, not merely exist.
+  const verdict = await p.flow.verify();
+  assert.equal(verdict?.ok, true, 'chain with a job record still verifies');
+});
+
+test('an untampered job reports its rate as sealed and matching', async () => {
+  const p = await sealedPhone('full day today');
+  const data = p.saved();
+  const check = checkJobTerms(data.jobs[0], data.chain);
+  assert.equal(check.status, 'match');
+  assert.equal(check.status === 'match' && check.sealed.rate, 750);
+});
+
+test('THE ATTACK: rewriting the rate in storage is caught, though the chain still verifies', async () => {
+  const p = await sealedPhone('full day today');
+  const data = p.saved();
+
+  const before = totals(data.jobs[0], data.entries);
+  const tampered = { ...data.jobs[0], rate: 1500 };
+  const after = totals(tampered, data.entries);
+
+  // The edit really does move money — this is why it matters.
+  assert.ok(after.earned > before.earned, 'editing the rate changes what is owed');
+
+  // The chain itself is untouched and still verifies. That is the whole point:
+  // chain integrity alone would have reported "seal intact" over a doubled wage.
+  const verdict = await p.flow.verify();
+  assert.equal(verdict?.ok, true);
+
+  // The terms check is what catches it.
+  const check = checkJobTerms(tampered, data.chain);
+  assert.equal(check.status, 'mismatch');
+  if (check.status !== 'mismatch') return;
+  assert.deepEqual(check.fields, ['rate']);
+  assert.equal(check.sealed.rate, 750);
+  assert.equal(check.live.rate, 1500);
+});
+
+test('removing the job record is reported as unsealed, never as matching', async () => {
+  const p = await sealedPhone('full day today');
+  const data = p.saved();
+  const withoutTerms = (data.chain ?? []).filter((r) => r.type !== 'job');
+  assert.equal(checkJobTerms({ ...data.jobs[0], rate: 1500 }, withoutTerms).status, 'unsealed');
+});
+
+test('a phone with no signing key saves the job unsealed rather than losing it', async () => {
+  const p = phone([], emptyData());
+  p.flow.setLang('hi');
+  await p.flow.submitText('नया काम ठेकेदार रमेश रोज 750 रुपये');
+  await p.flow.yes();
+  const data = p.saved();
+  assert.equal(data.jobs.length, 1, 'the job is still saved');
+  assert.equal(data.jobs[0].rate, 750);
+  assert.equal(checkJobTerms(data.jobs[0], data.chain).status, 'unsealed');
 });

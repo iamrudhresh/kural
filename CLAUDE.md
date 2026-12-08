@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 135 tests
+npm test          # node --test over tests/ and packages/*/test/ — 180 tests
 npm run typecheck # tsc --noEmit
 npm run build     # next build
 npm run dev       # next dev
@@ -67,7 +67,7 @@ Anything needing a platform API belongs in `src/lib/`.
 
 ## The evidence layer
 
-`packages/evidence/` is the differentiator, and it is easy to break without noticing. Four
+`packages/evidence/` is the differentiator, and it is easy to break without noticing. Five
 invariants:
 
 **Signing keys are generated non-extractable.** `device-key.ts` uses ECDSA P-256 with
@@ -93,6 +93,21 @@ this record have problems?" must check `.length > 0`. This has already shipped a
 `undefined` dropped, non-finite numbers refused. It only has to be stable, not standard — but if you
 change it, every previously sealed record stops verifying.
 
+**The agreed rate must be sealed, and the seal must be read back.** Every rupee on the statement is
+`days x job.rate`, so the rate has more leverage over the total than anything else. Until 8 Dec 2026
+it lived only in localStorage: editing it there rewrote every wage and the total while the panel
+still read "seal intact", because the chain covered the entries and never covered the terms they
+were priced at. Two halves fix it and **both are required**:
+
+- `controller.ts` seals a `type: 'job'` record as **seq 0**, before any entry. The demo loader does
+  the same. If a rate-edit path is ever added it must **append** another job record - never edit a
+  sealed one, whose hash cannot change without breaking every link after it.
+- `checkJobTerms()` in `packages/core/src/terms.ts` compares the live job with the last sealed
+  record, and `SealPanel` gives a mismatch **equal standing with the chain verdict**: it overrides
+  the headline, because "Seal intact" above a rewritten rate is the exact lie this guards against.
+
+A sealed record nobody reads back is decoration. Do not remove the comparison and keep the seal.
+
 **There is exactly one key the server holds, and it is the exception that proves the rule.**
 `src/lib/server-key.ts` signs maistry phone attestations, because only a server can say "the holder
 of this number entered the code we sent". We could forge one of those. We could not forge a wage
@@ -108,8 +123,8 @@ Be careful with wording in UI copy, the README and the About page. These distinc
 
 - The RFC 3161 timestamp is **verifiable, not verified**. We check the response answers our request;
   we do not validate the TSA's certificate chain. The UI says so and offers the `openssl` command.
-- The maistry's **voice** is sealed into the chain. His **identity is not bound to it** — there is no
-  phone or OTP check yet.
+- The maistry's **voice** is sealed into the chain. A phone binding exists since 8 Dec, but see the
+  last bullet: it binds a number, not a person, and it is optional — most records will not have one.
 - There is **no BSA 2023 s.63(2) certificate**, so this is a well-evidenced record, not an exhibit.
 - Speech-recognition accuracy (WER/CER) has **not been measured on real audio**. The 100% figure is
   field accuracy on reference text — the parser, not the microphone.
