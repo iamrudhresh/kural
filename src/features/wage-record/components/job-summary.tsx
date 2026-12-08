@@ -1,8 +1,9 @@
-import { Play } from 'lucide-react';
+import { Phone, Play } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { LABELS } from '@kural/core';
+import { maskPhone } from '@kural/evidence';
 import { totals } from '@kural/core';
 import type { AppData, Lang } from '@kural/core';
 import { rupees, type Flow } from '../controller';
@@ -54,6 +55,16 @@ export function JobSummary({ data, lang, flow }: { data: AppData; lang: Lang; fl
             {job.confirmAudioId && (
               <Button size="icon" variant="secondary" aria-label="Play the maistry's voice" onClick={() => flow.playClip(job.confirmAudioId!)}>
                 <Play aria-hidden />
+              </Button>
+            )}
+            {job.maistryPhone ? (
+              <Badge variant="secondary" className="h-7 text-sm">
+                {LABELS.phoneBound[index]} {maskPhone(job.maistryPhone)}
+              </Badge>
+            ) : (
+              <Button size="sm" variant="outline" className="h-7" onClick={() => flow.openOtp(job.id)}>
+                <Phone aria-hidden className="size-3.5" />
+                {LABELS.bindPhone[index]}
               </Button>
             )}
             {data.jobs.length > 1 && (

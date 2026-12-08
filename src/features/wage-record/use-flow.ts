@@ -6,6 +6,7 @@ import type { Place, Understanding } from '@kural/core';
 import { browserVoice } from '@/lib/voice';
 import { deviceSealer } from '@/lib/sealer';
 import { anchorHead } from '@/lib/anchor';
+import { startOtp, termsDigest, verifyOtp } from '@/lib/attest-client';
 import { createFlow, initialState, type Deps } from './controller';
 
 async function parse(body: Record<string, unknown>): Promise<Understanding> {
@@ -37,6 +38,7 @@ const browser: Deps = {
   now: () => Date.now(),
   sealer: deviceSealer,
   anchor: anchorHead,
+  attest: { terms: termsDigest, start: startOtp, verify: verifyOtp },
 };
 
 /** One flow per page, with its state wired into React. */

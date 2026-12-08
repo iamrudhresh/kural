@@ -11,6 +11,7 @@ import type { ListenResult, Voice } from '../../lib/voice.ts';
 import type { Sealer } from '../../lib/sealer.ts';
 import type { AnchorResult } from '../../lib/anchor.ts';
 import { seal, verifyChain, type Anchor, type ChainVerdict, type Sealed } from '@kural/evidence';
+import type { Attested, Challenge, StartResult } from '../../lib/attest-client.ts';
 
 export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';
 export type View = 'lang' | 'home' | 'statement';
@@ -26,6 +27,20 @@ export interface Fallback {
   advance: string;
 }
 
+/** Binding the maistry's number to the terms. Two steps, so the state has two
+ *  shapes: before a code has been asked for, and while one is outstanding. */
+export interface OtpView {
+  jobId: string;
+  phone: string;
+  step: 'phone' | 'code';
+  challenge: Challenge | null;
+  /** Shown on screen only when there is no SMS gateway to send it through. */
+  demoCode: string | null;
+  delivery: 'sms' | 'screen' | null;
+  busy: boolean;
+  error: string | null;
+}
+
 export interface FlowState {
   view: View;
   data: AppData;
@@ -35,6 +50,7 @@ export interface FlowState {
   reply: string;
   confirm: ConfirmView | null;
   maistry: { jobId: string; secondsLeft: number | null } | null;
+  otp: OtpView | null;
   fallback: Fallback | null;
   typeOpen: boolean;
   speechNotice: boolean;
@@ -50,6 +66,14 @@ export interface Deps {
   /** The device's signing key, or null when this browser cannot hold one.
    *  Null means entries are still saved, just unsealed. */
   sealer: () => Promise<Sealer | null>;
+  /** Ask our own server to vouch that the maistry holds a number. Injected so
+   *  the flow is testable without a network, and so the weaker trust model
+   *  stays visible at the edge of the controller rather than buried in it. */
+  attest: {
+    terms: (job: Job) => Promise<string>;
+    start: (phone: string, bind: string) => Promise<StartResult>;
+    verify: (challenge: Challenge, code: string) => Promise<Attested>;
+  };
   /** Ask a third party to date the chain head. Never blocks a save. */
   anchor: (
     chain: readonly Sealed[],
@@ -71,7 +95,7 @@ const DEMO_MAISTRY = 'Murugan';
 
 export const initialState: FlowState = {
   view: 'lang', data: emptyData(), mode: 'idle', status: 'tap', heard: '', reply: '', confirm: null,
-  maistry: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
+  maistry: null, otp: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
 };
 
 export function createFlow(deps: Deps) {
@@ -463,6 +487,105 @@ export function createFlow(deps: Deps) {
     await say(T().maistrySaved);
   }
 
+  // ---------- Binding the maistry to a number he can be asked about ----------
+  //
+  // His voice is already in the chain. What it does not establish is who spoke:
+  // a recording proves a sentence was said, not by whom. A code sent to a
+  // number he produces, and read back by him, ties the confirmation to
+  // something traceable that he can later be confronted with.
+  //
+  // This is the one place the app relies on a key we hold, so it is kept at
+  // arm's length: a separate record, a separate key, and copy that says so.
+
+  function openOtp(jobId: string) {
+    set({
+      otp: { jobId, phone: '', step: 'phone', challenge: null, demoCode: null, delivery: null, busy: false, error: null },
+    });
+  }
+
+  const otpPatch = (patch: Partial<OtpView>) => {
+    if (state.otp) set({ otp: { ...state.otp, ...patch } });
+  };
+
+  async function sendOtp() {
+    const box = state.otp;
+    if (!box || box.busy) return;
+    const job = state.data.jobs.find((j) => j.id === box.jobId);
+    if (!job) return;
+
+    otpPatch({ busy: true, error: null });
+    try {
+      const bind = await deps.attest.terms(job);
+      const started = await deps.attest.start(box.phone, bind);
+      otpPatch({
+        step: 'code',
+        challenge: started.challenge,
+        demoCode: started.code ?? null,
+        delivery: started.delivery,
+        busy: false,
+      });
+    } catch (e) {
+      otpPatch({ busy: false, error: e instanceof Error ? e.message : 'could not send the code' });
+    }
+  }
+
+  async function submitOtp(code: string) {
+    const box = state.otp;
+    if (!box || box.busy || !box.challenge) return;
+    const job = state.data.jobs.find((j) => j.id === box.jobId);
+    if (!job) return;
+
+    otpPatch({ busy: true, error: null });
+    let attested: Attested;
+    try {
+      attested = await deps.attest.verify(box.challenge, code);
+    } catch (e) {
+      otpPatch({ busy: false, error: e instanceof Error ? e.message : 'that code did not match' });
+      return;
+    }
+
+    updateJob(job.id, {
+      maistryPhone: attested.attestation.phone,
+      maistryAttestation: { attestation: attested.attestation, signature: attested.signature, keyId: attested.keyId },
+      maistryKey: attested.publicKey,
+    });
+
+    // Sealed as its own record rather than folded into the voice confirmation:
+    // the two are different kinds of evidence, signed by different keys, and a
+    // reader should be able to accept one and reject the other.
+    const sealer = await deps.sealer();
+    if (sealer) {
+      const chain = state.data.chain ?? [];
+      const record = await seal(
+        chain,
+        {
+          type: 'attestation',
+          payload: {
+            jobId: job.id,
+            by: 'maistry-phone',
+            phone: attested.attestation.phone,
+            bind: attested.attestation.bind,
+            verifiedAt: attested.attestation.verifiedAt,
+            signature: attested.signature,
+            serverKeyId: attested.keyId,
+          },
+          transcript: null,
+          lang: lang(),
+          audioSha256: null,
+          at: new Date(deps.now()).toISOString(),
+        },
+        sealer,
+      );
+      persist({
+        chain: [...chain, record],
+        keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey },
+      });
+    }
+
+    set({ otp: null });
+    await say(T().maistrySaved);
+  }
+
   // ---------- Fallback buttons after two failures ----------
   async function openFallback(message: string) {
     failCount = 0;
@@ -682,6 +805,11 @@ export function createFlow(deps: Deps) {
     no: onNo,
     recordMaistry,
     skipMaistry: () => set({ maistry: null }),
+    openOtp,
+    editOtpPhone: (phone: string) => otpPatch({ phone, error: null }),
+    sendOtp,
+    submitOtp,
+    cancelOtp: () => set({ otp: null }),
     editFallback(patch: Partial<Fallback>) {
       if (state.fallback) set({ fallback: { ...state.fallback, ...patch } });
     },

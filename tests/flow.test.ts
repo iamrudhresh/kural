@@ -8,7 +8,10 @@ import { emptyData } from '../src/lib/store.ts';
 import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
 import type { ListenResult } from '../src/lib/voice.ts';
-import { KEY_ALGORITHM, keyIdOf, publicKeyJwk } from '@kural/evidence';
+import { KEY_ALGORITHM, keyIdOf, publicKeyJwk, signAttestation, verifyAttestation } from '@kural/evidence';
+import type { PublicKeyJwk } from '@kural/evidence';
+import { termsDigest } from '../src/lib/attest-client.ts';
+import { normalisePhone } from '../src/lib/otp.ts';
 import type { Sealer } from '../src/lib/sealer.ts';
 
 /** A signing key for the fake phone. Real crypto, no IndexedDB. */
@@ -20,8 +23,49 @@ async function testSealer(): Promise<Sealer> {
 
 const NOW = new Date(2026, 10, 30, 20).getTime();
 
+/** A server that vouches for nothing, for the tests that never ask it to. */
+const refusingAttest: Deps['attest'] = {
+  terms: termsDigest,
+  start: () => Promise.reject(new Error('no attestation server in this test')),
+  verify: () => Promise.reject(new Error('no attestation server in this test')),
+};
+
+/**
+ * A stand-in for our own server: real ECDSA, real signatures, one known code.
+ * Real crypto on purpose — a stub that returned `{ok:true}` would let a broken
+ * signature path pass the tests that matter most.
+ */
+async function attestingServer(code = '123456'): Promise<Deps['attest'] & { publicKey: PublicKeyJwk }> {
+  const pair = await crypto.subtle.generateKey(KEY_ALGORITHM, true, ['sign', 'verify']);
+  const publicKey = publicKeyJwk(await crypto.subtle.exportKey('jwk', pair.publicKey));
+  return {
+    publicKey,
+    terms: termsDigest,
+    start: async (phoneNumber, bind) => ({
+      challenge: { phone: normalisePhone(phoneNumber), bind, exp: Date.now() + 300_000, nonce: 'n', tag: 't' },
+      delivery: 'screen' as const,
+      code,
+      expiresAt: Date.now() + 300_000,
+    }),
+    verify: async (challenge, given) => {
+      if (given !== code) throw new Error('that code did not match');
+      const signed = await signAttestation(
+        { v: 1, phone: challenge.phone, bind: challenge.bind, verifiedAt: new Date(NOW).toISOString() },
+        pair.privateKey,
+        publicKey,
+      );
+      return { ...signed, publicKey };
+    },
+  };
+}
+
 /** The real flow and parser, with the phone's microphone and storage faked. */
-function phone(heard: ListenResult[] = [], saved: AppData = emptyData(), sealer?: Promise<Sealer | null>) {
+function phone(
+  heard: ListenResult[] = [],
+  saved: AppData = emptyData(),
+  sealer?: Promise<Sealer | null>,
+  attest?: Deps['attest'],
+) {
   const speaks = heard.length > 0;
   let next = 0;
   let stored = saved;
@@ -53,6 +97,7 @@ function phone(heard: ListenResult[] = [], saved: AppData = emptyData(), sealer?
     sealer: sealer ? () => sealer : async () => null,
     // No network in tests. The anchor path has its own tests against real DER.
     anchor: async () => ({ anchor: null, skipped: 'offline' as const }),
+    attest: attest ?? refusingAttest,
   };
   const flow = createFlow(deps);
   void flow.init('');
@@ -292,4 +337,122 @@ test('a phone with no signing key still saves the wage, just unsealed', async ()
   assert.equal(data.entries.length, 1, 'the day is recorded whatever the crypto does');
   assert.equal(data.entries[0].seq, undefined, 'and is marked unsealed');
   assert.equal(await p.flow.verify(), null, 'nothing sealed is not the same as intact');
+});
+
+// ---------- Binding the maistry to a number ----------
+
+/** A phone with a signing key, a job agreed, and a server willing to vouch. */
+async function phoneWithJob(code = '123456') {
+  const server = await attestingServer(code);
+  const p = phone([], emptyData(), testSealer(), server);
+  p.flow.setLang('hi');
+  await p.flow.submitText('नया काम ठेकेदार रमेश रोज 750 रुपये');
+  await p.flow.yes();
+  p.flow.skipMaistry();
+  const job = () => p.saved().jobs[0];
+  return { ...p, server, job };
+}
+
+test('binding the maistry seals an attestation the server really signed', async () => {
+  const p = await phoneWithJob();
+
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  await p.flow.sendOtp();
+  await p.flow.submitOtp('123456');
+
+  const job = p.job();
+  assert.equal(job.maistryPhone, '+919876543210');
+  assert.ok(job.maistryAttestation, 'nothing was attested');
+
+  // The signature is checked against the server key, not merely present.
+  assert.equal(
+    await verifyAttestation(job.maistryAttestation!, p.server.publicKey),
+    true,
+    'the stored attestation does not verify',
+  );
+});
+
+test('the attestation covers these job terms, so it cannot be moved to another job', async () => {
+  const p = await phoneWithJob();
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  await p.flow.sendOtp();
+  await p.flow.submitOtp('123456');
+
+  const job = p.job();
+  const theseTerms = await termsDigest(job);
+  const otherTerms = await termsDigest({ ...job, rate: 600 });
+
+  assert.equal(await verifyAttestation(job.maistryAttestation!, p.server.publicKey, theseTerms), true);
+  assert.equal(
+    await verifyAttestation(job.maistryAttestation!, p.server.publicKey, otherTerms),
+    false,
+    'an agreement to 750 would also pass as an agreement to 600',
+  );
+});
+
+test('the binding joins the same chain, and the chain still verifies', async () => {
+  const p = await phoneWithJob();
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  await p.flow.sendOtp();
+  await p.flow.submitOtp('123456');
+
+  const chain = p.saved().chain ?? [];
+  const sealedPhone = chain.find((r) => (r.payload as { by?: string }).by === 'maistry-phone');
+  assert.ok(sealedPhone, 'the binding was not sealed into the chain');
+  assert.equal((sealedPhone!.payload as { phone: string }).phone, '+919876543210');
+
+  const verdict = await p.flow.verify();
+  assert.equal(verdict!.ok, true, 'adding the binding broke the chain');
+});
+
+test('a wrong code changes nothing and says so', async () => {
+  const p = await phoneWithJob();
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  await p.flow.sendOtp();
+  await p.flow.submitOtp('000000');
+
+  assert.equal(p.job().maistryPhone, undefined, 'a wrong code still bound the number');
+  assert.equal(p.job().maistryAttestation, undefined);
+  assert.ok(p.flow.getState().otp, 'the box closed on a failed code');
+  assert.match(p.flow.getState().otp!.error ?? '', /did not match/);
+});
+
+test('a server that cannot be reached leaves the wage record untouched', async () => {
+  const p = await phoneWithJob();
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  // refusingAttest is not in play here, so break the one we have
+  p.server.start = () => Promise.reject(new Error('no connection'));
+  await p.flow.sendOtp();
+
+  assert.equal(p.flow.getState().otp!.step, 'phone', 'it advanced without sending anything');
+  assert.match(p.flow.getState().otp!.error ?? '', /no connection/);
+  assert.equal(p.saved().entries.length, 0);
+});
+
+test('the demo code is only shown when there was no gateway to send it through', async () => {
+  const p = await phoneWithJob();
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  await p.flow.sendOtp();
+
+  const box = p.flow.getState().otp!;
+  assert.equal(box.delivery, 'screen');
+  assert.equal(box.demoCode, '123456', 'the demo path must show the code or it cannot be demonstrated');
+
+  // ...and when it really was sent, the code must never come back to the client.
+  p.server.start = async (phoneNumber, bind) => ({
+    challenge: { phone: normalisePhone(phoneNumber), bind, exp: Date.now() + 300_000, nonce: 'n', tag: 't' },
+    delivery: 'sms' as const,
+    expiresAt: Date.now() + 300_000,
+  });
+  p.flow.openOtp(p.job().id);
+  p.flow.editOtpPhone('9876543210');
+  await p.flow.sendOtp();
+
+  assert.equal(p.flow.getState().otp!.demoCode, null, 'the code leaked back on the SMS path');
 });

@@ -31,6 +31,16 @@ export {
   type TimestampToken,
 } from './timestamp.ts';
 export {
+  attestationDigest,
+  bindDigest,
+  isPhoneAttestation,
+  maskPhone,
+  signAttestation,
+  verifyAttestation,
+  type PhoneAttestation,
+  type SignedAttestation,
+} from './attest.ts';
+export {
   seal,
   verifyChain,
   type ChainVerdict,

@@ -13,6 +13,8 @@ import { rupees, type Flow, type FlowState } from '../controller';
 import { dateTime, day } from '../format';
 import { L } from './label';
 import { SealPanel, type SealState } from './seal-panel';
+import { maskPhone, verifyAttestation } from '@kural/evidence';
+import { termsDigest } from '@/lib/attest-client';
 
 // The statement is for the maistry and the labour officer:
 // always Tamil and English, whichever language the worker speaks.
@@ -29,6 +31,9 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
     chain.length ? { kind: 'checking' } : { kind: 'unsealed' },
   );
   const [anchoring, setAnchoring] = useState(false);
+  // Re-check the maistry attestation here rather than trusting a stored flag:
+  // a boolean saved next to the thing it describes proves nothing.
+  const [maistryOk, setMaistryOk] = useState<boolean | null>(null);
 
   const check = useCallback(async () => {
     if (!chain.length) return setSeal({ kind: 'unsealed' });
@@ -40,6 +45,20 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   // Check on arrival: a statement that shows wages without saying whether they
   // are still intact is the thing we are trying not to be.
   useEffect(() => { void check(); }, [check]);
+
+  const attestation = job?.maistryAttestation ?? null;
+  const serverKey = job?.maistryKey ?? null;
+  const termsFor = job ?? null;
+  useEffect(() => {
+    let live = true;
+    if (!attestation || !serverKey || !termsFor) return setMaistryOk(null);
+    void (async () => {
+      const bind = await termsDigest(termsFor);
+      const ok = await verifyAttestation(attestation, serverKey, bind);
+      if (live) setMaistryOk(ok);
+    })();
+    return () => { live = false; };
+  }, [attestation, serverKey, termsFor]);
 
   if (!job) return null;
   const rows = statementRows(job, state.data.entries);
@@ -59,6 +78,9 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
     ['Maistry / மேஸ்திரி', job.maistry || '?'],
     ['Site / சைட்', job.site || '—'],
     ['Agreed wage / ஒப்புக்கொண்ட சம்பளம்', `${rupees(job.rate)} per day, from ${dateTime(job.createdAt)}`],
+    ['Maistry phone (code confirmed)', job.maistryPhone
+      ? `${maskPhone(job.maistryPhone)} — ${maistryOk === false ? 'signature does NOT check out' : 'confirmed by code'}`
+      : 'Not confirmed by code'],
     ['Maistry voice confirmation', job.confirmed ? <span key="c" className="flex items-center gap-2">Recorded {job.confirmedAt ? dateTime(job.confirmedAt) : ''} {job.confirmAudioId && play(job.confirmAudioId)}</span> : 'Not recorded'],
   ];
 
@@ -90,6 +112,16 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
             keys={flow.publicKeys()}
             chainLength={chain.length}
             onVerify={() => void check()}
+            maistry={
+              job.maistryPhone && attestation
+                ? {
+                    phone: job.maistryPhone,
+                    verifiedAt: attestation.attestation.verifiedAt,
+                    serverKeyId: attestation.keyId,
+                    verified: maistryOk === true,
+                  }
+                : null
+            }
             anchoring={anchoring}
             onAnchor={async () => {
               setAnchoring(true);

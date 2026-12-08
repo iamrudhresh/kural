@@ -2,7 +2,7 @@
 //
 // `Sealed` and `PublicKeyJwk` come from @kural/evidence as types only, so this
 // stays free of crypto at runtime - the import strips to nothing.
-import type { Anchor, PublicKeyJwk, Sealed } from '@kural/evidence';
+import type { Anchor, PublicKeyJwk, Sealed, SignedAttestation } from '@kural/evidence';
 
 export type Lang = 'ta' | 'hi';
 
@@ -43,6 +43,16 @@ export interface Job {
   audioSha256?: string | null;
   /** SHA-256 of the maistry's spoken confirmation. */
   confirmAudioSha256?: string | null;
+  /** The maistry's number in E.164, once he has proved he holds it.
+   *  Stored whole because an untraceable number is no evidence; shown masked. */
+  maistryPhone?: string | null;
+  /** The server's signed statement that he entered the code we sent, bound to
+   *  these job terms. Weaker than the worker's own signature by nature: the key
+   *  belongs to us, not to him. See @kural/evidence/attest. */
+  maistryAttestation?: SignedAttestation | null;
+  /** The server key the attestation was signed with, kept so the record can be
+   *  checked offline. Not the root of trust — /api/otp/key is. */
+  maistryKey?: PublicKeyJwk | null;
 }
 
 export interface Place {

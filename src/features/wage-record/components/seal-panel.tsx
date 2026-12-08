@@ -1,6 +1,7 @@
-import { BadgeCheck, Clock, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { BadgeCheck, Clock, Loader2, Phone, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { maskPhone } from '@kural/evidence';
 import type { Anchor, ChainVerdict } from '@kural/evidence';
 import type { PublicKeyJwk } from '@kural/evidence';
 
@@ -44,6 +45,7 @@ export function SealPanel({
   onVerify,
   onAnchor,
   anchoring,
+  maistry,
 }: {
   state: SealState;
   anchor: Anchor | null;
@@ -52,6 +54,8 @@ export function SealPanel({
   onVerify: () => void;
   onAnchor?: () => void;
   anchoring?: boolean;
+  /** The maistry binding, when he has proved he holds a number. */
+  maistry?: { phone: string; verifiedAt: string; serverKeyId: string; verified: boolean } | null;
 }) {
   const verdict = state.kind === 'checked' ? state.verdict : null;
   const tone = !verdict ? 'unknown' : verdict.ok ? 'intact' : 'broken';
@@ -194,6 +198,33 @@ export function SealPanel({
           </>
         )}
       </div>
+
+      {maistry && (
+        <div className="space-y-1 border-t border-current/15 pt-3 text-sm text-foreground">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <Phone aria-hidden className="size-4" />
+            மேஸ்திரி நம்பர் / Maistry&apos;s number
+          </h3>
+          <p>
+            The holder of <b>{maskPhone(maistry.phone)}</b> entered a code we sent, on{' '}
+            {new Date(maistry.verifiedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST,
+            against these exact terms.
+          </p>
+          {/* The honest part. Everything else on this page rests on a key only the
+              worker's phone holds; this one rests on ours, and a reader deserves
+              to know which is which rather than seeing one uniform green tick. */}
+          <p className="text-muted-foreground">
+            This line is <b>weaker than the rest of this page</b>. It is signed by Kural Saatchi’s
+            own server key ({maistry.serverKeyId}), not by the worker’s phone — so it shows the
+            worker did not invent it, but we could have. It proves someone held that number, not
+            who they are.
+            {' '}
+            {maistry.verified
+              ? 'The signature checks out against the key stored with the record.'
+              : 'The signature does NOT check out — treat this binding as unproven.'}
+          </p>
+        </div>
+      )}
 
       {keyIds.length > 0 && (
         <div className="space-y-1 border-t border-current/15 pt-3 text-sm text-foreground">
