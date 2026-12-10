@@ -49,6 +49,12 @@ export default function VerifyPage() {
             <li>{check.chain?.records.length ?? 0} sealed records, {check.recordings} recordings</li>
             {check.chain?.records.map((r, i) => r.problems.length > 0 && <li key={i} className="text-destructive">Record #{i}: {r.problems.join('; ')}</li>)}
             {entryProblems(check.entries).map((line) => <li key={line} className="text-destructive">{line}</li>)}
+            {check.countersignatures.map((s) => (
+              <li key={s.seq} className={s.valid && s.verdict === 'agree' ? '' : 'text-destructive'}>
+                {s.maistry}: {s.role} {s.verdict === 'agree' ? 'agreed' : 'refused'} on a second phone, key {s.keyId}
+                {s.valid ? '' : ' — does not cover these terms'}
+              </li>
+            ))}
             <li className="break-all">Signing key ID/s: {Object.keys(result.bundle.data.keys ?? {}).join(', ') || 'none'}</li>
           </ul>
           <p className="text-sm text-muted-foreground">

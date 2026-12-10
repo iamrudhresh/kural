@@ -14,6 +14,7 @@ import { dateTime, day } from '../format';
 import { L } from './label';
 import { SealPanel, type SealState } from './seal-panel';
 import { Certificate } from './certificate';
+import { useCountersignatures } from './use-countersignatures';
 import { maskPhone, verifyAttestation } from '@kural/evidence';
 import { termsDigest } from '@/lib/attest-client';
 
@@ -28,6 +29,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   const job = state.data.jobs.find((j) => j.id === state.data.activeJobId);
 
   const chain = state.data.chain ?? [];
+  const countersigned = useCountersignatures(job, state.data.chain);
   const [seal, setSeal] = useState<SealState>(
     chain.length ? { kind: 'checking' } : { kind: 'unsealed' },
   );
@@ -133,6 +135,17 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
           Recorded {job.confirmedAt ? dateTime(job.confirmedAt) : ''} — {rateCheck ? RATE_CHECK[rateCheck] : 'words not checked'} {play(job.confirmAudioId)}
         </span>
       : 'Not recorded'],
+    ['Signed on their own phone / அவங்க போன்ல', countersigned.length
+      ? <div key="cs" className="space-y-1">
+          {countersigned.map((s) => (
+            <p key={s.seq} className={cn(s.verdict === 'refuse' && 'font-semibold text-destructive')}>
+              {s.role === 'witness' ? 'Witness' : 'Maistry'} {s.verdict === 'agree' ? 'AGREED' : 'REFUSED'}, {dateTime(Date.parse(s.at))} (their clock), key {s.keyId}
+              {!s.valid && <b className="text-destructive"> — does NOT cover the terms shown here</b>}
+            </p>
+          ))}
+          <p className="text-xs text-muted-foreground">A second phone signed. This does not show who held it.</p>
+        </div>
+      : 'Not signed on a second phone'],
   ];
 
   return (

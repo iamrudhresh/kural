@@ -11,7 +11,10 @@ import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/cor
 import type { ListenResult, Voice } from '../../lib/voice.ts';
 import type { Sealer } from '../../lib/sealer.ts';
 import type { AnchorResult } from '../../lib/anchor.ts';
-import { seal, verifyChain, type Anchor, type ChainVerdict, type Sealed } from '@kural/evidence';
+import {
+  decodeAnswer, keyIdOf, seal, verifyChain, verifyCountersignature,
+  type Anchor, type ChainVerdict, type Sealed, type SignRole, type SignVerdict,
+} from '@kural/evidence';
 import type { Attested, Challenge, StartResult } from '../../lib/attest-client.ts';
 
 export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';
@@ -42,6 +45,14 @@ export interface OtpView {
   error: string | null;
 }
 
+/** Waiting for a second phone to sign the terms and show its answer. */
+export interface CountersignView {
+  jobId: string;
+  role: SignRole;
+  error: string | null;
+  done: SignVerdict | null;
+}
+
 export interface FlowState {
   view: View;
   data: AppData;
@@ -52,6 +63,7 @@ export interface FlowState {
   confirm: ConfirmView | null;
   maistry: { jobId: string; secondsLeft: number | null } | null;
   otp: OtpView | null;
+  countersign: CountersignView | null;
   fallback: Fallback | null;
   typeOpen: boolean;
   speechNotice: boolean;
@@ -98,7 +110,7 @@ const DEMO_MAISTRY = 'Murugan';
 
 export const initialState: FlowState = {
   view: 'lang', data: emptyData(), mode: 'idle', status: 'tap', heard: '', reply: '', confirm: null,
-  maistry: null, otp: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
+  maistry: null, otp: null, countersign: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
 };
 
 export function createFlow(deps: Deps) {
@@ -238,13 +250,13 @@ export function createFlow(deps: Deps) {
   }
 
   /** Seal a statement about the record (not a wage fact) onto the chain. */
-  async function sealNote(payload: Record<string, string>) {
+  async function sealNote(payload: Record<string, unknown>) {
     const sealer = await deps.sealer();
     if (!sealer) return;
     const chain = state.data.chain ?? [];
     const record = await seal(
       chain,
-      { type: 'attestation', payload, transcript: null, lang: lang(), audioSha256: null, at: new Date(deps.now()).toISOString() },
+      { type: 'attestation', payload: payload as Sealed['payload'], transcript: null, lang: lang(), audioSha256: null, at: new Date(deps.now()).toISOString() },
       sealer,
     );
     persist({ chain: [...chain, record], keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey } });
@@ -667,6 +679,35 @@ export function createFlow(deps: Deps) {
     await say(T().maistrySaved);
   }
 
+  // ---------- The terms signed on a second phone ----------
+
+  async function acceptCountersign(text: string): Promise<boolean> {
+    const box = state.countersign;
+    const job = box && state.data.jobs.find((j) => j.id === box.jobId);
+    if (!box || !job || box.done) return false;
+    const fail = (error: string) => {
+      set({ countersign: { ...box, error } });
+      return false;
+    };
+    const answer = decodeAnswer(text.trim());
+    if (!answer) return fail('That is not a signature from this app.');
+    if (!(await verifyCountersignature(answer, await deps.attest.terms(job)))) {
+      return fail('That signature is for different terms, or it is damaged.');
+    }
+    const keyId = await keyIdOf(answer.publicKey);
+    const own = (await deps.sealer())?.keyId;
+    if (keyId === own || keyId in (state.data.keys ?? {})) {
+      return fail('That was signed on this same phone. Open the first code on their phone.');
+    }
+    await sealNote({
+      by: 'countersign', jobId: job.id, role: answer.role, verdict: answer.verdict, bind: answer.bind,
+      at: answer.at, publicKey: answer.publicKey, signature: answer.signature,
+    });
+    set({ countersign: { ...box, role: answer.role, error: null, done: answer.verdict } });
+    await say(answer.verdict === 'agree' ? T().signAgreed : T().signRefused);
+    return true;
+  }
+
   // ---------- Fallback buttons after two failures ----------
   async function openFallback(message: string) {
     failCount = 0;
@@ -901,6 +942,9 @@ export function createFlow(deps: Deps) {
     sendOtp,
     submitOtp,
     cancelOtp: () => set({ otp: null }),
+    openCountersign: (jobId: string, role: SignRole) => set({ countersign: { jobId, role, error: null, done: null } }),
+    closeCountersign: () => set({ countersign: null }),
+    acceptCountersign,
     editFallback(patch: Partial<Fallback>) {
       if (state.fallback) set({ fallback: { ...state.fallback, ...patch } });
     },

@@ -8,7 +8,8 @@ import { emptyData } from '../src/lib/store.ts';
 import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
 import type { ListenResult } from '../src/lib/voice.ts';
-import { KEY_ALGORITHM, keyIdOf, publicKeyJwk, signAttestation, verifyAttestation } from '@kural/evidence';
+import { KEY_ALGORITHM, countersign, encodeAnswer, keyIdOf, publicKeyJwk, signAttestation, verifyAttestation } from '@kural/evidence';
+import { readCountersignatures } from '../src/lib/countersign.ts';
 import type { PublicKeyJwk } from '@kural/evidence';
 import { termsDigest } from '../src/lib/attest-client.ts';
 import { normalisePhone } from '../src/lib/otp.ts';
@@ -588,4 +589,51 @@ test('a genuine undo is sealed, so it does not read as tampering', async () => {
   assert.equal(entries.filter((e) => e.status === 'replaced').length, 1);
   assert.equal(checkEntries(entries, chain).ok, true);
   assert.equal((await p.flow.verify())!.ok, true);
+});
+
+async function jobWithSigner() {
+  const own = await testSealer();
+  const p = phone([], emptyData(), Promise.resolve(own));
+  p.flow.setLang('ta');
+  await p.flow.loadDemo();
+  const job = p.flow.getState().data.jobs[0];
+  const request = { jobId: job.id, maistry: job.maistry, site: job.site, rate: job.rate, role: 'maistry' as const };
+  p.flow.openCountersign(job.id, 'maistry');
+  return { p, own, job, request };
+}
+
+test('a refusal signed on a second phone is sealed with the same standing as a yes', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const answer = encodeAnswer(await countersign(request, 'refuse', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), true);
+  assert.equal(p.flow.getState().countersign!.done, 'refuse');
+  const { chain } = p.flow.getState().data;
+  const [read] = await readCountersignatures(job, chain);
+  assert.deepEqual([read.role, read.verdict, read.valid], ['maistry', 'refuse', true]);
+  assert.equal((await p.flow.verify())!.ok, true);
+});
+
+test("the worker's own phone cannot sign as the maistry", async () => {
+  const { p, own, request } = await jobWithSigner();
+  const before = p.flow.getState().data.chain!.length;
+  const answer = encodeAnswer(await countersign(request, 'agree', own, new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), false);
+  assert.match(p.flow.getState().countersign!.error!, /this same phone/);
+  assert.equal(p.flow.getState().data.chain!.length, before);
+});
+
+test('a signature over other terms, or another QR, is refused with a reason', async () => {
+  const { p, request } = await jobWithSigner();
+  const other = encodeAnswer(await countersign({ ...request, rate: 600 }, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(other), false);
+  assert.match(p.flow.getState().countersign!.error!, /different terms/);
+  assert.equal(await p.flow.acceptCountersign('https://example.com'), false);
+  assert.match(p.flow.getState().countersign!.error!, /not a signature/);
+});
+
+test('a countersignature stops counting if the rate is changed afterwards', async () => {
+  const { p, job, request } = await jobWithSigner();
+  await p.flow.acceptCountersign(encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString())));
+  const [read] = await readCountersignatures({ ...job, rate: 600 }, p.flow.getState().data.chain);
+  assert.equal(read.valid, false);
 });

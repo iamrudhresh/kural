@@ -9,6 +9,7 @@
 
 import { checkEntries, checkJobTerms, type AppData, type EntryCheck } from '@kural/core';
 import { sha256Bytes, verifyChain, type ChainVerdict, type Sealed } from '@kural/evidence';
+import { readCountersignatures, type CountersignRead } from './countersign.ts';
 
 export interface Bundle {
   format: 'kural-saatchi-record';
@@ -76,6 +77,8 @@ export interface BundleCheck {
   rateMismatches: string[];
   /** Live entries against their sealed records. */
   entries: EntryCheck;
+  /** Signatures from a second phone, re-verified. */
+  countersignatures: (CountersignRead & { maistry: string })[];
 }
 
 export async function checkBundle(bundle: Bundle): Promise<BundleCheck> {
@@ -90,6 +93,9 @@ export async function checkBundle(bundle: Bundle): Promise<BundleCheck> {
     chain: chain.length ? await verifyChain(chain, new Map(Object.entries(bundle.data.keys ?? {})), digests) : null,
     recordings: Object.keys(bundle.clips).length,
     entries: checkEntries(bundle.data.entries, chain),
+    countersignatures: (await Promise.all(
+      bundle.data.jobs.map(async (job) => (await readCountersignatures(job, chain)).map((s) => ({ ...s, maistry: job.maistry || '?' }))),
+    )).flat(),
     rateMismatches: bundle.data.jobs
       .filter((job) => checkJobTerms(job, chain).status === 'mismatch')
       .map((job) => job.maistry || '?'),

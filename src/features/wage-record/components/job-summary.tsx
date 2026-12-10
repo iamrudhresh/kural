@@ -1,4 +1,5 @@
-import { Phone, Play } from 'lucide-react';
+import { PenLine, Phone, Play } from 'lucide-react';
+import { useCountersignatures } from './use-countersignatures';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +20,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
 }) {
   const job = data.jobs.find((j) => j.id === data.activeJobId);
   const index = lang === 'ta' ? 0 : 1;
+  const signed = useCountersignatures(job, data.chain).filter((s) => s.role === 'maistry' && s.valid).at(-1);
 
   if (!job) {
     return (
@@ -73,6 +75,15 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
                 {LABELS.bindPhone[index]}
               </Button>
             ) : null}
+            {signed && (
+              <Badge variant={signed.verdict === 'agree' ? 'secondary' : 'destructive'} className="h-7 text-sm">
+                {signed.verdict === 'agree' ? 'Signed on their phone' : 'Refused on their phone'}
+              </Badge>
+            )}
+            <Button id="countersignBtn" size="sm" variant="outline" className="h-7" onClick={() => flow.openCountersign(job.id, 'maistry')}>
+              <PenLine aria-hidden className="size-3.5" />
+              {index === 0 ? 'அவங்க போன்ல கையெழுத்து' : 'उनके फ़ोन पर साइन'}
+            </Button>
             {data.jobs.length > 1 && (
               <select
                 aria-label="Job"
