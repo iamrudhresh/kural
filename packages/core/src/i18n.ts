@@ -13,6 +13,8 @@ export interface Pack {
   confirmJob: (j: { maistry: string | null; site: string | null; rate: number | null }) => string;
   savedJob: string;
   maistrySaved: string;
+  maistryDiffers: string;
+  maistryUnheard: string;
   entryParts: (e: Parts, dayText: string, today?: boolean) => string;
   confirmEntry: (text: string) => string;
   confirmPayment: (maistry: string, amount: number) => string;
@@ -44,6 +46,8 @@ export const I18N: Record<Lang, Pack> = {
     confirmJob: (j) => `மேஸ்திரி ${j.maistry || '?'}${j.site ? `, ${j.site} சைட்` : ''}, ஒரு நாளைக்கு ${j.rate ?? '?'} ரூபாய். சரியா?`,
     savedJob: 'சேமிச்சாச்சு. இப்போ மேஸ்திரிகிட்ட போனை குடுங்க. அவர் சம்பளத்தை சொல்லி உறுதி செய்யட்டும்.',
     maistrySaved: 'மேஸ்திரி குரல் சேமிச்சாச்சு.',
+    maistryDiffers: 'குரல் சேமிச்சாச்சு. ஆனா சொன்ன தொகை வேற. மறுபடி சரிபாருங்க.',
+    maistryUnheard: 'குரல் சேமிச்சாச்சு. தொகை சரியா கேக்கல.',
     entryParts: (e, dayText, today = true) => [
       dayText ? (today ? `இன்னைக்கு ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} மணி நேரம் ஓவர்டைம்` : '',
@@ -82,6 +86,8 @@ export const I18N: Record<Lang, Pack> = {
     confirmJob: (j) => `ठेकेदार ${j.maistry || '?'}${j.site ? `, ${j.site} साइट` : ''}, रोज ${j.rate ?? '?'} रुपये। सही है?`,
     savedJob: 'सेव हो गया। अब फ़ोन ठेकेदार को दीजिए। वो मज़दूरी बोलकर पक्का करें।',
     maistrySaved: 'ठेकेदार की आवाज़ सेव हो गई।',
+    maistryDiffers: 'आवाज़ सेव हो गई। पर बताई गई रकम अलग है। दोबारा जाँचें।',
+    maistryUnheard: 'आवाज़ सेव हो गई। रकम साफ़ सुनाई नहीं दी।',
     entryParts: (e, dayText, today = true) => [
       dayText ? (today ? `आज ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} घंटे ओवरटाइम` : '',
@@ -169,6 +175,7 @@ const labels = {
   wage: ['சம்பளம்', 'मज़दूरी', 'Wage'],
   running: ['பாக்கி வரை', 'बाकी तक', 'Running due'],
   voice: ['குரல்', 'आवाज़', 'Voice'],
+  noRec: ['பதிவு இல்லை', 'रिकॉर्डिंग नहीं', 'No recording'],
   toCheck: ['சரிபார்க்க', 'जाँचें', 'To check'],
   replaced: ['நீக்கப்பட்டது', 'हटाया', 'Replaced'],
   examples: ['இப்படி சொல்லலாம்', 'ऐसे बोल सकते हैं', 'Try saying'],

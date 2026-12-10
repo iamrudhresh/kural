@@ -3,8 +3,9 @@
 // Plain TypeScript with the browser passed in, so the whole flow can be tested.
 
 import { buildDemo } from '../../lib/demo.ts';
+import { buildBundle, clipIdFor } from '../../lib/bundle.ts';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
-import { totals } from '@kural/core';
+import { checkSpokenRate, totals } from '@kural/core';
 import { emptyData, type Store } from '../../lib/store.ts';
 import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/core';
 import type { ListenResult, Voice } from '../../lib/voice.ts';
@@ -62,6 +63,8 @@ export interface Deps {
   store: Store;
   parse: (body: Record<string, unknown>) => Promise<Understanding>;
   place: () => Promise<Place | null>;
+  /** Words in a recorded clip, or null when they could not be read. */
+  transcribe: (audio: Blob, lang: string) => Promise<string | null>;
   now: () => number;
   /** The device's signing key, or null when this browser cannot hold one.
    *  Null means entries are still saved, just unsealed. */
@@ -508,8 +511,15 @@ export function createFlow(deps: Deps) {
     const clipId = `${box.jobId}-maistry`;
     const audioSha256 = await store.putClip(clipId, clip);
     const at = deps.now();
+    // Any six seconds of sound used to count as agreement. Read the words, and
+    // confirm only when they state the rate. The maistry may not share the
+    // worker's language, so the recogniser is left to detect it.
+    const rate = state.data.jobs.find((j) => j.id === box.jobId)?.rate ?? 0;
+    const said = await deps.transcribe(clip, 'unknown');
+    const rateCheck = checkSpokenRate(said ?? '', rate);
     updateJob(box.jobId, {
-      confirmAudioId: clipId, confirmed: true, confirmedAt: at, confirmAudioSha256: audioSha256,
+      confirmAudioId: clipId, confirmed: rateCheck === 'matches', confirmedAt: at,
+      confirmAudioSha256: audioSha256, maistryRateCheck: rateCheck,
     });
 
     // The maistry's voice joins the worker's chain rather than sitting beside
@@ -521,8 +531,8 @@ export function createFlow(deps: Deps) {
         chain,
         {
           type: 'attestation',
-          payload: { jobId: box.jobId, clipId, by: 'maistry' },
-          transcript: null,
+          payload: { jobId: box.jobId, clipId, by: 'maistry', rate, rateCheck },
+          transcript: said,
           lang: lang(),
           audioSha256,
           at: new Date(at).toISOString(),
@@ -534,7 +544,7 @@ export function createFlow(deps: Deps) {
         keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey },
       });
     }
-    await say(T().maistrySaved);
+    await say({ matches: T().maistrySaved, differs: T().maistryDiffers, unheard: T().maistryUnheard }[rateCheck]);
   }
 
   // ---------- Binding the maistry to a number he can be asked about ----------
@@ -734,16 +744,6 @@ export function createFlow(deps: Deps) {
     return anchor;
   }
 
-  /** Which stored clip a record's digest refers to. */
-  function clipIdFor(record: Sealed): string | null {
-    const payload = record.payload as Record<string, unknown> | null;
-    if (!payload) return null;
-    if (typeof payload.clipId === 'string') return payload.clipId;
-    if (typeof payload.entryId === 'string') return payload.entryId;
-    if (typeof payload.jobId === 'string') return payload.jobId;
-    return null;
-  }
-
   /** The public keys to print on a statement, so anyone can re-check it. */
   const publicKeys = () => state.data.keys ?? {};
 
@@ -884,6 +884,8 @@ export function createFlow(deps: Deps) {
       if (state.fallback) set({ fallback: { ...state.fallback, ...patch } });
     },
     saveFallback,
+    setWorkerName: (workerName: string) => persist({ workerName }),
+    exportBundle: () => buildBundle(state.data, (id) => store.getClip(id), deps.now()),
     selectJob: (id: string) => persist({ activeJobId: id }),
     openStatement: () => openStatement(false),
     back: () => set({ view: 'home' }),

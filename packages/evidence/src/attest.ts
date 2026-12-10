@@ -29,6 +29,8 @@ export type PhoneAttestation = {
   phone: string;
   /** Digest of what is being confirmed — the job terms. */
   bind: string;
+  /** How the code reached him. Absent on records made before this was kept. */
+  delivery?: 'sms' | 'screen';
   /** The server's clock, ISO 8601. Not independently anchored. */
   verifiedAt: string;
 };

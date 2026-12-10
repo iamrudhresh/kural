@@ -43,6 +43,9 @@ export interface Job {
   audioSha256?: string | null;
   /** SHA-256 of the maistry's spoken confirmation. */
   confirmAudioSha256?: string | null;
+  /** Whether the words in that clip stated the rate. `confirmed` is true only
+   *  for 'matches'; the clip is kept whatever the answer. */
+  maistryRateCheck?: 'matches' | 'differs' | 'unheard';
   /** The maistry's number in E.164, once he has proved he holds it.
    *  Stored whole because an untraceable number is no evidence; shown masked. */
   maistryPhone?: string | null;
@@ -82,6 +85,8 @@ export interface AppData {
   lang: Lang | null;
   jobs: Job[];
   activeJobId: string | null;
+  /** As typed, for the printout. Not sealed: it labels the record, nothing more. */
+  workerName?: string;
   entries: Entry[];
   /** The signed records, in order. Entries point into this by `seq`. */
   chain?: Sealed[];

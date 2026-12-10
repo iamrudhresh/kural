@@ -28,6 +28,8 @@ export type Challenge = {
   /** Epoch ms. */
   exp: number;
   nonce: string;
+  /** 'screen' means no SMS was sent, so the code shows nothing about the number. */
+  delivery: 'sms' | 'screen';
   /** HMAC over everything above and the code. */
   tag: string;
 };
@@ -64,8 +66,8 @@ export function normalisePhone(input: string): string {
 /** Six digits, uniformly. `randomInt` is rejection-sampled, `% 1000000` is not. */
 export const generateCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
-const tagFor = (secret: string, phone: string, bind: string, exp: number, nonce: string, code: string) =>
-  createHmac('sha256', secret).update([phone, bind, exp, nonce, code].join('\u0000')).digest('hex');
+const tagFor = (secret: string, c: Omit<Challenge, 'tag'>, code: string) =>
+  createHmac('sha256', secret).update([c.phone, c.bind, c.exp, c.nonce, c.delivery, code].join('\u0000')).digest('hex');
 
 export function buildChallenge(
   secret: string,
@@ -73,10 +75,10 @@ export function buildChallenge(
   bind: string,
   code: string,
   now: number,
+  delivery: Challenge['delivery'] = 'screen',
 ): Challenge {
-  const exp = now + CODE_TTL_MS;
-  const nonce = randomBytes(12).toString('hex');
-  return { phone, bind, exp, nonce, tag: tagFor(secret, phone, bind, exp, nonce, code) };
+  const body = { phone, bind, exp: now + CODE_TTL_MS, nonce: randomBytes(12).toString('hex'), delivery };
+  return { ...body, tag: tagFor(secret, body, code) };
 }
 
 const sameTag = (a: string, b: string) => {
@@ -95,6 +97,7 @@ function isChallenge(value: unknown): value is Challenge {
     typeof c.exp === 'number' &&
     Number.isFinite(c.exp) &&
     typeof c.nonce === 'string' &&
+    (c.delivery === 'sms' || c.delivery === 'screen') &&
     typeof c.tag === 'string'
   );
 }
@@ -110,14 +113,7 @@ export function checkChallenge(
   if (now > challenge.exp) throw new OtpError('expired');
   if (!/^\d{6}$/.test(code || '')) throw new OtpError('wrong code');
 
-  const expected = tagFor(
-    secret,
-    challenge.phone,
-    challenge.bind,
-    challenge.exp,
-    challenge.nonce,
-    code,
-  );
+  const expected = tagFor(secret, challenge, code);
   if (!sameTag(expected, challenge.tag)) throw new OtpError('wrong code');
 
   return challenge;

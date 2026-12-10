@@ -6,7 +6,7 @@ import type { Entry, Job } from '@kural/core';
 export function buildDemo(now: number, id: () => string): { job: Job; entries: Entry[] } {
   const job: Job = {
     id: id(), maistry: 'Murugan', site: 'Avinashi Road', rate: 800,
-    createdAt: 0, confirmed: true, confirmedAt: 0, confirmAudioId: null,
+    createdAt: 0, confirmed: false, confirmAudioId: null,
   };
   const entries: Entry[] = [];
   const advanceTimes: number[] = [];
@@ -23,7 +23,6 @@ export function buildDemo(now: number, id: () => string): { job: Job; entries: E
     worked++;
   }
   job.createdAt = day.getTime() - 3600000;
-  job.confirmedAt = job.createdAt;
   for (const at of advanceTimes) {
     entries.push({ id: id(), jobId: job.id, at, day: null, overtime_hours: 0, advance: 1000, transcript: 'demo', status: 'confirmed', hasAudio: false });
   }

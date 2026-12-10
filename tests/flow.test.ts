@@ -65,6 +65,8 @@ function phone(
   saved: AppData = emptyData(),
   sealer?: Promise<Sealer | null>,
   attest?: Deps['attest'],
+  /** What speech recognition hears in the maistry's clip. */
+  maistrySaid: string | null = null,
 ) {
   const speaks = heard.length > 0;
   let next = 0;
@@ -74,7 +76,7 @@ function phone(
     voice: {
       canListen: () => speaks,
       listen: async () => heard.shift() || { error: 'no-speech' },
-      recordClip: async () => null,
+      recordClip: async () => new Blob(['maistry']),
       speak: async () => true,
       play: () => {},
     },
@@ -92,6 +94,7 @@ function phone(
       id: () => `${saved.entries.length}-id${next++}`,
     },
     parse: (body) => understand(body),
+    transcribe: async () => maistrySaid,
     place: async () => null,
     now: () => NOW,
     sealer: sealer ? () => sealer : async () => null,
@@ -531,4 +534,46 @@ test('a phone with no signing key saves the job unsealed rather than losing it',
   assert.equal(data.jobs.length, 1, 'the job is still saved');
   assert.equal(data.jobs[0].rate, 750);
   assert.equal(checkJobTerms(data.jobs[0], data.chain).status, 'unsealed');
+});
+
+// ---------- What the maistry actually said ----------
+
+async function maistryPhoneSays(said: string | null) {
+  const p = phone([], emptyData(), testSealer(), undefined, said);
+  p.flow.setLang('hi');
+  await p.flow.submitText('नया काम ठेकेदार रमेश रोज 750 रुपये');
+  await p.flow.yes();
+  await p.flow.recordMaistry();
+  const record = p.saved().chain!.find((r) => (r.payload as { by?: string }).by === 'maistry')!;
+  return { ...p, job: p.saved().jobs[0], record, payload: record.payload as { rateCheck: string; rate: number } };
+}
+
+test('the job is confirmed only when the maistry says the agreed rate', async () => {
+  const p = await maistryPhoneSays('हाँ 750 रुपये');
+  assert.equal(p.job.confirmed, true);
+  assert.equal(p.payload.rateCheck, 'matches');
+  assert.equal(p.payload.rate, 750);
+  assert.equal(p.record.transcript, 'हाँ 750 रुपये');
+  assert.equal((await p.flow.verify())!.records[p.record.seq].problems.includes('content changed after sealing'), false);
+});
+
+test('a different rate is kept as a recording but does not confirm', async () => {
+  const p = await maistryPhoneSays('600 रुपये');
+  assert.equal(p.job.confirmed, false);
+  assert.equal(p.payload.rateCheck, 'differs');
+  assert.ok(p.job.confirmAudioId, 'the recording is evidence either way');
+});
+
+test('a clip nobody could read is recorded but not confirmed', async () => {
+  const p = await maistryPhoneSays(null);
+  assert.equal(p.job.confirmed, false);
+  assert.equal(p.payload.rateCheck, 'unheard');
+  assert.ok(p.job.confirmAudioId);
+});
+
+test('the example does not claim a maistry recording it does not have', () => {
+  let n = 0;
+  const { job } = buildDemo(NOW, () => `id${n++}`);
+  assert.equal(job.confirmed, false);
+  assert.equal(job.confirmedAt, undefined);
 });

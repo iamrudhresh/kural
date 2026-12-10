@@ -1,7 +1,11 @@
 // Voice in and out.
+// The recording is also sent to our server for Indian-language recognition; the
+// browser's result is the fallback, and its end-of-speech detection stops the mic.
 // Listening: the browser's speech recognition (Chrome supports ta-IN and hi-IN, no key needed),
 // while the same microphone is recorded so the worker's own voice is kept as evidence.
 // Speaking: the browser's text-to-speech; if no Tamil/Hindi voice is installed, text only.
+
+import { bestHearing, transcribeClip } from './transcribe-client.ts';
 
 export interface ListenResult {
   transcript?: string;
@@ -61,9 +65,12 @@ async function listen(lang: string): Promise<ListenResult> {
 
   return new Promise((resolve) => {
     const finish = (result: ListenResult) => {
-      const done = () => {
+      const done = async () => {
         stream?.getTracks().forEach((t) => t.stop());
-        resolve({ ...result, audio: toBlob(chunks, recorder) });
+        const audio = toBlob(chunks, recorder);
+        const server = audio ? await transcribeClip(audio, lang) : null;
+        const transcript = bestHearing(server, result.transcript);
+        resolve(transcript ? { transcript, error: null, audio } : { ...result, audio });
       };
       if (recorder && recorder.state !== 'inactive') {
         recorder.onstop = done;

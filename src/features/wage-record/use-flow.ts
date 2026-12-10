@@ -7,6 +7,7 @@ import { browserVoice } from '@/lib/voice';
 import { deviceSealer } from '@/lib/sealer';
 import { anchorHead } from '@/lib/anchor';
 import { startOtp, termsDigest, verifyOtp } from '@/lib/attest-client';
+import { transcribeClip } from '@/lib/transcribe-client';
 import { createFlow, initialState, type Deps } from './controller';
 
 async function parse(body: Record<string, unknown>): Promise<Understanding> {
@@ -35,6 +36,7 @@ const browser: Deps = {
   store: browserStore,
   parse,
   place,
+  transcribe: transcribeClip,
   now: () => Date.now(),
   sealer: deviceSealer,
   anchor: anchorHead,

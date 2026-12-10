@@ -78,6 +78,28 @@ const TENS: Record<string, number> = {
   'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'नब्बे': 90,
 };
 
+// Hindi counts amounts in quarters and halves: "sadhe saat sau" is 750.
+// Keys and words are compared in NFC, because ढ़ arrives in two encodings.
+const nfcMap = (o: Record<string, number>) => new Map(Object.entries(o).map(([k, v]) => [k.normalize('NFC'), v]));
+const FIXED_FRACTIONS = nfcMap({ dedh: 1.5, 'डेढ़': 1.5, dhai: 2.5, dhaai: 2.5, 'ढाई': 2.5 });
+const SHIFTS = nfcMap({
+  sava: 0.25, sawa: 0.25, 'सवा': 0.25, sadhe: 0.5, saadhe: 0.5, 'साढ़े': 0.5, paune: -0.25, pauna: -0.25, 'पौने': -0.25,
+});
+
+/** An amount like "dedh sau" or "paune aath sau" starting at i, if there is one.
+ *  Only counts before hundred or thousand: on its own it is not money. */
+function fraction(raw: string[], i: number): { n: number; next: number } | null {
+  const word = raw[i].normalize('NFC');
+  const fixed = FIXED_FRACTIONS.get(word);
+  if (fixed !== undefined && MULTIPLIERS[raw[i + 1]]) return { n: fixed * MULTIPLIERS[raw[i + 1]], next: i + 2 };
+  const shift = SHIFTS.get(word);
+  if (shift === undefined) return null;
+  const unit = UNITS[raw[i + 1]];
+  const j = unit === undefined ? i + 1 : i + 2;
+  const multiplier = MULTIPLIERS[raw[j]];
+  return multiplier ? { n: ((unit ?? 1) + shift) * multiplier, next: j + 1 } : null;
+}
+
 const MULTIPLIERS: Record<string, number> = {
   hundred: 100, sau: 100, 'सौ': 100,
   thousand: 1000, hazaar: 1000, hazar: 1000, 'हज़ार': 1000, 'हजार': 1000,
@@ -90,6 +112,8 @@ export function tokenize(text: string): Token[] {
   let i = 0;
   while (i < raw.length) {
     const w = raw[i];
+    const part = fraction(raw, i);
+    if (part) { out.push(part.n); i = part.next; continue; }
     if (/^\d+(\.\d+)?$/.test(w)) {
       let n = parseFloat(w);
       if (MULTIPLIERS[raw[i + 1]]) { n *= MULTIPLIERS[raw[i + 1]]; i++; }
@@ -411,6 +435,25 @@ function levenshtein(a: string, b: string) {
     }
   }
   return m[a.length][b.length];
+}
+
+// ---------- The maistry's confirmation ----------
+
+export type RateCheck = 'matches' | 'differs' | 'unheard';
+
+/**
+ * Did the words in the maistry's clip state the agreed daily rate?
+ *
+ * This reads words, never the voice: it says nothing about who was speaking.
+ * Anything doubtful - no figure, or the right figure with a "not" - is 'unheard',
+ * so a recording only counts as confirmation when it plainly says the rate.
+ */
+export function checkSpokenRate(transcript: string, rate: number): RateCheck {
+  const tokens = tokenize(transcript);
+  const figures = tokens.map(numVal).filter((n): n is number => n !== null && n >= 100);
+  if (!figures.length) return 'unheard';
+  if (figures.some((n) => n !== rate)) return 'differs';
+  return tokens.some((t) => typeof t === 'string' && NEG.includes(t)) ? 'unheard' : 'matches';
 }
 
 // ---------- Sanity checks ----------
