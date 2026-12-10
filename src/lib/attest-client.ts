@@ -7,7 +7,9 @@
 import { bindDigest, type PublicKeyJwk, type SignedAttestation } from '@kural/evidence';
 import type { Job } from '@kural/core';
 
-export type Challenge = { phone: string; bind: string; exp: number; nonce: string; tag: string };
+export type Challenge = {
+  phone: string; bind: string; exp: number; nonce: string; tag: string; delivery?: 'sms' | 'screen';
+};
 
 export type StartResult = {
   challenge: Challenge;

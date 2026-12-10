@@ -97,6 +97,11 @@
   to { transform: scaleY(1.6); }
 }
 
+/* Pages 2 onwards must not be anonymous sheets of numbers. */
+@page {
+  @bottom-right { content: "Kural Saatchi · page " counter(page) " of " counter(pages); font-size: 9pt; }
+}
+
 @media print {
   body { background: #fff; font-size: 12px; }
 

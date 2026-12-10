@@ -127,3 +127,10 @@ test('generated codes are six digits and not all the same', () => {
   }
   assert.ok(codes.size > 150, `only ${codes.size} distinct codes in 200 draws`);
 });
+
+test('whether the code was texted or only shown cannot be rewritten', () => {
+  const bind = 'a'.repeat(64);
+  const shown = buildChallenge('s'.repeat(32), '+919876543210', bind, '123456', 1000, 'screen');
+  assert.equal(checkChallenge('s'.repeat(32), shown, '123456', 2000).delivery, 'screen');
+  assert.throws(() => checkChallenge('s'.repeat(32), { ...shown, delivery: 'sms' }, '123456', 2000), /wrong code/);
+});

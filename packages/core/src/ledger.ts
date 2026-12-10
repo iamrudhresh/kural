@@ -1,5 +1,6 @@
 // Wage arithmetic, shared by the screens, the statement and the tests.
 
+import type { Sealed } from '@kural/evidence';
 import type { Entry, Job } from './types.ts';
 
 /** Overtime is paid at one-eighth of the daily rate per hour (an 8-hour day). */
@@ -56,6 +57,60 @@ export function statementRows(job: Rated, entries: Entry[]) {
         seq: e.seq ?? null,
       };
     });
+}
+
+/**
+ * Does the row at this chain position carry a recording, according to the seal?
+ *
+ * `Entry.hasAudio` is an unsealed convenience flag in localStorage. The sealed
+ * record's `audioSha256` is the claim that was actually signed, and it is the
+ * one the clip digest is verified against. Reading only the flag is the same
+ * mistake the daily rate made before 8 Dec 2026 (see terms.ts): editing it in
+ * devtools would put a play button, a tick on the printed statement and
+ * "carries a recording" in the caption onto a row whose sealed record holds no
+ * audio at all — while the panel still read "Seal intact".
+ *
+ * Returns null when the row is not sealed. A row that pre-dates the seal, one
+ * saved on a device with no signing key, and one an attacker removed are
+ * genuinely indistinguishable, and the UI must not imply that we can tell them
+ * apart.
+ *
+ * Like checkJobTerms(), this only means anything when the chain itself
+ * verifies. Always show it alongside the chain verdict.
+ */
+export function sealedAudioOf(
+  seq: number | null | undefined,
+  chain: readonly Sealed[] | undefined,
+): boolean | null {
+  if (typeof seq !== 'number') return null;
+  const record = (chain ?? []).find((r) => r.seq === seq);
+  return record ? Boolean(record.audioSha256) : null;
+}
+
+/** Whether to offer playback for a statement row: the seal decides where there
+ *  is one, the unsealed flag only where there is not. */
+export function rowHasRecording(
+  row: { seq: number | null; hasAudio: boolean },
+  chain?: readonly Sealed[],
+) {
+  return sealedAudioOf(row.seq, chain) ?? row.hasAudio;
+}
+
+/**
+ * How many rows of this statement can actually be played back.
+ *
+ * The Voice column carries the project's whole claim — the audio is the thing
+ * kept, not a by-product of reading the sentence back — so a column of blanks
+ * underneath that claim reads as a feature that does not work. The screens use
+ * this to say "no recordings" in words instead of leaving the column empty.
+ *
+ * Replaced rows are excluded on purpose: the statement does not show them, so
+ * counting them would promise a play button that never renders.
+ */
+export function recordingCount(job: Rated, entries: Entry[], chain?: readonly Sealed[]) {
+  return activeEntries(entries, job.id).filter((e) =>
+    rowHasRecording({ seq: e.seq ?? null, hasAudio: Boolean(e.hasAudio) }, chain),
+  ).length;
 }
 
 export function hasEntryOn(entries: Entry[], jobId: string, date: number) {

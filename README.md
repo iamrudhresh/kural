@@ -36,7 +36,8 @@ npm run build && npm start
 
 Run the tests: `npm test`. Check types: `npm run typecheck`.
 
-> Voice input uses Chrome's built-in speech recognition (Tamil `ta-IN`, Hindi `hi-IN`).
+> With `SARVAM_API_KEY` set, speech is transcribed by Sarvam AI (Tamil `ta-IN`, Hindi `hi-IN`) and Chrome's
+> built-in recognition is the backup; without it, Chrome alone is used. Chrome is needed either way.
 > The microphone works on `localhost` or HTTPS. In other browsers, use **Type instead**:
 > everything else works the same.
 
@@ -49,13 +50,13 @@ Run the tests: `npm test`. Check types: `npm run typecheck`.
 4. Say **"aama"** / **"haan"** or press **Yes**. The due becomes **₹12,000**.
 5. Ask *"Murugan evvalavu baaki?"* and it answers aloud.
 6. Say *"en kanakku kudu"* / *"mera hisaab do"*, or press **Statement**, for a printable
-   day-by-day wage statement in Tamil and English, with each day's voice recording.
+   day-by-day wage statement in Tamil and English. Days you speak carry their recording; the example days have none.
 
 ## The voice flow
 
 | Worker says | App does |
 |---|---|
-| "New work. Maistry Murugan, Avinashi Road site, 800 rupees a day" | Reads it back, saves the job, then asks the maistry to say "yes, 800" into the phone. That clip is kept. |
+| "New work. Maistry Murugan, Avinashi Road site, 800 rupees a day" | Reads it back, saves the job, then asks the maistry to say "yes, 800" into the phone. The clip is kept, and counts as confirmation only if its words state that rate. |
 | "Full day today, two hours overtime, took 200 advance" | Reads back day, overtime and advance; saves after "yes". |
 | "Murugan gave me 5000" | Records a payment. |
 | "How much does Murugan owe me?" | Speaks days, earned, received, due. |
@@ -72,28 +73,30 @@ Run the tests: `npm test`. Check types: `npm run typecheck`.
 - **Odd values:** a rate outside ₹300–2,000, overtime over 6 hours, or an advance bigger than the amount due is flagged in the read-back.
 - **No Tamil/Hindi voice installed:** every reply is also shown as large text.
 
+## Keeping and checking the record
+
+- Every record is signed on the phone with a key the browser will not export, chained with SHA-256, and dated by an RFC 3161 timestamp authority (verifiable, not verified by us).
+- **Save a copy** on the statement writes the record and recordings to a file; **/verify** checks that file on any device. The signing key cannot be copied.
+- **Section 63 draft** lays out the certificate form of the Bharatiya Sakshya Adhiniyam 2023 with the hashes filled in. It is a draft for people to complete and sign, and untested in court.
+
 ## How it is built
 
 Next.js (App Router), React, TypeScript, Tailwind CSS and shadcn/ui.
 
 ```
-src/app/                      pages (/ and /about) and API routes (/api/parse, /api/config, /api/health)
+src/app/                      pages (/, /about, /verify) and API routes (parse, transcribe, timestamp, otp, config, health)
 src/features/wage-record/     the voice flow (controller.ts) and its screens
-src/features/landing/         the register and "try a sentence" on /about
-src/components/ui/            shadcn/ui components
-src/lib/parser.ts             Tamil/Hindi/English intent and number parser (no AI key needed)
-src/lib/ledger.ts             wage maths
-src/lib/voice.ts              speech recognition, recording and text-to-speech
-src/lib/store.ts              data on the worker's own phone (localStorage + IndexedDB for clips)
-src/lib/llm.ts                optional AI fallback for sentences the parser can't read
-tests/                        26 tests: spoken sentences, wage maths and the full voice flow
+src/lib/                      speech, storage, sealing, saved copies and server adapters
+packages/core/                Tamil/Hindi/English parser (no AI key needed), wage maths, strings
+packages/evidence/            hashing, signing, hash chain, timestamps
+tests/                        spoken sentences, wage maths, the voice flow, the seal
 ```
 
 - **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.
-- **Privacy:** records and recordings are saved on the worker's phone, with no login and no server database. Chrome's online service turns speech into text, and this app's server reads that text without saving it.
+- **Privacy:** records and recordings are saved on the worker's phone, with no login and no server database. Speech is turned into text by Sarvam AI, an Indian speech service, with Chrome's online recognition as the backup, so the sound of what is said leaves the phone for that step. This app's server does not save it.
 - **Optional AI:** set `LLM_API_KEY` (any OpenAI-compatible API) and sentences the parser can't read are sent to the model. Without it, the app shows "AI key not set · built-in parser" and works normally.
 
 ## Limits of this prototype
 
-- Speech recognition depends on Chrome's online service; the planned version adds a phone-call (IVR) line for keypad phones and Odia/Bengali support.
+- Speech recognition needs an internet connection and Chrome, and its accuracy has not been measured on real site audio; the planned version adds a phone-call (IVR) line for keypad phones and Odia/Bengali support.
 - Location is recorded only if the worker allows it.

@@ -59,7 +59,7 @@ export function SealPanel({
   onAnchor?: () => void;
   anchoring?: boolean;
   /** The maistry binding, when he has proved he holds a number. */
-  maistry?: { phone: string; verifiedAt: string; serverKeyId: string; verified: boolean } | null;
+  maistry?: { phone: string; verifiedAt: string; serverKeyId: string; verified: boolean; delivery?: 'sms' | 'screen' } | null;
   /** The live job's terms against the sealed ones. */
   terms?: TermsCheck | null;
 }) {
@@ -301,7 +301,9 @@ export function SealPanel({
             மேஸ்திரி நம்பர் / Maistry&apos;s number
           </h3>
           <p>
-            The holder of <b>{maskPhone(maistry.phone)}</b> entered a code we sent, on{' '}
+            {maistry.delivery === 'sms'
+              ? <>The holder of <b>{maskPhone(maistry.phone)}</b> entered a code we sent by SMS, on{' '}</>
+              : <>A code for <b>{maskPhone(maistry.phone)}</b> was shown on this screen, <b>not sent</b>, and entered on{' '}</>}
             {new Date(maistry.verifiedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST,
             against these exact terms.
           </p>
@@ -311,8 +313,7 @@ export function SealPanel({
           <p className="text-muted-foreground">
             This line is <b>weaker than the rest of this page</b>. It is signed by Kural Saatchi’s
             own server key ({maistry.serverKeyId}), not by the worker’s phone — so it shows the
-            worker did not invent it, but we could have. It proves someone held that number, not
-            who they are.
+            worker did not invent it, but we could have. {maistry.delivery === 'sms' ? 'It proves someone held that number, not who they are.' : 'Without an SMS it does not even show that anyone held the number.'}
             {' '}
             {maistry.verified
               ? 'The signature checks out against the key stored with the record.'

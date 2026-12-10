@@ -27,6 +27,7 @@ export async function POST(request: Request) {
       v: 1,
       phone: challenge.phone,
       bind: challenge.bind,
+      delivery: challenge.delivery,
       verifiedAt: new Date().toISOString(),
     };
     const signed = await signAttestation(attestation, privateKey, publicKey);

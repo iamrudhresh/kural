@@ -52,8 +52,8 @@ const LANDS = [
   ['Free legal aid', 'Industrial workmen are a statutory category for free legal services under NALSA, on 15100. Most people owed money never learn this.'],
 ];
 
-const NOW = ['Tamil and Hindi, mixed with English, in Chrome', 'Spoken read-back with yes or no before anything is saved', "The maistry's rate confirmation, recorded in their own voice", 'Wage maths, balance by voice and a printable statement', "Records and recordings saved on the worker's phone"];
-const NEXT = ['Speech models built for Indian languages, instead of the browser', 'Kannada, Bengali and Bhojpuri alongside Tamil and Hindi', 'The same record for shop credit and farm sales', 'A phone-call line for keypad phones', 'A pilot with 500 workers through a union or helpline'];
+const NOW = ['Tamil and Hindi, mixed with English, in Chrome', 'Indian speech recognition (Sarvam), with the browser as backup', 'Records signed on the phone, and a copy you can check anywhere', 'Spoken read-back with yes or no before anything is saved', "The maistry's rate confirmation, recorded in their own voice", 'Wage maths, balance by voice and a printable statement', "Records and recordings saved on the worker's phone"];
+const NEXT = ['Kannada, Bengali and Bhojpuri alongside Tamil and Hindi', 'The same record for shop credit and farm sales', 'A phone-call line for keypad phones', 'A pilot with 500 workers through a union or helpline'];
 
 const wrap = 'mx-auto w-full max-w-6xl px-6';
 const h2 = 'font-serif text-4xl leading-tight md:text-5xl';
@@ -217,7 +217,7 @@ export default function About() {
             <CardContent><ul className="list-disc space-y-1.5 pl-5 text-base">{NEXT.map((item) => <li key={item}>{item}</li>)}</ul></CardContent>
           </Card>
         </section>
-        <p className={cn(wrap, 'pb-10 text-base text-muted-foreground')}>Speech is turned into text by Chrome&apos;s online service, and this app&apos;s server reads that text without saving it. The example record above is made-up demonstration data. Sources for every figure on this page are listed in the repository.</p>
+        <p className={cn(wrap, 'pb-10 text-base text-muted-foreground')}>Speech is turned into text by Sarvam AI, an Indian speech service, with Chrome&apos;s online recognition as the backup, so the sound of what is said leaves the phone for that step. This app&apos;s server does not save it. The example record above is made-up demonstration data. Sources for every figure on this page are listed in the repository.</p>
       </main>
 
       <footer className="rounded-t-[2.5rem] bg-foreground py-16 text-center text-background md:rounded-t-[50%_5rem]">

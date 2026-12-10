@@ -27,8 +27,8 @@ export async function POST(request: Request) {
     const phone = normalisePhone(String(body.phone ?? ''));
     const bind = checkBind(body.bind);
     const code = generateCode();
-    const challenge = buildChallenge(secret, phone, bind, code, Date.now());
     const delivery = await sendCode(phone, code);
+    const challenge = buildChallenge(secret, phone, bind, code, Date.now(), delivery);
 
     return Response.json(
       {

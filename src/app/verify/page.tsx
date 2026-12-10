@@ -1,0 +1,72 @@
+'use client';
+
+// Check a saved copy of a record on any device. The file is read here in the
+// browser and is not uploaded.
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { statementRows, totals } from '@kural/core';
+import { checkBundle, fromBase64, readBundle, type Bundle, type BundleCheck } from '@/lib/bundle';
+
+export default function VerifyPage() {
+  const [result, setResult] = useState<{ bundle: Bundle; check: BundleCheck } | null>(null);
+  const [error, setError] = useState('');
+
+  const open = async (file?: File) => {
+    setResult(null);
+    setError('');
+    if (!file) return;
+    try {
+      const bundle = readBundle(await file.text());
+      setResult({ bundle, check: await checkBundle(bundle) });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const play = (id: string) => {
+    const clip = result!.bundle.clips[id];
+    void new Audio(URL.createObjectURL(new Blob([fromBase64(clip.base64)], { type: clip.type }))).play();
+  };
+
+  const check = result?.check;
+  const intact = check?.chain?.ok && !check.rateMismatches.length;
+
+  return (
+    <main className="mx-auto w-full max-w-2xl space-y-4 p-4">
+      <h1 className="font-serif text-3xl">Check a saved record</h1>
+      <p className="text-sm text-muted-foreground">Choose the file saved with “Save a copy”. It stays on this device.</p>
+      <input id="bundleFile" type="file" accept="application/json,.json" onChange={(e) => void open(e.target.files?.[0])} />
+      {error && <p className="text-destructive">{error}</p>}
+      {result && check && (
+        <>
+          <p className={`rounded-2xl border p-3 text-lg font-bold ${intact ? 'border-forest text-forest' : 'border-destructive text-destructive'}`}>
+            {!check.chain ? 'Not sealed: nothing here can be checked'
+              : check.rateMismatches.length ? `DAILY RATE CHANGED for ${check.rateMismatches.join(', ')}`
+              : check.chain.ok ? 'Seal intact' : 'SEAL BROKEN'}
+          </p>
+          <ul className="text-sm">
+            <li>{check.chain?.records.length ?? 0} sealed records, {check.recordings} recordings</li>
+            {check.chain?.records.map((r, i) => r.problems.length > 0 && <li key={i} className="text-destructive">Record #{i}: {r.problems.join('; ')}</li>)}
+            <li className="break-all">Signing key ID/s: {Object.keys(result.bundle.data.keys ?? {}).join(', ') || 'none'}</li>
+          </ul>
+          <p className="text-sm text-muted-foreground">
+            This shows the file agrees with its own keys. Compare the key ID and seal numbers with a statement
+            printed earlier to rule out a copy rebuilt under another key.
+          </p>
+          {result.bundle.data.jobs.map((job) => (
+            <section key={job.id} className="space-y-1 text-sm">
+              <h2 className="font-bold">{job.maistry || '?'} · ₹{job.rate} a day · due ₹{totals(job, result.bundle.data.entries).due}</h2>
+              {statementRows(job, result.bundle.data.entries).map((row) => (
+                <p key={row.id} className="flex items-center gap-2">
+                  {new Date(row.date).toLocaleDateString('en-IN')} · day {row.day ?? '—'} · advance ₹{row.advance}
+                  {result.bundle.clips[row.id] && <Button size="sm" variant="secondary" onClick={() => play(row.id)}>Play</Button>}
+                </p>
+              ))}
+            </section>
+          ))}
+        </>
+      )}
+    </main>
+  );
+}

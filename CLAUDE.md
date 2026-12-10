@@ -125,7 +125,7 @@ Be careful with wording in UI copy, the README and the About page. These distinc
   we do not validate the TSA's certificate chain. The UI says so and offers the `openssl` command.
 - The maistry's **voice** is sealed into the chain. A phone binding exists since 8 Dec, but see the
   last bullet: it binds a number, not a person, and it is optional — most records will not have one.
-- There is **no BSA 2023 s.63(2) certificate**, so this is a well-evidenced record, not an exhibit.
+- The app prints an **unsigned draft** of the BSA 2023 s.63(4) certificate with the hashes filled in. Until people complete and sign it there is **no certificate**: a well-evidenced record, not an exhibit.
 - Speech-recognition accuracy (WER/CER) has **not been measured on real audio**. The 100% figure is
   field accuracy on reference text — the parser, not the microphone.
 - The maistry attestation binds a **phone number, not a person**, and is signed by **our** key.
