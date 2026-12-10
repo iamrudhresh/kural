@@ -16,7 +16,7 @@
 // chain fails verifyChain() first. Always show the chain verdict alongside it.
 
 import type { Sealed } from '@kural/evidence';
-import type { Job } from './types.ts';
+import type { Entry, Job } from './types.ts';
 
 /** The terms a job was agreed on, as sealed into the chain. */
 export type SealedTerms = {
@@ -96,4 +96,73 @@ export function checkJobTerms(job: Job, chain: readonly Sealed[] | undefined): T
   return fields.length === 0
     ? { status: 'match', sealed, at, seq }
     : { status: 'mismatch', sealed, live, at, seq, fields };
+}
+
+// ---------- The days and the money ----------
+//
+// The same gap as the rate had, one level down: the statement adds up the live
+// entries, and verifyChain() only ever looks at the sealed records. Editing a
+// day or an advance in storage changed the total while the seal read intact.
+
+export type EntryCheck = {
+  /** Live values differ from what was sealed. */
+  changed: string[];
+  /** Sealed, but no longer in the record. */
+  missing: string[];
+  /** Hidden as replaced with no sealed note saying the worker did that. */
+  removed: string[];
+  /** Counted in the totals but never sealed. */
+  unsealed: string[];
+  ok: boolean;
+};
+
+type SealedFacts = { jobId?: unknown; entryId?: unknown; day?: unknown; overtime_hours?: unknown; advance?: unknown };
+
+/** Compare every live entry with its sealed record. As with the terms, this only
+ *  means anything alongside the chain verdict. */
+export function checkEntries(entries: readonly Entry[], chain: readonly Sealed[] | undefined): EntryCheck {
+  const sealed = new Map<string, Sealed>();
+  const withdrawn = new Set<string>();
+  for (const record of chain ?? []) {
+    const p = (record.payload ?? {}) as SealedFacts & { kind?: unknown };
+    if (typeof p.entryId !== 'string') continue;
+    if (record.type === 'entry') sealed.set(p.entryId, record);
+    else if (p.kind === 'withdraw') withdrawn.add(p.entryId);
+  }
+
+  const changed: string[] = [];
+  const removed: string[] = [];
+  const unsealed: string[] = [];
+  for (const e of entries) {
+    const record = sealed.get(e.id);
+    if (!record) {
+      // With nothing sealed at all, the whole record is unsealed and says so elsewhere.
+      if (chain?.length && e.status !== 'replaced') unsealed.push(e.id);
+      continue;
+    }
+    const p = record.payload as SealedFacts;
+    const same =
+      p.jobId === e.jobId &&
+      p.day === e.day &&
+      p.overtime_hours === (e.overtime_hours ?? 0) &&
+      p.advance === (e.advance ?? 0) &&
+      Date.parse(record.at) === e.at;
+    if (!same || (withdrawn.has(e.id) && e.status !== 'replaced')) changed.push(e.id);
+    else if (e.status === 'replaced' && !withdrawn.has(e.id)) removed.push(e.id);
+  }
+
+  const live = new Set(entries.map((e) => e.id));
+  const missing = [...sealed.keys()].filter((id) => !live.has(id));
+  return { changed, missing, removed, unsealed, ok: !(changed.length || missing.length || removed.length || unsealed.length) };
+}
+
+/** The same findings in words, for the statement and the verify page. */
+export function entryProblems(check: EntryCheck): string[] {
+  const n = (list: string[], what: string) => (list.length ? [`${list.length} ${list.length === 1 ? 'entry' : 'entries'} ${what}`] : []);
+  return [
+    ...n(check.changed, 'changed since sealing'),
+    ...n(check.missing, 'sealed but no longer in the record'),
+    ...n(check.removed, 'hidden without a sealed note'),
+    ...n(check.unsealed, 'counted in the totals but not sealed'),
+  ];
 }

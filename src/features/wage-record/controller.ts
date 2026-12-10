@@ -237,7 +237,28 @@ export function createFlow(deps: Deps) {
     if (anchor) persist({ anchors: [...anchors, anchor] });
   }
 
-  const addEntry = (entry: Entry) => persist({ entries: [...state.data.entries, entry] });
+  /** Seal a statement about the record (not a wage fact) onto the chain. */
+  async function sealNote(payload: Record<string, string>) {
+    const sealer = await deps.sealer();
+    if (!sealer) return;
+    const chain = state.data.chain ?? [];
+    const record = await seal(
+      chain,
+      { type: 'attestation', payload, transcript: null, lang: lang(), audioSha256: null, at: new Date(deps.now()).toISOString() },
+      sealer,
+    );
+    persist({ chain: [...chain, record], keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey } });
+    void anchorLater();
+  }
+
+  /** Mark an entry wrong. It is kept, and the fact that the worker withdrew it is
+   *  sealed, so hiding a day by editing storage still shows. */
+  async function withdraw(entryId: string) {
+    const entry = state.data.entries.find((e) => e.id === entryId);
+    if (!entry || entry.status === 'replaced') return;
+    updateEntry(entryId, { status: 'replaced' });
+    await sealNote({ by: 'worker', kind: 'withdraw', entryId, jobId: entry.jobId });
+  }
   const updateEntry = (id: string, patch: Partial<Entry>) =>
     persist({ entries: state.data.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
   const updateJob = (id: string, patch: Partial<Job>) =>
@@ -420,7 +441,7 @@ export function createFlow(deps: Deps) {
     const t = T();
 
     if (p.kind === 'undo') {
-      updateEntry(p.entryId, { status: 'replaced' });
+      await withdraw(p.entryId);
       return say(t.undone);
     }
 

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createFlow, type Deps } from '../src/features/wage-record/controller.ts';
 import { buildDemo } from '../src/lib/demo.ts';
 import { I18N } from '@kural/core';
-import { checkJobTerms, totals } from '@kural/core';
+import { checkEntries, checkJobTerms, totals } from '@kural/core';
 import { emptyData } from '../src/lib/store.ts';
 import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
@@ -576,4 +576,16 @@ test('the example does not claim a maistry recording it does not have', () => {
   const { job } = buildDemo(NOW, () => `id${n++}`);
   assert.equal(job.confirmed, false);
   assert.equal(job.confirmedAt, undefined);
+});
+
+test('a genuine undo is sealed, so it does not read as tampering', async () => {
+  const p = phone([], emptyData(), testSealer());
+  p.flow.setLang('ta');
+  await p.flow.loadDemo();
+  await p.flow.submitText('delete the last entry');
+  await p.flow.yes();
+  const { entries, chain } = p.flow.getState().data;
+  assert.equal(entries.filter((e) => e.status === 'replaced').length, 1);
+  assert.equal(checkEntries(entries, chain).ok, true);
+  assert.equal((await p.flow.verify())!.ok, true);
 });

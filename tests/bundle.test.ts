@@ -17,7 +17,7 @@ async function record(): Promise<AppData> {
   return {
     lang: 'ta', activeJobId: 'j1', chain, keys: { [sealer.keyId]: publicKey },
     jobs: [{ id: 'j1', maistry: 'M', site: null, rate: 800, createdAt: 0, confirmed: false, confirmAudioId: null }],
-    entries: [{ id: 'e1', jobId: 'j1', at: 0, day: 1, status: 'confirmed', seq: 1, hasAudio: true }],
+    entries: [{ id: 'e1', jobId: 'j1', at: Date.parse(at), day: 1, status: 'confirmed', seq: 1, hasAudio: true }],
   };
 }
 const getClip = async (id: string) => (id === 'e1' ? audio : null);
@@ -54,4 +54,11 @@ test('an altered amount, a swapped recording and a rewritten rate are all caught
 test('a file that is not a saved record is refused', () => {
   assert.throws(() => readBundle('{"hello":1}'), /not a Kural Saatchi record/);
   assert.throws(() => readBundle('nonsense'), /not a Kural Saatchi record/);
+});
+
+test('a saved copy with an edited entry does not pass', async () => {
+  const bundle = await copy();
+  assert.equal((await checkBundle(bundle)).entries.ok, true);
+  bundle.data.entries[0].advance = 900;
+  assert.deepEqual((await checkBundle(bundle)).entries.changed, ['e1']);
 });

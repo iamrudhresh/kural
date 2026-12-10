@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
-import { checkJobTerms, recordingCount, rowHasRecording, statementRows, totals } from '@kural/core';
+import { checkEntries, checkJobTerms, recordingCount, rowHasRecording, statementRows, totals } from '@kural/core';
 import { cn } from '@/lib/utils';
 import type { Job, Lang } from '@kural/core';
 import { rupees, type Flow, type FlowState } from '../controller';
@@ -178,6 +178,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
             chainLength={chain.length}
             onVerify={() => void check()}
             terms={terms}
+            entries={checkEntries(state.data.entries, chain)}
             maistry={
               job.maistryPhone && attestation
                 ? {

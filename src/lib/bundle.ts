@@ -7,7 +7,7 @@
 // whole file was rebuilt under a different key - compare the key IDs and the
 // seal numbers with a statement printed earlier.
 
-import { checkJobTerms, type AppData } from '@kural/core';
+import { checkEntries, checkJobTerms, type AppData, type EntryCheck } from '@kural/core';
 import { sha256Bytes, verifyChain, type ChainVerdict, type Sealed } from '@kural/evidence';
 
 export interface Bundle {
@@ -74,6 +74,8 @@ export interface BundleCheck {
   recordings: number;
   /** Maistries whose rate in the file differs from the sealed one. */
   rateMismatches: string[];
+  /** Live entries against their sealed records. */
+  entries: EntryCheck;
 }
 
 export async function checkBundle(bundle: Bundle): Promise<BundleCheck> {
@@ -87,6 +89,7 @@ export async function checkBundle(bundle: Bundle): Promise<BundleCheck> {
   return {
     chain: chain.length ? await verifyChain(chain, new Map(Object.entries(bundle.data.keys ?? {})), digests) : null,
     recordings: Object.keys(bundle.clips).length,
+    entries: checkEntries(bundle.data.entries, chain),
     rateMismatches: bundle.data.jobs
       .filter((job) => checkJobTerms(job, chain).status === 'mismatch')
       .map((job) => job.maistry || '?'),

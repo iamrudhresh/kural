@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { statementRows, totals } from '@kural/core';
+import { entryProblems, statementRows, totals } from '@kural/core';
 import { checkBundle, fromBase64, readBundle, type Bundle, type BundleCheck } from '@/lib/bundle';
 
 export default function VerifyPage() {
@@ -30,7 +30,7 @@ export default function VerifyPage() {
   };
 
   const check = result?.check;
-  const intact = check?.chain?.ok && !check.rateMismatches.length;
+  const intact = check?.chain?.ok && !check.rateMismatches.length && check.entries.ok;
 
   return (
     <main className="mx-auto w-full max-w-2xl space-y-4 p-4">
@@ -43,11 +43,12 @@ export default function VerifyPage() {
           <p className={`rounded-2xl border p-3 text-lg font-bold ${intact ? 'border-forest text-forest' : 'border-destructive text-destructive'}`}>
             {!check.chain ? 'Not sealed: nothing here can be checked'
               : check.rateMismatches.length ? `DAILY RATE CHANGED for ${check.rateMismatches.join(', ')}`
-              : check.chain.ok ? 'Seal intact' : 'SEAL BROKEN'}
+              : !check.chain.ok ? 'SEAL BROKEN' : check.entries.ok ? 'Seal intact' : 'ENTRIES DO NOT MATCH THE SEAL'}
           </p>
           <ul className="text-sm">
             <li>{check.chain?.records.length ?? 0} sealed records, {check.recordings} recordings</li>
             {check.chain?.records.map((r, i) => r.problems.length > 0 && <li key={i} className="text-destructive">Record #{i}: {r.problems.join('; ')}</li>)}
+            {entryProblems(check.entries).map((line) => <li key={line} className="text-destructive">{line}</li>)}
             <li className="break-all">Signing key ID/s: {Object.keys(result.bundle.data.keys ?? {}).join(', ') || 'none'}</li>
           </ul>
           <p className="text-sm text-muted-foreground">
