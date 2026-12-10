@@ -3,7 +3,7 @@
 // Plain TypeScript with the browser passed in, so the whole flow can be tested.
 
 import { buildDemo } from '../../lib/demo.ts';
-import { buildBundle, clipIdFor } from '../../lib/bundle.ts';
+import { buildBundle, checkBundle, clipIdFor, fromBase64, readBundle, type Bundle } from '../../lib/bundle.ts';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
 import { checkSpokenRate, totals } from '@kural/core';
 import { emptyData, type Store } from '../../lib/store.ts';
@@ -809,6 +809,36 @@ export function createFlow(deps: Deps) {
   /** The public keys to print on a statement, so anyone can re-check it. */
   const publicKeys = () => state.data.keys ?? {};
 
+  // ---------- A saved copy back onto a phone ----------
+
+  /**
+   * Restore a saved copy. Returns null on success, or why not.
+   *
+   * The old phone's key cannot be moved, by design: its records stay checkable
+   * with the public key in the copy, and new ones are signed by this phone.
+   */
+  async function restore(text: string): Promise<string | null> {
+    // Never merge into or over a record that is already here: two chains cannot
+    // be joined without re-signing one of them.
+    if (state.data.jobs.length) return 'This phone already has a record, so nothing was changed.';
+    let bundle: Bundle;
+    try {
+      bundle = readBundle(text);
+    } catch (e) {
+      return (e as Error).message;
+    }
+    const check = await checkBundle(bundle);
+    if (check.chain && (!check.chain.ok || check.rateMismatches.length || !check.entries.ok)) {
+      return 'This copy does not match its seal, so it was not restored. Open /verify to see what differs.';
+    }
+    for (const [id, clip] of Object.entries(bundle.clips)) {
+      await store.putClip(id, new Blob([fromBase64(clip.base64)], { type: clip.type }));
+    }
+    persist({ ...emptyData(), ...bundle.data, lang: bundle.data.lang ?? state.data.lang });
+    set({ view: 'home' });
+    return null;
+  }
+
   // ---------- Screens and demo data ----------
   function setLang(next: Lang) {
     persist({ lang: next });
@@ -950,6 +980,7 @@ export function createFlow(deps: Deps) {
     },
     saveFallback,
     setWorkerName: (workerName: string) => persist({ workerName }),
+    restore,
     exportBundle: () => buildBundle(state.data, (id) => store.getClip(id), deps.now()),
     selectJob: (id: string) => persist({ activeJobId: id }),
     openStatement: () => openStatement(false),

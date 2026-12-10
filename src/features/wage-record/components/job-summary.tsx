@@ -3,6 +3,7 @@ import { useCountersignatures } from './use-countersignatures';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useState } from 'react';
 import { LABELS } from '@kural/core';
 import { maskPhone } from '@kural/evidence';
 import { totals } from '@kural/core';
@@ -20,6 +21,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
 }) {
   const job = data.jobs.find((j) => j.id === data.activeJobId);
   const index = lang === 'ta' ? 0 : 1;
+  const [restoreError, setRestoreError] = useState('');
   const signed = useCountersignatures(job, data.chain).filter((s) => s.role === 'maistry' && s.valid).at(-1);
 
   if (!job) {
@@ -30,6 +32,21 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
           <Button data-demo onClick={flow.loadDemo} variant="voice" className="h-auto w-full py-3 text-lg font-bold shadow-hard-sm">
             <L k="demoStart" lang={lang} />
           </Button>
+          <label className="block text-sm">
+            {index === 0 ? 'பழைய நகலை திரும்ப கொண்டு வா' : 'पुरानी कॉपी वापस लाएँ'} / Restore a saved copy
+            <input
+              id="restoreFile"
+              type="file"
+              accept="application/json,.json"
+              className="mt-1 block w-full text-sm"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) setRestoreError((await flow.restore(await file.text())) ?? '');
+              }}
+            />
+          </label>
+          {restoreError && <p role="alert" className="text-sm text-destructive">{restoreError}</p>}
         </CardContent>
       </Card>
     );

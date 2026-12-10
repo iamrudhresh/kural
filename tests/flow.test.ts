@@ -637,3 +637,38 @@ test('a countersignature stops counting if the rate is changed afterwards', asyn
   const [read] = await readCountersignatures({ ...job, rate: 600 }, p.flow.getState().data.chain);
   assert.equal(read.valid, false);
 });
+
+async function savedCopy() {
+  const old = phone([], emptyData(), testSealer());
+  old.flow.setLang('ta');
+  await old.flow.loadDemo();
+  return JSON.stringify(await old.flow.exportBundle());
+}
+
+test('a saved copy restores onto a new phone, which then adds to it with its own key', async () => {
+  const text = await savedCopy();
+  const fresh = phone([], emptyData(), testSealer());
+  fresh.flow.setLang('ta');
+  assert.equal(await fresh.flow.restore(text), null);
+  assert.equal(fresh.due(), 11200);
+  await fresh.flow.submitText('full day today');
+  await fresh.flow.yes();
+  const { data } = fresh.flow.getState();
+  assert.equal(data.jobs.length, 1);
+  assert.equal(Object.keys(data.keys!).length, 2, 'the old key and the new one');
+  assert.equal((await fresh.flow.verify())!.ok, true);
+  assert.equal(checkEntries(data.entries, data.chain).ok, true);
+});
+
+test('an altered copy is not restored, and nor is anything over an existing record', async () => {
+  const altered = JSON.parse(await savedCopy());
+  altered.data.entries[0].advance = 9000;
+  const fresh = phone([], emptyData(), testSealer());
+  assert.match((await fresh.flow.restore(JSON.stringify(altered)))!, /does not match its seal/);
+  assert.equal(fresh.flow.getState().data.jobs.length, 0);
+
+  assert.match((await fresh.flow.restore('nonsense'))!, /not a Kural Saatchi record/);
+
+  const used = await demoPhone();
+  assert.match((await used.flow.restore(await savedCopy()))!, /already has a record/);
+});
