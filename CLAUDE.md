@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 180 tests
+npm test          # node --test over tests/ and packages/*/test/ — 212 tests
 npm run typecheck # tsc --noEmit
 npm run build     # next build
 npm run dev       # next dev
@@ -23,7 +23,7 @@ parser, the ledger or anything in `packages/`.
 ## Layout
 
 ```
-src/app/                  Next.js 16 App Router pages and 5 API routes
+src/app/                  Next.js 16 App Router pages and API routes
 src/features/wage-record/ the voice flow: controller.ts (logic), use-flow.ts (React), components/
 src/lib/                  browser- and server-side adapters: stt, sarvam, bhashini, store,
                           sealer, anchor, voice, demo
