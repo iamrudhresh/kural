@@ -35,6 +35,8 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   );
   const [anchoring, setAnchoring] = useState(false);
   const [certificate, setCertificate] = useState(false);
+  /** The row waiting for a second tap, so one slip cannot take a day off. */
+  const [wrong, setWrong] = useState<string | null>(null);
   const saveCopy = async () => {
     const bundle = await flow.exportBundle();
     const name = `kural-saatchi-record-${bundle.exportedAt.slice(0, 10)}.json`;
@@ -84,6 +86,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   if (certificate) return <Certificate chain={chain} keys={flow.publicKeys()} workerName={state.data.workerName} onBack={() => setCertificate(false)} />;
   const rows = statementRows(job, state.data.entries);
   const t = totals(job, state.data.entries);
+  const withdrawn = state.data.entries.filter((e) => e.jobId === job.id && e.status === 'replaced');
   // Every number in `t` is days x job.rate. This is the only thing that says
   // whether that rate is the one that was agreed to and sealed.
   const terms = checkJobTerms(job, chain);
@@ -245,7 +248,20 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
                     problemsFor(r.seq) && 'bg-destructive/10',
                   )}
                 >
-                  <TableCell>{day(r.date)}</TableCell>
+                  <TableCell>
+                    {day(r.date)}
+                    <button
+                      type="button"
+                      className={cn('block text-xs underline print:hidden', wrong === r.id ? 'font-bold text-destructive' : 'text-muted-foreground')}
+                      onClick={() => {
+                        if (wrong !== r.id) return setWrong(r.id);
+                        setWrong(null);
+                        void flow.withdrawEntry(r.id);
+                      }}
+                    >
+                      {wrong === r.id ? 'ஆமா, தவறு / Yes, remove' : 'தவறா? / Wrong?'}
+                    </button>
+                  </TableCell>
                   <TableCell className="whitespace-normal">{r.day === null ? both(r.status === 'to_check' ? 'toCheck' : 'adv') : `${I18N.ta.day[r.day]} / ${DAY_EN[r.day]}`}</TableCell>
                   <TableCell>{r.overtime || ''}</TableCell>
                   <TableCell>{r.earned ? rupees(r.earned) : ''}</TableCell>
@@ -274,6 +290,19 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
               </TableRow>
             </TableFooter>
           </Table>
+          {withdrawn.length > 0 && (
+            <section className="text-sm">
+              <h2 className="font-bold">நீக்கியவை (அழிக்கவில்லை) / Marked wrong by the worker, kept</h2>
+              <ul>
+                {withdrawn.map((e) => (
+                  <li key={e.id} className="flex items-center gap-2 text-muted-foreground">
+                    <s>{day(new Date(e.at))} · {flow.describeEntry(e)}</s>
+                    {e.hasAudio && play(e.id)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <p className="due-line rounded-2xl bg-forest px-4 py-3 text-2xl text-cream print:bg-transparent print:px-0 print:text-foreground">{ta('due')} / Amount due: <b>{rupees(t.due)}</b></p>
           <p className="text-sm text-muted-foreground">Spoken entries are read back to the worker before saving. Where a voice recording is marked, it is kept on the worker&apos;s phone with date and time. Corrected entries are never deleted.</p>
           {/* Say it in words. The column is the claim, so leaving every cell

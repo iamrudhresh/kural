@@ -981,6 +981,7 @@ export function createFlow(deps: Deps) {
     saveFallback,
     setWorkerName: (workerName: string) => persist({ workerName }),
     restore,
+    withdrawEntry: withdraw,
     exportBundle: () => buildBundle(state.data, (id) => store.getClip(id), deps.now()),
     selectJob: (id: string) => persist({ activeJobId: id }),
     openStatement: () => openStatement(false),

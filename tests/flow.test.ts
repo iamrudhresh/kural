@@ -672,3 +672,19 @@ test('an altered copy is not restored, and nor is anything over an existing reco
   const used = await demoPhone();
   assert.match((await used.flow.restore(await savedCopy()))!, /already has a record/);
 });
+
+test('any older entry can be marked wrong; it is kept and the seal still agrees', async () => {
+  const p = phone([], emptyData(), testSealer());
+  p.flow.setLang('ta');
+  await p.flow.loadDemo();
+  const oldest = [...p.flow.getState().data.entries].filter((e) => e.day === 1).sort((a, b) => a.at - b.at)[0];
+  const count = p.flow.getState().data.entries.length;
+  await p.flow.withdrawEntry(oldest.id);
+  await p.flow.withdrawEntry(oldest.id);
+  const { entries, chain } = p.flow.getState().data;
+  assert.equal(p.due(), 11200 - 800);
+  assert.equal(entries.length, count, 'kept, not erased');
+  assert.equal(chain!.filter((r) => (r.payload as { kind?: string }).kind === 'withdraw').length, 1, 'noted once');
+  assert.equal(checkEntries(entries, chain).ok, true);
+  assert.equal((await p.flow.verify())!.ok, true);
+});
