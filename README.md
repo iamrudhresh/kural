@@ -63,6 +63,14 @@ Run the tests: `npm test`. Check types: `npm run typecheck`.
 | "Give my account" | Opens the statement and reads the totals. |
 | "Delete the last entry" | Asks to confirm, then marks it *replaced*. Nothing is ever erased. |
 
+Any older entry can also be marked wrong on the statement. It is kept and listed as such.
+
+## The maistry, on their own phone
+
+- **Sign or refuse:** the worker shows a QR code. The maistry opens it with their phone camera, sees the wage, and answers yes or no. Their phone signs the answer with its own key and shows a QR that the worker scans. A refusal is kept with the same standing as a yes.
+- **Witness:** a co-worker can sign the same way, on a third phone.
+- This shows that a second device answered, not who was holding it. The signer's phone needs to load the page once over the internet.
+
 ## When things go wrong
 
 - **Noise / nothing heard:** "Hold the phone close and say it again." The audio is still kept, marked *to check*.
@@ -76,7 +84,11 @@ Run the tests: `npm test`. Check types: `npm run typecheck`.
 ## Keeping and checking the record
 
 - Every record is signed on the phone with a key the browser will not export, chained with SHA-256, and dated by an RFC 3161 timestamp authority (verifiable, not verified by us).
+- The check compares every entry and the daily rate on screen with what was signed, so an edited, deleted or hidden day is reported.
 - **Save a copy** on the statement writes the record and recordings to a file; **/verify** checks that file on any device. The signing key cannot be copied.
+- **Restore a saved copy** brings it onto a new phone, if it still matches its seal. The new phone signs with its own key.
+- The statement prints a QR of its latest seal, so a copy can later be matched to the paper.
+- **No internet:** the app opens, shows the record and reads typed sentences. Speaking needs a connection.
 - **Section 63 draft** lays out the certificate form of the Bharatiya Sakshya Adhiniyam 2023 with the hashes filled in. It is a draft for people to complete and sign, and untested in court.
 
 ## How it is built
@@ -84,7 +96,7 @@ Run the tests: `npm test`. Check types: `npm run typecheck`.
 Next.js (App Router), React, TypeScript, Tailwind CSS and shadcn/ui.
 
 ```
-src/app/                      pages (/, /about, /verify) and API routes (parse, transcribe, timestamp, otp, config, health)
+src/app/                      pages (/, /about, /sign, /verify) and API routes (parse, transcribe, timestamp, otp, config, health)
 src/features/wage-record/     the voice flow (controller.ts) and its screens
 src/lib/                      speech, storage, sealing, saved copies and server adapters
 packages/core/                Tamil/Hindi/English parser (no AI key needed), wage maths, strings

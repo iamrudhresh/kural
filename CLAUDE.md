@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 212 tests
+npm test          # node --test over tests/ and packages/*/test/ — 238 tests
 npm run typecheck # tsc --noEmit
 npm run build     # next build
 npm run dev       # next dev
@@ -108,6 +108,15 @@ were priced at. Two halves fix it and **both are required**:
 
 A sealed record nobody reads back is decoration. Do not remove the comparison and keep the seal.
 
+**The entries are read back too.** `checkEntries()` compares each live entry with its sealed record;
+until 10 Dec 2026 an edited day or advance changed the total while the panel read "seal intact".
+Anything that changes an entry's money, date or status must append a sealed record (see
+`withdraw()` in the controller). Never just edit the stored entry.
+
+**A countersignature is not an attestation.** `countersign.ts` is signed by a key on the signer's own
+phone (maistry or witness); `attest.ts` is signed by our server. Keep them separate in the chain and
+in the wording.
+
 **There is exactly one key the server holds, and it is the exception that proves the rule.**
 `src/lib/server-key.ts` signs maistry phone attestations, because only a server can say "the holder
 of this number entered the code we sent". We could forge one of those. We could not forge a wage
@@ -128,6 +137,7 @@ Be careful with wording in UI copy, the README and the About page. These distinc
 - The app prints an **unsigned draft** of the BSA 2023 s.63(4) certificate with the hashes filled in. Until people complete and sign it there is **no certificate**: a well-evidenced record, not an exhibit.
 - Speech-recognition accuracy (WER/CER) has **not been measured on real audio**. The 100% figure is
   field accuracy on reference text — the parser, not the microphone.
+- A countersignature shows a **second device** agreed or refused, not who held it.
 - The maistry attestation binds a **phone number, not a person**, and is signed by **our** key.
   Never describe it as proof of identity, and never let it render as the same kind of tick as the
   worker's own signature.
