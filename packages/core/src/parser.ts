@@ -192,7 +192,7 @@ const KW = {
 // Tamil and Hindi put it after the word it cancels ("advance nahi liya").
 
 const NEG = ['no', 'not', 'didn', 'dont', 'never', 'without',
-  'nahi', 'nahin', 'illa', 'illai', 'नहीं', 'नही', 'बिना'];
+  'nahi', 'nahin', 'illa', 'illai', 'இல்ல', 'இல்லை', 'नहीं', 'नही', 'बिना'];
 
 // Tamil negative verbs carry the "not" inside the verb itself.
 const NEG_VERB = ['vaangala', 'vaangalai', 'vangala', 'vangalai', 'vaangikala', 'vaangikkala',
@@ -213,9 +213,11 @@ function negatedGroups(tokens: Token[]): Set<NegGroup> {
   const money = single([...KW.advance, ...KW.paid]);
   const out = new Set<NegGroup>();
 
-  const groupOf = (t: Token | undefined): NegGroup | null => {
+  const groupOf = (i: number): NegGroup | null => {
+    const t = tokens[i];
     if (typeof t !== 'string') return null;
-    if (ot.includes(t)) return 'ot';
+    // Speech recognition writes "overtime" as two words in Tamil.
+    if (ot.includes(t) || KW.overtime.includes(`${String(tokens[i - 1])} ${t}`)) return 'ot';
     if (money.includes(t)) return 'money';
     return null;
   };
@@ -223,11 +225,11 @@ function negatedGroups(tokens: Token[]): Set<NegGroup> {
   // behind it first: that is where Tamil and Hindi put the negated word.
   const attach = (i: number, back: number, forward: number) => {
     for (let d = 1; d <= back; d++) {
-      const g = groupOf(tokens[i - d]);
+      const g = groupOf(i - d);
       if (g) { out.add(g); return; }
     }
     for (let d = 1; d <= forward; d++) {
-      const g = groupOf(tokens[i + d]);
+      const g = groupOf(i + d);
       if (g) { out.add(g); return; }
     }
   };
