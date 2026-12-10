@@ -197,7 +197,7 @@ const NEG = ['no', 'not', 'didn', 'dont', 'never', 'without',
 // Tamil negative verbs carry the "not" inside the verb itself.
 const NEG_VERB = ['vaangala', 'vaangalai', 'vangala', 'vangalai', 'vaangikala', 'vaangikkala',
   'kudukkala', 'kudukala', 'kodukkala', 'tharala', 'tharalai',
-  'வாங்கல', 'வாங்கலை', 'வாங்கிக்கல', 'கொடுக்கல', 'கொடுக்கலை', 'தரல', 'தரலை'];
+  'வாங்கல', 'வாங்கலை', 'வாங்கலாம்', 'vaangalaam', 'வாங்கிக்கல', 'கொடுக்கல', 'கொடுக்கலை', 'தரல', 'தரலை'];
 
 // "velai illai" / "kaam nahi" already means the day off: that negator belongs
 // to the work, so it must not travel on and cancel an advance said afterwards.
