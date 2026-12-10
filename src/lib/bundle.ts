@@ -101,3 +101,25 @@ export async function checkBundle(bundle: Bundle): Promise<BundleCheck> {
       .map((job) => job.maistry || '?'),
   };
 }
+
+// ---------- The code on a printed statement ----------
+//
+// A saved copy can only be checked against its own keys, so one rebuilt from
+// scratch would pass. The last seal printed on paper is what such a copy cannot
+// reproduce.
+
+export type PrintedSeal = { seq: number; hash: string };
+
+export function printedSeal(chain: readonly Sealed[]): string | null {
+  const last = chain.at(-1);
+  return last ? `#seal=${last.seq}.${last.hash}` : null;
+}
+
+export function parsePrintedSeal(fragment: string): PrintedSeal | null {
+  const match = /^#seal=(\d+)\.([0-9a-f]{64})$/.exec(fragment);
+  return match ? { seq: Number(match[1]), hash: match[2] } : null;
+}
+
+/** Later entries are fine: the copy only has to still contain that record. */
+export const holdsSeal = (bundle: Bundle, seal: PrintedSeal): boolean =>
+  bundle.data.chain?.[seal.seq]?.hash === seal.hash;

@@ -14,6 +14,7 @@ import { dateTime, day } from '../format';
 import { L } from './label';
 import { SealPanel, type SealState } from './seal-panel';
 import { Certificate } from './certificate';
+import { PrintedSeal } from '@/components/printed-seal';
 import { useCountersignatures } from './use-countersignatures';
 import { maskPhone, verifyAttestation } from '@kural/evidence';
 import { termsDigest } from '@/lib/attest-client';
@@ -310,6 +311,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
           {recordings === 0
             ? <p className="text-sm text-muted-foreground">No row on this statement carries a recording. Every row is marked <span aria-hidden>—</span> in the {ta('voice')} / {LABELS.voice[2]} column, and the wages here rest on the signed record alone.</p>
             : <p className="text-sm text-muted-foreground">{recordings} of {rows.length} rows carry a recording kept on this phone.</p>}
+          <PrintedSeal chain={chain} />
         </CardContent>
       </Card>
     </main>

@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { KEY_ALGORITHM, keyIdOf, publicKeyJwk, seal, sha256Bytes, type Sealed } from '@kural/evidence';
 import type { AppData } from '@kural/core';
-import { buildBundle, checkBundle, readBundle } from '../src/lib/bundle.ts';
+import { buildBundle, checkBundle, holdsSeal, parsePrintedSeal, printedSeal, readBundle } from '../src/lib/bundle.ts';
 
 const audio = new Blob([new Uint8Array([9, 8, 7])], { type: 'audio/webm' });
 
@@ -61,4 +61,15 @@ test('a saved copy with an edited entry does not pass', async () => {
   assert.equal((await checkBundle(bundle)).entries.ok, true);
   bundle.data.entries[0].advance = 900;
   assert.deepEqual((await checkBundle(bundle)).entries.changed, ['e1']);
+});
+
+test('the code printed on a statement shows whether a copy still holds that seal', async () => {
+  const bundle = await copy();
+  const printed = printedSeal(bundle.data.chain!)!;
+  assert.deepEqual(parsePrintedSeal(printed), { seq: 1, hash: bundle.data.chain![1].hash });
+  assert.equal(holdsSeal(bundle, parsePrintedSeal(printed)!), true);
+  // A copy rebuilt under another key has other hashes, however consistent it is with itself.
+  assert.equal(holdsSeal(await copy(), parsePrintedSeal(`#seal=1.${'0'.repeat(64)}`)!), false);
+  assert.equal(parsePrintedSeal('#seal=x.y'), null);
+  assert.equal(printedSeal([]), null);
 });

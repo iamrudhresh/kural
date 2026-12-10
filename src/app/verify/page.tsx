@@ -3,14 +3,17 @@
 // Check a saved copy of a record on any device. The file is read here in the
 // browser and is not uploaded.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { entryProblems, statementRows, totals } from '@kural/core';
-import { checkBundle, fromBase64, readBundle, type Bundle, type BundleCheck } from '@/lib/bundle';
+import { checkBundle, fromBase64, holdsSeal, parsePrintedSeal, readBundle, type Bundle, type BundleCheck, type PrintedSeal } from '@/lib/bundle';
 
 export default function VerifyPage() {
   const [result, setResult] = useState<{ bundle: Bundle; check: BundleCheck } | null>(null);
   const [error, setError] = useState('');
+  // Set when this page was opened from the code on a printed statement.
+  const [printed, setPrinted] = useState<PrintedSeal | null>(null);
+  useEffect(() => setPrinted(parsePrintedSeal(window.location.hash)), []);
 
   const open = async (file?: File) => {
     setResult(null);
@@ -37,6 +40,14 @@ export default function VerifyPage() {
       <h1 className="font-serif text-3xl">Check a saved record</h1>
       <p className="text-sm text-muted-foreground">Choose the file saved with “Save a copy”. It stays on this device.</p>
       <input id="bundleFile" type="file" accept="application/json,.json" onChange={(e) => void open(e.target.files?.[0])} />
+      {printed && !result && <p className="text-sm font-semibold">Statement seal #{printed.seq} read. Now choose the saved copy.</p>}
+      {printed && result && (
+        <p className={`font-bold ${holdsSeal(result.bundle, printed) ? 'text-forest' : 'text-destructive'}`}>
+          {holdsSeal(result.bundle, printed)
+            ? `This copy holds seal #${printed.seq} from the printed statement.`
+            : `This copy does NOT hold seal #${printed.seq} from the printed statement.`}
+        </p>
+      )}
       {error && <p className="text-destructive">{error}</p>}
       {result && check && (
         <>
