@@ -117,3 +117,16 @@ export function hasEntryOn(entries: Entry[], jobId: string, date: number) {
   const day = new Date(date).toDateString();
   return activeEntries(entries, jobId).some((e) => typeof e.day === 'number' && new Date(e.at).toDateString() === day);
 }
+
+/**
+ * Every recorded confirmation filed under this maistry's name.
+ *
+ * For a person to listen to side by side. Nothing here compares voices, and the
+ * app must not say or imply that it does.
+ */
+export function maistryRecordings(jobs: readonly Job[], job: Job): Job[] {
+  if (!job.maistry) return [];
+  return jobs
+    .filter((j) => j.maistry === job.maistry && j.confirmAudioId)
+    .sort((a, b) => (a.confirmedAt ?? 0) - (b.confirmedAt ?? 0));
+}

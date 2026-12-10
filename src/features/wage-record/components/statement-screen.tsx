@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
-import { checkEntries, checkJobTerms, recordingCount, rowHasRecording, statementRows, totals } from '@kural/core';
+import { checkEntries, checkJobTerms, maistryRecordings, recordingCount, rowHasRecording, statementRows, totals } from '@kural/core';
 import { cn } from '@/lib/utils';
 import type { Job, Lang } from '@kural/core';
 import { rupees, type Flow, type FlowState } from '../controller';
@@ -87,6 +87,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   if (certificate) return <Certificate chain={chain} keys={flow.publicKeys()} workerName={state.data.workerName} onBack={() => setCertificate(false)} />;
   const rows = statementRows(job, state.data.entries);
   const t = totals(job, state.data.entries);
+  const voices = maistryRecordings(state.data.jobs, job);
   const withdrawn = state.data.entries.filter((e) => e.jobId === job.id && e.status === 'replaced');
   // Every number in `t` is days x job.rate. This is the only thing that says
   // whether that rate is the one that was agreed to and sealed.
@@ -232,6 +233,19 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
                 Alter a record
               </Button>
             </div>
+          )}
+          {voices.length > 1 && (
+            <section className="text-sm print:hidden">
+              <h2 className="font-bold">இதே பெயரில் உள்ள குரல்கள் / Recordings under the name {job.maistry}</h2>
+              <p className="text-muted-foreground">Listen and judge for yourself. The app does not compare voices.</p>
+              <ul className="flex flex-wrap gap-3">
+                {voices.map((j) => (
+                  <li key={j.id} className="flex items-center gap-1">
+                    {j.site || '—'}{j.confirmedAt ? `, ${day(new Date(j.confirmedAt))}` : ''} {play(j.confirmAudioId!)}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           <Table className="min-w-xl">
             <TableHeader className="bg-lavender">
