@@ -29,7 +29,7 @@ export function CountersignCard({ state, flow }: { state: FlowState; flow: Flow 
         <h2 className="flex items-center gap-2 text-lg font-bold"><PenLine aria-hidden className="size-4" />Sign on their phone / அவங்க போன்ல கையெழுத்து</h2>
         {box.done ? (
           <p className={box.done === 'agree' ? 'font-bold text-forest' : 'font-bold text-destructive'}>
-            {box.done === 'agree' ? 'Agreed and signed / ஒப்புக்கொண்டார்' : 'Refused, and recorded / ஒப்புக்கவில்லை, பதிவாச்சு'}
+            {box.done === 'agree' ? 'Their phone signed: yes / அந்த போன்: ஒப்புதல்' : 'Their phone signed: no, recorded / அந்த போன்: மறுப்பு, பதிவாச்சு'}
           </p>
         ) : scanning ? (
           <>

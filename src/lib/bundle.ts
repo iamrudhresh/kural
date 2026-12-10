@@ -122,4 +122,4 @@ export function parsePrintedSeal(fragment: string): PrintedSeal | null {
 
 /** Later entries are fine: the copy only has to still contain that record. */
 export const holdsSeal = (bundle: Bundle, seal: PrintedSeal): boolean =>
-  bundle.data.chain?.[seal.seq]?.hash === seal.hash;
+  bundle.data.chain?.find((r) => r.seq === seal.seq)?.hash === seal.hash;

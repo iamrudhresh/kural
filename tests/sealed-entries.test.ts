@@ -36,14 +36,20 @@ test('an edited amount, day, overtime or date is named', async () => {
   }
 });
 
-test('a deleted entry and one hidden as replaced are caught', async () => {
+test('a deleted entry is caught', async () => {
   const gone = await record();
   gone.entries.pop();
   assert.deepEqual(checkEntries(gone.entries, gone.chain).missing, ['e2']);
+});
 
-  const hidden = await record();
-  hidden.entries[0].status = 'replaced';
-  assert.deepEqual(checkEntries(hidden.entries, hidden.chain).removed, ['e1']);
+// Undo in the version before this check sealed no note, so these cannot be told
+// apart from a hidden day. They are shown, but a genuine record is not called altered.
+test('an entry removed with no sealed note is listed without condemning the record', async () => {
+  const d = await record();
+  d.entries[0].status = 'replaced';
+  const check = checkEntries(d.entries, d.chain);
+  assert.deepEqual(check.removed, ['e1']);
+  assert.equal(check.ok, true);
 });
 
 test('a row slipped in without a seal is reported', async () => {

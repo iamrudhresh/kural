@@ -38,7 +38,9 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         if (stopped) return stream.getTracks().forEach((t) => t.stop());
         video.current!.srcObject = stream;
-        await video.current!.play();
+        // A refused autoplay is not a refused camera: keep looking, the
+        // autoPlay attribute starts the picture.
+        await video.current!.play().catch(() => {});
         void look();
       } catch {
         setError('The camera could not be opened. Take a photo of the code, or paste it below.');
@@ -61,7 +63,7 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
 
   return (
     <div className="space-y-2">
-      <video ref={video} muted playsInline className="mx-auto aspect-square w-full max-w-72 rounded-xl bg-black object-cover" />
+      <video ref={video} autoPlay muted playsInline className="mx-auto aspect-square w-full max-w-72 rounded-xl bg-black object-cover" />
       {error && <p className="text-sm text-destructive">{error}</p>}
       <label className="block text-sm">
         Photo of the code
@@ -73,5 +75,5 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
 
 async function detector(file: File) {
   const bitmap = await createImageBitmap(file);
-  return new BarcodeDetector({ formats: ['qr_code'] }).detect(bitmap);
+  return new BarcodeDetector({ formats: ['qr_code'] }).detect(bitmap).finally(() => bitmap.close());
 }

@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 238 tests
+npm test          # node --test over tests/ and packages/*/test/ — 243 tests
 npm run typecheck # tsc --noEmit
 npm run build     # next build
 npm run dev       # next dev

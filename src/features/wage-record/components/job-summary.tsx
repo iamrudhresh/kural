@@ -1,5 +1,6 @@
 import { PenLine, Phone, Play } from 'lucide-react';
 import { useCountersignatures } from './use-countersignatures';
+import { standingOf } from '@/lib/countersign';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,7 +23,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
   const job = data.jobs.find((j) => j.id === data.activeJobId);
   const index = lang === 'ta' ? 0 : 1;
   const [restoreError, setRestoreError] = useState('');
-  const signed = useCountersignatures(job, data.chain).filter((s) => s.role === 'maistry' && s.valid).at(-1);
+  const signed = standingOf(useCountersignatures(job, data.chain), 'maistry');
 
   if (!job) {
     return (
@@ -93,8 +94,8 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
               </Button>
             ) : null}
             {signed && (
-              <Badge variant={signed.verdict === 'agree' ? 'secondary' : 'destructive'} className="h-7 text-sm">
-                {signed.verdict === 'agree' ? 'Signed on their phone' : 'Refused on their phone'}
+              <Badge variant={signed === 'agree' ? 'secondary' : 'destructive'} className="h-7 text-sm">
+                {signed === 'agree' ? 'Signed on their phone' : signed === 'refuse' ? 'Refused on their phone' : 'Phones disagree: see statement'}
               </Badge>
             )}
             <Button id="countersignBtn" size="sm" variant="outline" className="h-7" onClick={() => flow.openCountersign(job.id, 'maistry')}>

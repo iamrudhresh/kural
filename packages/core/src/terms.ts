@@ -109,7 +109,7 @@ export type EntryCheck = {
   changed: string[];
   /** Sealed, but no longer in the record. */
   missing: string[];
-  /** Hidden as replaced with no sealed note saying the worker did that. */
+  /** Replaced with no sealed note: an older version's undo, or a hidden day. Shown, not condemned. */
   removed: string[];
   /** Counted in the totals but never sealed. */
   unsealed: string[];
@@ -153,7 +153,7 @@ export function checkEntries(entries: readonly Entry[], chain: readonly Sealed[]
 
   const live = new Set(entries.map((e) => e.id));
   const missing = [...sealed.keys()].filter((id) => !live.has(id));
-  return { changed, missing, removed, unsealed, ok: !(changed.length || missing.length || removed.length || unsealed.length) };
+  return { changed, missing, removed, unsealed, ok: !(changed.length || missing.length || unsealed.length) };
 }
 
 /** The same findings in words, for the statement and the verify page. */
@@ -162,7 +162,7 @@ export function entryProblems(check: EntryCheck): string[] {
   return [
     ...n(check.changed, 'changed since sealing'),
     ...n(check.missing, 'sealed but no longer in the record'),
-    ...n(check.removed, 'hidden without a sealed note'),
+    ...n(check.removed, 'removed with no sealed note (by an older version of the app, or hidden since)'),
     ...n(check.unsealed, 'counted in the totals but not sealed'),
   ];
 }

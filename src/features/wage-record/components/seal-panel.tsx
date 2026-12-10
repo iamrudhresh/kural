@@ -77,7 +77,9 @@ export function SealPanel({
   // Likewise for the days and advances: the chain can verify while the rows
   // the totals are added from say something else.
   const edited = entries && !entries.ok ? entryProblems(entries) : [];
-  const tone = rewritten || edited.length ? 'broken' : !verdict ? 'unknown' : verdict.ok ? 'intact' : 'broken';
+  // Removed with no note is a question for a person, not proof of tampering.
+  const unnoted = entries?.ok && entries.removed.length ? entryProblems(entries) : [];
+  const tone = rewritten || edited.length ? 'broken' : !verdict || (verdict.ok && unnoted.length) ? 'unknown' : verdict.ok ? 'intact' : 'broken';
   const keyIds = Object.keys(keys);
 
   const Icon =
@@ -110,7 +112,8 @@ export function SealPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="sealHeading" className="flex items-center gap-2 font-serif text-xl">
           <Icon aria-hidden className={cn('size-5', state.kind === 'checking' && 'animate-spin')} />
-          {edited.length && !rewritten ? 'பதிவு சீலுடன் பொருந்தவில்லை / Entries do not match the seal' : headline}
+          {edited.length && !rewritten ? 'பதிவு சீலுடன் பொருந்தவில்லை / Entries do not match the seal'
+            : unnoted.length && !rewritten && verdict?.ok ? 'சீல் சரி, நீக்கியதை பார்க்கவும் / Seal intact, but check removed entries' : headline}
         </h2>
         <Button
           size="sm"
@@ -123,6 +126,7 @@ export function SealPanel({
         </Button>
       </div>
 
+      {unnoted.length > 0 && <p className="text-sm font-semibold">{unnoted.join('. ')}.</p>}
       {edited.length > 0 && (
         <ul className="text-sm font-semibold text-destructive">
           {edited.map((line) => <li key={line}>{line}</li>)}

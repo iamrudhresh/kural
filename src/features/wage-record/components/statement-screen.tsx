@@ -144,7 +144,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
       ? <div key="cs" className="space-y-1">
           {countersigned.map((s) => (
             <p key={s.seq} className={cn(s.verdict === 'refuse' && 'font-semibold text-destructive')}>
-              {s.role === 'witness' ? 'Witness' : 'Maistry'} {s.verdict === 'agree' ? 'AGREED' : 'REFUSED'}, {dateTime(Date.parse(s.at))} (their clock), key {s.keyId}
+              As {s.role}: {s.verdict === 'agree' ? 'AGREED' : 'REFUSED'}, {dateTime(Date.parse(s.at))} (their clock), key {s.keyId}
               {!s.valid && <b className="text-destructive"> — does NOT cover the terms shown here</b>}
             </p>
           ))}
@@ -307,7 +307,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
           </Table>
           {withdrawn.length > 0 && (
             <section className="text-sm">
-              <h2 className="font-bold">நீக்கியவை (அழிக்கவில்லை) / Marked wrong by the worker, kept</h2>
+              <h2 className="font-bold">நீக்கியவை (அழிக்கவில்லை) / Removed from the totals, kept</h2>
               <ul>
                 {withdrawn.map((e) => (
                   <li key={e.id} className="flex items-center gap-2 text-muted-foreground">

@@ -712,3 +712,27 @@ test('an answer for the other role is not taken by mistake', async () => {
   assert.equal(await p.flow.acceptCountersign(answer), false);
   assert.match(p.flow.getState().countersign!.error!, /signed as the maistry/);
 });
+
+test('scanning the same answer twice does not count it twice', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const answer = encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), true);
+  p.flow.openCountersign(job.id, 'maistry');
+  assert.equal(await p.flow.acceptCountersign(answer), false);
+  assert.match(p.flow.getState().countersign!.error!, /already saved/);
+  assert.equal((await readCountersignatures(job, p.flow.getState().data.chain)).length, 1);
+});
+
+test('a phone that has lost its key does not claim to have saved anything', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const copy = structuredClone(p.flow.getState().data);
+  const keyless = phone([], copy);
+  keyless.flow.openCountersign(job.id, 'maistry');
+  const answer = encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await keyless.flow.acceptCountersign(answer), false);
+  assert.match(keyless.flow.getState().countersign!.error!, /cannot sign/);
+
+  const sealed = copy.entries.find((e) => e.seq !== undefined)!;
+  await keyless.flow.withdrawEntry(sealed.id);
+  assert.equal(keyless.flow.getState().data.entries.find((e) => e.id === sealed.id)!.status, 'confirmed');
+});

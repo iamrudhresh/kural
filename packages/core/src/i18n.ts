@@ -15,6 +15,7 @@ export interface Pack {
   maistrySaved: string;
   /** A second phone signed the terms, or refused to. */
   signAgreed: string;
+  cannotSeal: string;
   signRefused: string;
   maistryDiffers: string;
   maistryUnheard: string;
@@ -49,6 +50,7 @@ export const I18N: Record<Lang, Pack> = {
     confirmJob: (j) => `மேஸ்திரி ${j.maistry || '?'}${j.site ? `, ${j.site} சைட்` : ''}, ஒரு நாளைக்கு ${j.rate ?? '?'} ரூபாய். சரியா?`,
     savedJob: 'சேமிச்சாச்சு. இப்போ மேஸ்திரிகிட்ட போனை குடுங்க. அவர் சம்பளத்தை சொல்லி உறுதி செய்யட்டும்.',
     maistrySaved: 'மேஸ்திரி குரல் சேமிச்சாச்சு.',
+    cannotSeal: 'இந்த போன்ல இப்போ சீல் போட முடியல. எதுவும் மாறல.',
     signAgreed: 'இன்னொரு போன்ல ஒப்புக்கொண்டு கையெழுத்து போட்டாச்சு.',
     signRefused: 'இன்னொரு போன்ல ஒப்புக்கலைன்னு பதிவாச்சு.',
     maistryDiffers: 'குரல் சேமிச்சாச்சு. ஆனா சொன்ன தொகை வேற. மறுபடி சரிபாருங்க.',
@@ -91,6 +93,7 @@ export const I18N: Record<Lang, Pack> = {
     confirmJob: (j) => `ठेकेदार ${j.maistry || '?'}${j.site ? `, ${j.site} साइट` : ''}, रोज ${j.rate ?? '?'} रुपये। सही है?`,
     savedJob: 'सेव हो गया। अब फ़ोन ठेकेदार को दीजिए। वो मज़दूरी बोलकर पक्का करें।',
     maistrySaved: 'ठेकेदार की आवाज़ सेव हो गई।',
+    cannotSeal: 'इस फ़ोन पर अभी सील नहीं लग सकती। कुछ नहीं बदला।',
     signAgreed: 'दूसरे फ़ोन पर सहमति के साथ साइन हो गया।',
     signRefused: 'दूसरे फ़ोन पर इनकार दर्ज हो गया।',
     maistryDiffers: 'आवाज़ सेव हो गई। पर बताई गई रकम अलग है। दोबारा जाँचें।',

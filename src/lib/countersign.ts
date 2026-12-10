@@ -36,3 +36,16 @@ export async function readCountersignatures(job: Job, chain: readonly Sealed[] |
   }
   return found;
 }
+
+/**
+ * What to show at a glance for one role.
+ *
+ * 'conflict' when different phones gave different answers: otherwise anyone could
+ * cover a refusal with a yes from a friend's phone.
+ */
+export function standingOf(list: readonly CountersignRead[], role: SignRole): SignVerdict | 'conflict' | null {
+  const mine = list.filter((s) => s.role === role && s.valid);
+  const latestPerPhone = new Map(mine.map((s) => [s.keyId, s.verdict]));
+  const verdicts = new Set(latestPerPhone.values());
+  return verdicts.size > 1 ? 'conflict' : ([...verdicts][0] ?? null);
+}

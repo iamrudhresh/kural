@@ -250,26 +250,32 @@ export function createFlow(deps: Deps) {
   }
 
   /** Seal a statement about the record (not a wage fact) onto the chain. */
-  async function sealNote(payload: Record<string, unknown>) {
+  async function sealNote(payload: Record<string, unknown>, change: Partial<AppData> = {}): Promise<boolean> {
     const sealer = await deps.sealer();
-    if (!sealer) return;
+    if (!sealer) return false;
     const chain = state.data.chain ?? [];
     const record = await seal(
       chain,
       { type: 'attestation', payload: payload as Sealed['payload'], transcript: null, lang: lang(), audioSha256: null, at: new Date(deps.now()).toISOString() },
       sealer,
     );
-    persist({ chain: [...chain, record], keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey } });
+    // One save, so the note and what it describes cannot be left half done.
+    persist({ ...change, chain: [...chain, record], keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey } });
     void anchorLater();
+    return true;
   }
 
   /** Mark an entry wrong. It is kept, and the fact that the worker withdrew it is
    *  sealed, so hiding a day by editing storage still shows. */
-  async function withdraw(entryId: string) {
+  async function withdraw(entryId: string): Promise<boolean> {
     const entry = state.data.entries.find((e) => e.id === entryId);
-    if (!entry || entry.status === 'replaced') return;
-    updateEntry(entryId, { status: 'replaced' });
-    await sealNote({ by: 'worker', kind: 'withdraw', entryId, jobId: entry.jobId });
+    if (!entry || entry.status === 'replaced') return false;
+    const entries = state.data.entries.map((e) => (e.id === entryId ? { ...e, status: 'replaced' as const } : e));
+    if (await sealNote({ by: 'worker', kind: 'withdraw', entryId, jobId: entry.jobId }, { entries })) return true;
+    // A sealed entry removed without its note would read as hidden, so leave it.
+    if (entry.seq !== undefined) return false;
+    persist({ entries });
+    return true;
   }
   const updateEntry = (id: string, patch: Partial<Entry>) =>
     persist({ entries: state.data.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
@@ -453,8 +459,7 @@ export function createFlow(deps: Deps) {
     const t = T();
 
     if (p.kind === 'undo') {
-      await withdraw(p.entryId);
-      return say(t.undone);
+      return say((await withdraw(p.entryId)) ? t.undone : t.cannotSeal);
     }
 
     if (p.kind === 'job') {
@@ -704,11 +709,14 @@ export function createFlow(deps: Deps) {
     const earlier = (state.data.chain ?? [])
       .map((r) => r.payload as { by?: string; jobId?: string; role?: SignRole; publicKey?: { x: string } })
       .find((p) => p.by === 'countersign' && p.jobId === job.id && p.publicKey?.x === answer.publicKey.x && p.role !== answer.role);
+    const seen = (state.data.chain ?? []).some((r) => (r.payload as { signature?: string }).signature === answer.signature);
+    if (seen) return fail('That answer is already saved.');
     if (earlier) return fail(`That phone has already signed as the ${earlier.role}. A witness needs their own phone.`);
-    await sealNote({
+    const saved = await sealNote({
       by: 'countersign', jobId: job.id, role: answer.role, verdict: answer.verdict, bind: answer.bind,
       at: answer.at, publicKey: answer.publicKey, signature: answer.signature,
     });
+    if (!saved) return fail('This phone cannot sign right now, so the answer was not saved.');
     set({ countersign: { ...box, error: null, done: answer.verdict } });
     await say(answer.verdict === 'agree' ? T().signAgreed : T().signRefused);
     return true;

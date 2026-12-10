@@ -86,7 +86,7 @@ Any older entry can also be marked wrong on the statement. It is kept and listed
 - Every record is signed on the phone with a key the browser will not export, chained with SHA-256, and dated by an RFC 3161 timestamp authority (verifiable, not verified by us).
 - The check compares every entry and the daily rate on screen with what was signed, so an edited, deleted or hidden day is reported.
 - **Save a copy** on the statement writes the record and recordings to a file; **/verify** checks that file on any device. The signing key cannot be copied.
-- **Restore a saved copy** brings it onto a new phone, if it still matches its seal. The new phone signs with its own key.
+- **Restore a saved copy** brings it onto a new phone, if it still matches its seal. The new phone signs with its own key. A file rebuilt from scratch would also match itself, so compare it with the seal printed on an earlier statement.
 - The statement prints a QR of its latest seal, so a copy can later be matched to the paper.
 - **No internet:** the app opens, shows the record and reads typed sentences. Speaking needs a connection.
 - **Section 63 draft** lays out the certificate form of the Bharatiya Sakshya Adhiniyam 2023 with the hashes filled in. It is a draft for people to complete and sign, and untested in court.

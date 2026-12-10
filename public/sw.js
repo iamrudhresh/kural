@@ -1,6 +1,6 @@
 // Offline shell. Records are not here: they live in localStorage and IndexedDB.
 const CACHE = 'kural-saatchi-v1';
-const PAGES = ['/', '/sign', '/verify'];
+const PAGES = ['/', '/sign', '/verify', '/about'];
 const FILES = ['/zxing_reader.wasm', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 async function precache() {
@@ -43,7 +43,9 @@ async function page(request) {
     if (res.ok) await cache.put(path, res.clone());
     return res;
   } catch (error) {
-    const saved = (await cache.match(path)) || (await cache.match('/'));
+    // Only the page asked for. Falling back to the home screen would show the
+    // worker's own record to someone who opened a signing link.
+    const saved = await cache.match(path);
     if (saved) return saved;
     throw error;
   }
