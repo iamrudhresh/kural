@@ -100,7 +100,7 @@ export default function About() {
             <div className="space-y-5">
               <h2 className={h2}>Two people. One phone. Twenty seconds.</h2>
               <p className="text-lg md:text-xl">A wage is not something one person decides. So the record is not something one person writes. The worker says the job and the rate, the app reads it back, and the phone goes to the maistry, who says the rate in their own voice.</p>
-              <p className={lead}>Every other voice app turns speech into text and throws the audio away. Here the audio is the point. A clip of the maistry saying &ldquo;yes, 800&rdquo;, dated the day the work began, is the thing that is hard to deny later.</p>
+              <p className={lead}>Voice typing turns speech into text, and the sound is gone. Here the audio is the point. A clip of the maistry saying &ldquo;yes, 800&rdquo;, dated the day the work began, is the thing that is hard to deny later.</p>
             </div>
             <figure className="space-y-3 rounded-3xl border-2 border-foreground bg-card p-6 shadow-hard">
               <p className="max-w-[26ch] rounded-3xl rounded-bl-md border-2 border-foreground bg-lavender px-5 py-3 text-xl font-bold">New work. Maistry Murugan, Avinashi Road site, 800 rupees a day.</p>
