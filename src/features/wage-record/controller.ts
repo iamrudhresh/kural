@@ -691,6 +691,7 @@ export function createFlow(deps: Deps) {
     };
     const answer = decodeAnswer(text.trim());
     if (!answer) return fail('That is not a signature from this app.');
+    if (answer.role !== box.role) return fail(`That code was signed as the ${answer.role}. Start from the ${answer.role} button.`);
     if (!(await verifyCountersignature(answer, await deps.attest.terms(job)))) {
       return fail('That signature is for different terms, or it is damaged.');
     }
@@ -699,11 +700,16 @@ export function createFlow(deps: Deps) {
     if (keyId === own || keyId in (state.data.keys ?? {})) {
       return fail('That was signed on this same phone. Open the first code on their phone.');
     }
+    // One person's phone answering twice must not look like two people.
+    const earlier = (state.data.chain ?? [])
+      .map((r) => r.payload as { by?: string; jobId?: string; role?: SignRole; publicKey?: { x: string } })
+      .find((p) => p.by === 'countersign' && p.jobId === job.id && p.publicKey?.x === answer.publicKey.x && p.role !== answer.role);
+    if (earlier) return fail(`That phone has already signed as the ${earlier.role}. A witness needs their own phone.`);
     await sealNote({
       by: 'countersign', jobId: job.id, role: answer.role, verdict: answer.verdict, bind: answer.bind,
       at: answer.at, publicKey: answer.publicKey, signature: answer.signature,
     });
-    set({ countersign: { ...box, role: answer.role, error: null, done: answer.verdict } });
+    set({ countersign: { ...box, error: null, done: answer.verdict } });
     await say(answer.verdict === 'agree' ? T().signAgreed : T().signRefused);
     return true;
   }

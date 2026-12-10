@@ -101,6 +101,9 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
               <PenLine aria-hidden className="size-3.5" />
               {index === 0 ? 'அவங்க போன்ல கையெழுத்து' : 'उनके फ़ोन पर साइन'}
             </Button>
+            <Button id="witnessBtn" size="sm" variant="outline" className="h-7" onClick={() => flow.openCountersign(job.id, 'witness')}>
+              {index === 0 ? 'சாட்சி கையெழுத்து' : 'गवाह के साइन'}
+            </Button>
             {data.jobs.length > 1 && (
               <select
                 aria-label="Job"

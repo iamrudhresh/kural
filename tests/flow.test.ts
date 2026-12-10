@@ -688,3 +688,27 @@ test('any older entry can be marked wrong; it is kept and the seal still agrees'
   assert.equal(checkEntries(entries, chain).ok, true);
   assert.equal((await p.flow.verify())!.ok, true);
 });
+
+test('a co-worker signs as witness, and one phone cannot be both maistry and witness', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const maistry = await testSealer();
+  const at = new Date(NOW).toISOString();
+  await p.flow.acceptCountersign(encodeAnswer(await countersign(request, 'refuse', maistry, at)));
+
+  p.flow.openCountersign(job.id, 'witness');
+  const asWitness = { ...request, role: 'witness' as const };
+  assert.equal(await p.flow.acceptCountersign(encodeAnswer(await countersign(asWitness, 'agree', maistry, at))), false);
+  assert.match(p.flow.getState().countersign!.error!, /already signed as the maistry/);
+
+  assert.equal(await p.flow.acceptCountersign(encodeAnswer(await countersign(asWitness, 'agree', await testSealer(), at))), true);
+  const read = await readCountersignatures(job, p.flow.getState().data.chain);
+  assert.deepEqual(read.map((r) => [r.role, r.verdict, r.valid]), [['maistry', 'refuse', true], ['witness', 'agree', true]]);
+});
+
+test('an answer for the other role is not taken by mistake', async () => {
+  const { p, job, request } = await jobWithSigner();
+  p.flow.openCountersign(job.id, 'witness');
+  const answer = encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), false);
+  assert.match(p.flow.getState().countersign!.error!, /signed as the maistry/);
+});
