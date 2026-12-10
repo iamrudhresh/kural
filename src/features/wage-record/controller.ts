@@ -3,7 +3,7 @@
 // Plain TypeScript with the browser passed in, so the whole flow can be tested.
 
 import { buildDemo } from '../../lib/demo.ts';
-import { buildBundle, clipIdFor } from '../../lib/bundle.ts';
+import { buildBundle, checkBundle, clipIdFor, fromBase64, readBundle, type Bundle } from '../../lib/bundle.ts';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
 import { checkSpokenRate, totals } from '@kural/core';
 import { emptyData, type Store } from '../../lib/store.ts';
@@ -11,7 +11,10 @@ import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/cor
 import type { ListenResult, Voice } from '../../lib/voice.ts';
 import type { Sealer } from '../../lib/sealer.ts';
 import type { AnchorResult } from '../../lib/anchor.ts';
-import { seal, verifyChain, type Anchor, type ChainVerdict, type Sealed } from '@kural/evidence';
+import {
+  decodeAnswer, keyIdOf, seal, verifyChain, verifyCountersignature,
+  type Anchor, type ChainVerdict, type Sealed, type SignRole, type SignVerdict,
+} from '@kural/evidence';
 import type { Attested, Challenge, StartResult } from '../../lib/attest-client.ts';
 
 export type Mode = 'idle' | 'listening' | 'confirm' | 'askDay' | 'maistry';
@@ -42,6 +45,14 @@ export interface OtpView {
   error: string | null;
 }
 
+/** Waiting for a second phone to sign the terms and show its answer. */
+export interface CountersignView {
+  jobId: string;
+  role: SignRole;
+  error: string | null;
+  done: SignVerdict | null;
+}
+
 export interface FlowState {
   view: View;
   data: AppData;
@@ -52,6 +63,7 @@ export interface FlowState {
   confirm: ConfirmView | null;
   maistry: { jobId: string; secondsLeft: number | null } | null;
   otp: OtpView | null;
+  countersign: CountersignView | null;
   fallback: Fallback | null;
   typeOpen: boolean;
   speechNotice: boolean;
@@ -98,7 +110,7 @@ const DEMO_MAISTRY = 'Murugan';
 
 export const initialState: FlowState = {
   view: 'lang', data: emptyData(), mode: 'idle', status: 'tap', heard: '', reply: '', confirm: null,
-  maistry: null, otp: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
+  maistry: null, otp: null, countersign: null, fallback: null, typeOpen: false, speechNotice: false, todayDismissed: false,
 };
 
 export function createFlow(deps: Deps) {
@@ -237,7 +249,34 @@ export function createFlow(deps: Deps) {
     if (anchor) persist({ anchors: [...anchors, anchor] });
   }
 
-  const addEntry = (entry: Entry) => persist({ entries: [...state.data.entries, entry] });
+  /** Seal a statement about the record (not a wage fact) onto the chain. */
+  async function sealNote(payload: Record<string, unknown>, change: Partial<AppData> = {}): Promise<boolean> {
+    const sealer = await deps.sealer();
+    if (!sealer) return false;
+    const chain = state.data.chain ?? [];
+    const record = await seal(
+      chain,
+      { type: 'attestation', payload: payload as Sealed['payload'], transcript: null, lang: lang(), audioSha256: null, at: new Date(deps.now()).toISOString() },
+      sealer,
+    );
+    // One save, so the note and what it describes cannot be left half done.
+    persist({ ...change, chain: [...chain, record], keys: { ...state.data.keys, [sealer.keyId]: sealer.publicKey } });
+    void anchorLater();
+    return true;
+  }
+
+  /** Mark an entry wrong. It is kept, and the fact that the worker withdrew it is
+   *  sealed, so hiding a day by editing storage still shows. */
+  async function withdraw(entryId: string): Promise<boolean> {
+    const entry = state.data.entries.find((e) => e.id === entryId);
+    if (!entry || entry.status === 'replaced') return false;
+    const entries = state.data.entries.map((e) => (e.id === entryId ? { ...e, status: 'replaced' as const } : e));
+    if (await sealNote({ by: 'worker', kind: 'withdraw', entryId, jobId: entry.jobId }, { entries })) return true;
+    // A sealed entry removed without its note would read as hidden, so leave it.
+    if (entry.seq !== undefined) return false;
+    persist({ entries });
+    return true;
+  }
   const updateEntry = (id: string, patch: Partial<Entry>) =>
     persist({ entries: state.data.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
   const updateJob = (id: string, patch: Partial<Job>) =>
@@ -420,8 +459,7 @@ export function createFlow(deps: Deps) {
     const t = T();
 
     if (p.kind === 'undo') {
-      updateEntry(p.entryId, { status: 'replaced' });
-      return say(t.undone);
+      return say((await withdraw(p.entryId)) ? t.undone : t.cannotSeal);
     }
 
     if (p.kind === 'job') {
@@ -646,6 +684,44 @@ export function createFlow(deps: Deps) {
     await say(T().maistrySaved);
   }
 
+  // ---------- The terms signed on a second phone ----------
+
+  async function acceptCountersign(text: string): Promise<boolean> {
+    const box = state.countersign;
+    const job = box && state.data.jobs.find((j) => j.id === box.jobId);
+    if (!box || !job || box.done) return false;
+    const fail = (error: string) => {
+      set({ countersign: { ...box, error } });
+      return false;
+    };
+    const answer = decodeAnswer(text.trim());
+    if (!answer) return fail('That is not a signature from this app.');
+    if (answer.role !== box.role) return fail(`That code was signed as the ${answer.role}. Start from the ${answer.role} button.`);
+    if (!(await verifyCountersignature(answer, await deps.attest.terms(job)))) {
+      return fail('That signature is for different terms, or it is damaged.');
+    }
+    const keyId = await keyIdOf(answer.publicKey);
+    const own = (await deps.sealer())?.keyId;
+    if (keyId === own || keyId in (state.data.keys ?? {})) {
+      return fail('That was signed on this same phone. Open the first code on their phone.');
+    }
+    // One person's phone answering twice must not look like two people.
+    const earlier = (state.data.chain ?? [])
+      .map((r) => r.payload as { by?: string; jobId?: string; role?: SignRole; publicKey?: { x: string } })
+      .find((p) => p.by === 'countersign' && p.jobId === job.id && p.publicKey?.x === answer.publicKey.x && p.role !== answer.role);
+    const seen = (state.data.chain ?? []).some((r) => (r.payload as { signature?: string }).signature === answer.signature);
+    if (seen) return fail('That answer is already saved.');
+    if (earlier) return fail(`That phone has already signed as the ${earlier.role}. A witness needs their own phone.`);
+    const saved = await sealNote({
+      by: 'countersign', jobId: job.id, role: answer.role, verdict: answer.verdict, bind: answer.bind,
+      at: answer.at, publicKey: answer.publicKey, signature: answer.signature,
+    });
+    if (!saved) return fail('This phone cannot sign right now, so the answer was not saved.');
+    set({ countersign: { ...box, error: null, done: answer.verdict } });
+    await say(answer.verdict === 'agree' ? T().signAgreed : T().signRefused);
+    return true;
+  }
+
   // ---------- Fallback buttons after two failures ----------
   async function openFallback(message: string) {
     failCount = 0;
@@ -746,6 +822,36 @@ export function createFlow(deps: Deps) {
 
   /** The public keys to print on a statement, so anyone can re-check it. */
   const publicKeys = () => state.data.keys ?? {};
+
+  // ---------- A saved copy back onto a phone ----------
+
+  /**
+   * Restore a saved copy. Returns null on success, or why not.
+   *
+   * The old phone's key cannot be moved, by design: its records stay checkable
+   * with the public key in the copy, and new ones are signed by this phone.
+   */
+  async function restore(text: string): Promise<string | null> {
+    // Never merge into or over a record that is already here: two chains cannot
+    // be joined without re-signing one of them.
+    if (state.data.jobs.length) return 'This phone already has a record, so nothing was changed.';
+    let bundle: Bundle;
+    try {
+      bundle = readBundle(text);
+    } catch (e) {
+      return (e as Error).message;
+    }
+    const check = await checkBundle(bundle);
+    if (check.chain && (!check.chain.ok || check.rateMismatches.length || !check.entries.ok)) {
+      return 'This copy does not match its seal, so it was not restored. Open /verify to see what differs.';
+    }
+    for (const [id, clip] of Object.entries(bundle.clips)) {
+      await store.putClip(id, new Blob([fromBase64(clip.base64)], { type: clip.type }));
+    }
+    persist({ ...emptyData(), ...bundle.data, lang: bundle.data.lang ?? state.data.lang });
+    set({ view: 'home' });
+    return null;
+  }
 
   // ---------- Screens and demo data ----------
   function setLang(next: Lang) {
@@ -880,11 +986,16 @@ export function createFlow(deps: Deps) {
     sendOtp,
     submitOtp,
     cancelOtp: () => set({ otp: null }),
+    openCountersign: (jobId: string, role: SignRole) => set({ countersign: { jobId, role, error: null, done: null } }),
+    closeCountersign: () => set({ countersign: null }),
+    acceptCountersign,
     editFallback(patch: Partial<Fallback>) {
       if (state.fallback) set({ fallback: { ...state.fallback, ...patch } });
     },
     saveFallback,
     setWorkerName: (workerName: string) => persist({ workerName }),
+    restore,
+    withdrawEntry: withdraw,
     exportBundle: () => buildBundle(state.data, (id) => store.getClip(id), deps.now()),
     selectJob: (id: string) => persist({ activeJobId: id }),
     openStatement: () => openStatement(false),

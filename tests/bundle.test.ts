@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { KEY_ALGORITHM, keyIdOf, publicKeyJwk, seal, sha256Bytes, type Sealed } from '@kural/evidence';
 import type { AppData } from '@kural/core';
-import { buildBundle, checkBundle, readBundle } from '../src/lib/bundle.ts';
+import { buildBundle, checkBundle, holdsSeal, parsePrintedSeal, printedSeal, readBundle } from '../src/lib/bundle.ts';
 
 const audio = new Blob([new Uint8Array([9, 8, 7])], { type: 'audio/webm' });
 
@@ -17,7 +17,7 @@ async function record(): Promise<AppData> {
   return {
     lang: 'ta', activeJobId: 'j1', chain, keys: { [sealer.keyId]: publicKey },
     jobs: [{ id: 'j1', maistry: 'M', site: null, rate: 800, createdAt: 0, confirmed: false, confirmAudioId: null }],
-    entries: [{ id: 'e1', jobId: 'j1', at: 0, day: 1, status: 'confirmed', seq: 1, hasAudio: true }],
+    entries: [{ id: 'e1', jobId: 'j1', at: Date.parse(at), day: 1, status: 'confirmed', seq: 1, hasAudio: true }],
   };
 }
 const getClip = async (id: string) => (id === 'e1' ? audio : null);
@@ -54,4 +54,22 @@ test('an altered amount, a swapped recording and a rewritten rate are all caught
 test('a file that is not a saved record is refused', () => {
   assert.throws(() => readBundle('{"hello":1}'), /not a Kural Saatchi record/);
   assert.throws(() => readBundle('nonsense'), /not a Kural Saatchi record/);
+});
+
+test('a saved copy with an edited entry does not pass', async () => {
+  const bundle = await copy();
+  assert.equal((await checkBundle(bundle)).entries.ok, true);
+  bundle.data.entries[0].advance = 900;
+  assert.deepEqual((await checkBundle(bundle)).entries.changed, ['e1']);
+});
+
+test('the code printed on a statement shows whether a copy still holds that seal', async () => {
+  const bundle = await copy();
+  const printed = printedSeal(bundle.data.chain!)!;
+  assert.deepEqual(parsePrintedSeal(printed), { seq: 1, hash: bundle.data.chain![1].hash });
+  assert.equal(holdsSeal(bundle, parsePrintedSeal(printed)!), true);
+  // A copy rebuilt under another key has other hashes, however consistent it is with itself.
+  assert.equal(holdsSeal(await copy(), parsePrintedSeal(`#seal=1.${'0'.repeat(64)}`)!), false);
+  assert.equal(parsePrintedSeal('#seal=x.y'), null);
+  assert.equal(printedSeal([]), null);
 });

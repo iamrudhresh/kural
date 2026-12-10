@@ -52,7 +52,7 @@ const LANDS = [
   ['Free legal aid', 'Industrial workmen are a statutory category for free legal services under NALSA, on 15100. Most people owed money never learn this.'],
 ];
 
-const NOW = ['Tamil and Hindi, mixed with English, in Chrome', 'Indian speech recognition (Sarvam), with the browser as backup', 'Records signed on the phone, and a copy you can check anywhere', 'Spoken read-back with yes or no before anything is saved', "The maistry's rate confirmation, recorded in their own voice", 'Wage maths, balance by voice and a printable statement', "Records and recordings saved on the worker's phone"];
+const NOW = ['Tamil and Hindi, mixed with English, in Chrome', 'Indian speech recognition (Sarvam), with the browser as backup', 'Records signed on the phone, and a copy you can check anywhere', 'The maistry or a co-worker can sign, or refuse, on their own phone', 'Opens without internet; speaking still needs it', 'Spoken read-back with yes or no before anything is saved', "The maistry's rate confirmation, recorded in their own voice", 'Wage maths, balance by voice and a printable statement', "Records and recordings saved on the worker's phone"];
 const NEXT = ['Kannada, Bengali and Bhojpuri alongside Tamil and Hindi', 'The same record for shop credit and farm sales', 'A phone-call line for keypad phones', 'A pilot with 500 workers through a union or helpline'];
 
 const wrap = 'mx-auto w-full max-w-6xl px-6';

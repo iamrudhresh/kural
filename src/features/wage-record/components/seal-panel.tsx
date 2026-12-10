@@ -2,7 +2,8 @@ import { BadgeCheck, Clock, IndianRupee, Loader2, Phone, ShieldAlert, ShieldChec
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { maskPhone } from '@kural/evidence';
-import type { TermsCheck } from '@kural/core';
+import { entryProblems } from '@kural/core';
+import type { EntryCheck, TermsCheck } from '@kural/core';
 import type { Anchor, ChainVerdict } from '@kural/evidence';
 import type { PublicKeyJwk } from '@kural/evidence';
 
@@ -50,6 +51,7 @@ export function SealPanel({
   anchoring,
   maistry,
   terms,
+  entries,
 }: {
   state: SealState;
   anchor: Anchor | null;
@@ -62,6 +64,8 @@ export function SealPanel({
   maistry?: { phone: string; verifiedAt: string; serverKeyId: string; verified: boolean; delivery?: 'sms' | 'screen' } | null;
   /** The live job's terms against the sealed ones. */
   terms?: TermsCheck | null;
+  /** The live entries against their sealed records. */
+  entries?: EntryCheck | null;
 }) {
   const verdict = state.kind === 'checked' ? state.verdict : null;
 
@@ -70,13 +74,18 @@ export function SealPanel({
   // So the terms check gets equal standing with the chain verdict here. Showing
   // "Seal intact" above a rewritten rate is the exact failure this guards.
   const rewritten = terms?.status === 'mismatch';
-  const tone = rewritten ? 'broken' : !verdict ? 'unknown' : verdict.ok ? 'intact' : 'broken';
+  // Likewise for the days and advances: the chain can verify while the rows
+  // the totals are added from say something else.
+  const edited = entries && !entries.ok ? entryProblems(entries) : [];
+  // Removed with no note is a question for a person, not proof of tampering.
+  const unnoted = entries?.ok && entries.removed.length ? entryProblems(entries) : [];
+  const tone = rewritten || edited.length ? 'broken' : !verdict || (verdict.ok && unnoted.length) ? 'unknown' : verdict.ok ? 'intact' : 'broken';
   const keyIds = Object.keys(keys);
 
   const Icon =
     state.kind === 'checking'
       ? Loader2
-      : rewritten
+      : rewritten || edited.length
         ? ShieldAlert
         : !verdict
           ? ShieldQuestion
@@ -103,7 +112,8 @@ export function SealPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="sealHeading" className="flex items-center gap-2 font-serif text-xl">
           <Icon aria-hidden className={cn('size-5', state.kind === 'checking' && 'animate-spin')} />
-          {headline}
+          {edited.length && !rewritten ? 'பதிவு சீலுடன் பொருந்தவில்லை / Entries do not match the seal'
+            : unnoted.length && !rewritten && verdict?.ok ? 'சீல் சரி, நீக்கியதை பார்க்கவும் / Seal intact, but check removed entries' : headline}
         </h2>
         <Button
           size="sm"
@@ -115,6 +125,13 @@ export function SealPanel({
           மீண்டும் சரிபார் / Re-check
         </Button>
       </div>
+
+      {unnoted.length > 0 && <p className="text-sm font-semibold">{unnoted.join('. ')}.</p>}
+      {edited.length > 0 && (
+        <ul className="text-sm font-semibold text-destructive">
+          {edited.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      )}
 
       {state.kind === 'unsealed' ? (
         <p className="text-sm">
@@ -129,7 +146,9 @@ export function SealPanel({
       ) : (
         <>
           <p className="text-sm">
-            {verdict?.ok ? (
+            {edited.length ? (
+              'The records in the chain are the signed ones. The rows below no longer say what they say, so do not rely on the totals.'
+            ) : verdict?.ok ? (
               // "Nothing has been altered" is only true of what the chain covers.
               // With the rate rewritten underneath it, that sentence on its own
               // would contradict the headline directly above it — the precise

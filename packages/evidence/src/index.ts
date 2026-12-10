@@ -50,3 +50,15 @@ export {
   type SealedBody,
   type Signer,
 } from './chain.ts';
+export {
+  countersign,
+  decodeAnswer,
+  decodeRequest,
+  encodeAnswer,
+  encodeRequest,
+  verifyCountersignature,
+  type Countersignature,
+  type SignRequest,
+  type SignRole,
+  type SignVerdict,
+} from './countersign.ts';

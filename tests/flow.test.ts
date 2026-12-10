@@ -3,12 +3,13 @@ import test from 'node:test';
 import { createFlow, type Deps } from '../src/features/wage-record/controller.ts';
 import { buildDemo } from '../src/lib/demo.ts';
 import { I18N } from '@kural/core';
-import { checkJobTerms, totals } from '@kural/core';
+import { checkEntries, checkJobTerms, totals } from '@kural/core';
 import { emptyData } from '../src/lib/store.ts';
 import type { AppData } from '@kural/core';
 import { understand } from '../src/lib/understand.ts';
 import type { ListenResult } from '../src/lib/voice.ts';
-import { KEY_ALGORITHM, keyIdOf, publicKeyJwk, signAttestation, verifyAttestation } from '@kural/evidence';
+import { KEY_ALGORITHM, countersign, encodeAnswer, keyIdOf, publicKeyJwk, signAttestation, verifyAttestation } from '@kural/evidence';
+import { readCountersignatures } from '../src/lib/countersign.ts';
 import type { PublicKeyJwk } from '@kural/evidence';
 import { termsDigest } from '../src/lib/attest-client.ts';
 import { normalisePhone } from '../src/lib/otp.ts';
@@ -576,4 +577,162 @@ test('the example does not claim a maistry recording it does not have', () => {
   const { job } = buildDemo(NOW, () => `id${n++}`);
   assert.equal(job.confirmed, false);
   assert.equal(job.confirmedAt, undefined);
+});
+
+test('a genuine undo is sealed, so it does not read as tampering', async () => {
+  const p = phone([], emptyData(), testSealer());
+  p.flow.setLang('ta');
+  await p.flow.loadDemo();
+  await p.flow.submitText('delete the last entry');
+  await p.flow.yes();
+  const { entries, chain } = p.flow.getState().data;
+  assert.equal(entries.filter((e) => e.status === 'replaced').length, 1);
+  assert.equal(checkEntries(entries, chain).ok, true);
+  assert.equal((await p.flow.verify())!.ok, true);
+});
+
+async function jobWithSigner() {
+  const own = await testSealer();
+  const p = phone([], emptyData(), Promise.resolve(own));
+  p.flow.setLang('ta');
+  await p.flow.loadDemo();
+  const job = p.flow.getState().data.jobs[0];
+  const request = { jobId: job.id, maistry: job.maistry, site: job.site, rate: job.rate, role: 'maistry' as const };
+  p.flow.openCountersign(job.id, 'maistry');
+  return { p, own, job, request };
+}
+
+test('a refusal signed on a second phone is sealed with the same standing as a yes', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const answer = encodeAnswer(await countersign(request, 'refuse', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), true);
+  assert.equal(p.flow.getState().countersign!.done, 'refuse');
+  const { chain } = p.flow.getState().data;
+  const [read] = await readCountersignatures(job, chain);
+  assert.deepEqual([read.role, read.verdict, read.valid], ['maistry', 'refuse', true]);
+  assert.equal((await p.flow.verify())!.ok, true);
+});
+
+test("the worker's own phone cannot sign as the maistry", async () => {
+  const { p, own, request } = await jobWithSigner();
+  const before = p.flow.getState().data.chain!.length;
+  const answer = encodeAnswer(await countersign(request, 'agree', own, new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), false);
+  assert.match(p.flow.getState().countersign!.error!, /this same phone/);
+  assert.equal(p.flow.getState().data.chain!.length, before);
+});
+
+test('a signature over other terms, or another QR, is refused with a reason', async () => {
+  const { p, request } = await jobWithSigner();
+  const other = encodeAnswer(await countersign({ ...request, rate: 600 }, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(other), false);
+  assert.match(p.flow.getState().countersign!.error!, /different terms/);
+  assert.equal(await p.flow.acceptCountersign('https://example.com'), false);
+  assert.match(p.flow.getState().countersign!.error!, /not a signature/);
+});
+
+test('a countersignature stops counting if the rate is changed afterwards', async () => {
+  const { p, job, request } = await jobWithSigner();
+  await p.flow.acceptCountersign(encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString())));
+  const [read] = await readCountersignatures({ ...job, rate: 600 }, p.flow.getState().data.chain);
+  assert.equal(read.valid, false);
+});
+
+async function savedCopy() {
+  const old = phone([], emptyData(), testSealer());
+  old.flow.setLang('ta');
+  await old.flow.loadDemo();
+  return JSON.stringify(await old.flow.exportBundle());
+}
+
+test('a saved copy restores onto a new phone, which then adds to it with its own key', async () => {
+  const text = await savedCopy();
+  const fresh = phone([], emptyData(), testSealer());
+  fresh.flow.setLang('ta');
+  assert.equal(await fresh.flow.restore(text), null);
+  assert.equal(fresh.due(), 11200);
+  await fresh.flow.submitText('full day today');
+  await fresh.flow.yes();
+  const { data } = fresh.flow.getState();
+  assert.equal(data.jobs.length, 1);
+  assert.equal(Object.keys(data.keys!).length, 2, 'the old key and the new one');
+  assert.equal((await fresh.flow.verify())!.ok, true);
+  assert.equal(checkEntries(data.entries, data.chain).ok, true);
+});
+
+test('an altered copy is not restored, and nor is anything over an existing record', async () => {
+  const altered = JSON.parse(await savedCopy());
+  altered.data.entries[0].advance = 9000;
+  const fresh = phone([], emptyData(), testSealer());
+  assert.match((await fresh.flow.restore(JSON.stringify(altered)))!, /does not match its seal/);
+  assert.equal(fresh.flow.getState().data.jobs.length, 0);
+
+  assert.match((await fresh.flow.restore('nonsense'))!, /not a Kural Saatchi record/);
+
+  const used = await demoPhone();
+  assert.match((await used.flow.restore(await savedCopy()))!, /already has a record/);
+});
+
+test('any older entry can be marked wrong; it is kept and the seal still agrees', async () => {
+  const p = phone([], emptyData(), testSealer());
+  p.flow.setLang('ta');
+  await p.flow.loadDemo();
+  const oldest = [...p.flow.getState().data.entries].filter((e) => e.day === 1).sort((a, b) => a.at - b.at)[0];
+  const count = p.flow.getState().data.entries.length;
+  await p.flow.withdrawEntry(oldest.id);
+  await p.flow.withdrawEntry(oldest.id);
+  const { entries, chain } = p.flow.getState().data;
+  assert.equal(p.due(), 11200 - 800);
+  assert.equal(entries.length, count, 'kept, not erased');
+  assert.equal(chain!.filter((r) => (r.payload as { kind?: string }).kind === 'withdraw').length, 1, 'noted once');
+  assert.equal(checkEntries(entries, chain).ok, true);
+  assert.equal((await p.flow.verify())!.ok, true);
+});
+
+test('a co-worker signs as witness, and one phone cannot be both maistry and witness', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const maistry = await testSealer();
+  const at = new Date(NOW).toISOString();
+  await p.flow.acceptCountersign(encodeAnswer(await countersign(request, 'refuse', maistry, at)));
+
+  p.flow.openCountersign(job.id, 'witness');
+  const asWitness = { ...request, role: 'witness' as const };
+  assert.equal(await p.flow.acceptCountersign(encodeAnswer(await countersign(asWitness, 'agree', maistry, at))), false);
+  assert.match(p.flow.getState().countersign!.error!, /already signed as the maistry/);
+
+  assert.equal(await p.flow.acceptCountersign(encodeAnswer(await countersign(asWitness, 'agree', await testSealer(), at))), true);
+  const read = await readCountersignatures(job, p.flow.getState().data.chain);
+  assert.deepEqual(read.map((r) => [r.role, r.verdict, r.valid]), [['maistry', 'refuse', true], ['witness', 'agree', true]]);
+});
+
+test('an answer for the other role is not taken by mistake', async () => {
+  const { p, job, request } = await jobWithSigner();
+  p.flow.openCountersign(job.id, 'witness');
+  const answer = encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), false);
+  assert.match(p.flow.getState().countersign!.error!, /signed as the maistry/);
+});
+
+test('scanning the same answer twice does not count it twice', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const answer = encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await p.flow.acceptCountersign(answer), true);
+  p.flow.openCountersign(job.id, 'maistry');
+  assert.equal(await p.flow.acceptCountersign(answer), false);
+  assert.match(p.flow.getState().countersign!.error!, /already saved/);
+  assert.equal((await readCountersignatures(job, p.flow.getState().data.chain)).length, 1);
+});
+
+test('a phone that has lost its key does not claim to have saved anything', async () => {
+  const { p, job, request } = await jobWithSigner();
+  const copy = structuredClone(p.flow.getState().data);
+  const keyless = phone([], copy);
+  keyless.flow.openCountersign(job.id, 'maistry');
+  const answer = encodeAnswer(await countersign(request, 'agree', await testSealer(), new Date(NOW).toISOString()));
+  assert.equal(await keyless.flow.acceptCountersign(answer), false);
+  assert.match(keyless.flow.getState().countersign!.error!, /cannot sign/);
+
+  const sealed = copy.entries.find((e) => e.seq !== undefined)!;
+  await keyless.flow.withdrawEntry(sealed.id);
+  assert.equal(keyless.flow.getState().data.entries.find((e) => e.id === sealed.id)!.status, 'confirmed');
 });

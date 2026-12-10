@@ -2,23 +2,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { browserStore } from '@/lib/store';
-import type { Place, Understanding } from '@kural/core';
+import type { Place } from '@kural/core';
+import { understandWith } from '@/lib/parse-client';
 import { browserVoice } from '@/lib/voice';
 import { deviceSealer } from '@/lib/sealer';
 import { anchorHead } from '@/lib/anchor';
 import { startOtp, termsDigest, verifyOtp } from '@/lib/attest-client';
 import { transcribeClip } from '@/lib/transcribe-client';
 import { createFlow, initialState, type Deps } from './controller';
-
-async function parse(body: Record<string, unknown>): Promise<Understanding> {
-  const res = await fetch('/api/parse', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error('parse failed');
-  return res.json();
-}
 
 function place(): Promise<Place | null> {
   return new Promise((resolve) => {
@@ -34,7 +25,7 @@ function place(): Promise<Place | null> {
 const browser: Deps = {
   voice: browserVoice,
   store: browserStore,
-  parse,
+  parse: (body) => understandWith((...args) => fetch(...args))(body),
   place,
   transcribe: transcribeClip,
   now: () => Date.now(),

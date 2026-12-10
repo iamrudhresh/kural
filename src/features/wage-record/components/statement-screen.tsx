@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { I18N, LABELS, type LabelKey } from '@kural/core';
-import { checkJobTerms, recordingCount, rowHasRecording, statementRows, totals } from '@kural/core';
+import { checkEntries, checkJobTerms, maistryRecordings, recordingCount, rowHasRecording, statementRows, totals } from '@kural/core';
 import { cn } from '@/lib/utils';
 import type { Job, Lang } from '@kural/core';
 import { rupees, type Flow, type FlowState } from '../controller';
@@ -14,6 +14,8 @@ import { dateTime, day } from '../format';
 import { L } from './label';
 import { SealPanel, type SealState } from './seal-panel';
 import { Certificate } from './certificate';
+import { PrintedSeal } from '@/components/printed-seal';
+import { useCountersignatures } from './use-countersignatures';
 import { maskPhone, verifyAttestation } from '@kural/evidence';
 import { termsDigest } from '@/lib/attest-client';
 
@@ -28,11 +30,14 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   const job = state.data.jobs.find((j) => j.id === state.data.activeJobId);
 
   const chain = state.data.chain ?? [];
+  const countersigned = useCountersignatures(job, state.data.chain);
   const [seal, setSeal] = useState<SealState>(
     chain.length ? { kind: 'checking' } : { kind: 'unsealed' },
   );
   const [anchoring, setAnchoring] = useState(false);
   const [certificate, setCertificate] = useState(false);
+  /** The row waiting for a second tap, so one slip cannot take a day off. */
+  const [wrong, setWrong] = useState<string | null>(null);
   const saveCopy = async () => {
     const bundle = await flow.exportBundle();
     const name = `kural-saatchi-record-${bundle.exportedAt.slice(0, 10)}.json`;
@@ -82,6 +87,8 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
   if (certificate) return <Certificate chain={chain} keys={flow.publicKeys()} workerName={state.data.workerName} onBack={() => setCertificate(false)} />;
   const rows = statementRows(job, state.data.entries);
   const t = totals(job, state.data.entries);
+  const voices = maistryRecordings(state.data.jobs, job);
+  const withdrawn = state.data.entries.filter((e) => e.jobId === job.id && e.status === 'replaced');
   // Every number in `t` is days x job.rate. This is the only thing that says
   // whether that rate is the one that was agreed to and sealed.
   const terms = checkJobTerms(job, chain);
@@ -133,6 +140,17 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
           Recorded {job.confirmedAt ? dateTime(job.confirmedAt) : ''} — {rateCheck ? RATE_CHECK[rateCheck] : 'words not checked'} {play(job.confirmAudioId)}
         </span>
       : 'Not recorded'],
+    ['Signed on their own phone / அவங்க போன்ல', countersigned.length
+      ? <div key="cs" className="space-y-1">
+          {countersigned.map((s) => (
+            <p key={s.seq} className={cn(s.verdict === 'refuse' && 'font-semibold text-destructive')}>
+              As {s.role}: {s.verdict === 'agree' ? 'AGREED' : 'REFUSED'}, {dateTime(Date.parse(s.at))} (their clock), key {s.keyId}
+              {!s.valid && <b className="text-destructive"> — does NOT cover the terms shown here</b>}
+            </p>
+          ))}
+          <p className="text-xs text-muted-foreground">A second phone signed. This does not show who held it.</p>
+        </div>
+      : 'Not signed on a second phone'],
   ];
 
   return (
@@ -178,6 +196,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
             chainLength={chain.length}
             onVerify={() => void check()}
             terms={terms}
+            entries={checkEntries(state.data.entries, chain)}
             maistry={
               job.maistryPhone && attestation
                 ? {
@@ -215,6 +234,19 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
               </Button>
             </div>
           )}
+          {voices.length > 1 && (
+            <section className="text-sm print:hidden">
+              <h2 className="font-bold">இதே பெயரில் உள்ள குரல்கள் / Recordings under the name {job.maistry}</h2>
+              <p className="text-muted-foreground">Listen and judge for yourself. The app does not compare voices.</p>
+              <ul className="flex flex-wrap gap-3">
+                {voices.map((j) => (
+                  <li key={j.id} className="flex items-center gap-1">
+                    {j.site || '—'}{j.confirmedAt ? `, ${day(new Date(j.confirmedAt))}` : ''} {play(j.confirmAudioId!)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <Table className="min-w-xl">
             <TableHeader className="bg-lavender">
               <TableRow className="hover:bg-lavender">
@@ -231,7 +263,20 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
                     problemsFor(r.seq) && 'bg-destructive/10',
                   )}
                 >
-                  <TableCell>{day(r.date)}</TableCell>
+                  <TableCell>
+                    {day(r.date)}
+                    <button
+                      type="button"
+                      className={cn('block text-xs underline print:hidden', wrong === r.id ? 'font-bold text-destructive' : 'text-muted-foreground')}
+                      onClick={() => {
+                        if (wrong !== r.id) return setWrong(r.id);
+                        setWrong(null);
+                        void flow.withdrawEntry(r.id);
+                      }}
+                    >
+                      {wrong === r.id ? 'ஆமா, தவறு / Yes, remove' : 'தவறா? / Wrong?'}
+                    </button>
+                  </TableCell>
                   <TableCell className="whitespace-normal">{r.day === null ? both(r.status === 'to_check' ? 'toCheck' : 'adv') : `${I18N.ta.day[r.day]} / ${DAY_EN[r.day]}`}</TableCell>
                   <TableCell>{r.overtime || ''}</TableCell>
                   <TableCell>{r.earned ? rupees(r.earned) : ''}</TableCell>
@@ -260,6 +305,19 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
               </TableRow>
             </TableFooter>
           </Table>
+          {withdrawn.length > 0 && (
+            <section className="text-sm">
+              <h2 className="font-bold">நீக்கியவை (அழிக்கவில்லை) / Removed from the totals, kept</h2>
+              <ul>
+                {withdrawn.map((e) => (
+                  <li key={e.id} className="flex items-center gap-2 text-muted-foreground">
+                    <s>{day(new Date(e.at))} · {flow.describeEntry(e)}</s>
+                    {e.hasAudio && play(e.id)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <p className="due-line rounded-2xl bg-forest px-4 py-3 text-2xl text-cream print:bg-transparent print:px-0 print:text-foreground">{ta('due')} / Amount due: <b>{rupees(t.due)}</b></p>
           <p className="text-sm text-muted-foreground">Spoken entries are read back to the worker before saving. Where a voice recording is marked, it is kept on the worker&apos;s phone with date and time. Corrected entries are never deleted.</p>
           {/* Say it in words. The column is the claim, so leaving every cell
@@ -267,6 +325,7 @@ export function StatementScreen({ state, lang, flow }: { state: FlowState; lang:
           {recordings === 0
             ? <p className="text-sm text-muted-foreground">No row on this statement carries a recording. Every row is marked <span aria-hidden>—</span> in the {ta('voice')} / {LABELS.voice[2]} column, and the wages here rest on the signed record alone.</p>
             : <p className="text-sm text-muted-foreground">{recordings} of {rows.length} rows carry a recording kept on this phone.</p>}
+          <PrintedSeal chain={chain} />
         </CardContent>
       </Card>
     </main>

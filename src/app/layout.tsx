@@ -6,6 +6,7 @@ import '@fontsource/dm-serif-display';
 import '@fontsource-variable/anek-tamil';
 import '@fontsource-variable/anek-devanagari';
 import './globals.css';
+import { Offline } from '@/components/offline';
 
 export const metadata: Metadata = {
   title: 'Kural Saatchi · குரல் சாட்சி — voice wage record',
@@ -18,7 +19,10 @@ export const viewport: Viewport = { themeColor: '#ffffeb' };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <Offline />
+        {children}
+      </body>
     </html>
   );
 }
