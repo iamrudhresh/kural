@@ -1,0 +1,17 @@
+# Flow side panel (Chrome)
+
+A side panel that sits beside any web page with a form. Dictate into it with Wispr Flow; it reads the
+boxes on the page, reads your answer back, and fills the boxes only after you press **Yes**. It never
+presses Submit, never reads password or file boxes, and keeps nothing once the page is filled.
+
+## Try it
+
+1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose this `extension/` folder.
+2. Open any page with a form, for example `https://kural-saatchi.vercel.app/flow/demo-form` (or `http://localhost:3000/flow/demo-form`).
+3. Click the toolbar icon. Say: *name Kannan Pillai, mobile 98412 34567, age 71, scheme old age pension*.
+4. Hear the read-back, press **Yes, fill**, check the boxes, press the page's own Submit.
+
+The server is set under **Settings** (default `https://kural-saatchi.vercel.app`; a local `http://localhost:3000` works too).
+It calls one stateless route, `POST /api/flow/turn`, which stores nothing.
+
+`page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.

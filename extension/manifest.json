@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Flow side panel",
+  "version": "0.1.0",
+  "description": "Dictate with Wispr Flow beside any form. Flow reads the boxes, reads your answer back, and fills them only after you say yes.",
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
+  "host_permissions": ["https://kural-saatchi.vercel.app/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "Open the Flow side panel" }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Flow side panel</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header>
+    <strong>Flow</strong> <span class="muted">side panel</span>
+  </header>
+  <p class="muted">Click the box and dictate with Wispr Flow. Say the box names you see on the page: "name Kannan, mobile 98412 34567".</p>
+  <p id="boxes" class="muted" aria-live="polite"></p>
+  <textarea id="say" rows="4" aria-label="What goes in the form"></textarea>
+  <div class="row">
+    <button id="send" class="primary">Send</button>
+    <select id="lang" aria-label="Read back in">
+      <option value="en">English</option>
+      <option value="ta">தமிழ்</option>
+      <option value="hi">हिंदी</option>
+    </select>
+  </div>
+  <section id="readback" hidden>
+    <p id="said" class="big" aria-live="polite"></p>
+    <div class="row" id="answer">
+      <button id="yes" class="primary">Yes, fill</button>
+      <button id="no">No</button>
+    </div>
+  </section>
+  <p id="status" class="muted" role="status"></p>
+  <details>
+    <summary>Settings</summary>
+    <label>Flow server <input id="api" type="url" /></label>
+  </details>
+  <footer class="muted">Flow never presses Submit. Passwords and file boxes are never read. Nothing is kept after the page is filled.</footer>
+  <script src="page-form.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
