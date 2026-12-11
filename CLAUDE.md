@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 294 tests
+npm test          # node --test over tests/ and packages/*/test/ — 298 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
 npm run typecheck # tsc --noEmit
 npm run build     # next build

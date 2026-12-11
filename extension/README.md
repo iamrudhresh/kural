@@ -11,7 +11,8 @@ presses Submit, never reads password or file boxes, and keeps nothing once the p
 3. Click the toolbar icon. Say: *name Kannan Pillai, mobile 98412 34567, age 71, scheme old age pension*.
 4. Hear the read-back, press **Yes, fill**, check the boxes, press the page's own Submit.
 
-The server is set under **Settings** (default `https://kural-saatchi.vercel.app`; a local `http://localhost:3000` works too).
+The server is set under **Settings**. Until this branch is merged and deployed, production has no `/api/flow`, so set it to
+`http://localhost:3000` (run `npm run dev`). After deploy, the default `https://kural-saatchi.vercel.app` works.
 It calls one stateless route, `POST /api/flow/turn`, which stores nothing.
 
 `page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.

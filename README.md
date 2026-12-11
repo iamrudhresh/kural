@@ -43,6 +43,7 @@ and `npm test` runs them. Money, dates and phone numbers are read by rules; no m
 - `GET /api/flow/skills` lists skill headers with SHA-256 digests; `GET /api/flow/skills/:id` returns one
   body; `POST /api/flow/turn` runs one stateless turn. Nothing is stored on the server.
 - Write a skill: copy a file in `packages/skills/library/`, run `npm run skills`, then `npm test`.
+- Skill Studio (`/flow/studio`): write a skill on the phone; it is checked as you type and installs only when its examples pass.
 - Chrome side panel: see [extension/README.md](extension/README.md).
 
 ## Run it
