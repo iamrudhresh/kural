@@ -10,7 +10,8 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 243 tests
+npm test          # node --test over tests/ and packages/*/test/ — 294 tests
+npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
 npm run typecheck # tsc --noEmit
 npm run build     # next build
 npm run dev       # next dev
@@ -30,6 +31,10 @@ src/lib/                  browser- and server-side adapters: stt, sarvam, bhashi
 packages/core/            @kural/core  — parser, ledger arithmetic, i18n strings, types
 packages/evidence/        @kural/evidence — canonical encoding, SHA-256, hash chain, device key,
                           DER codec, RFC 3161 timestamping
+packages/skills/          @kural/skills — Flow skill files (library/*.skill.md), YAML subset, router,
+                          extractor, read-back, khata maths. Pure, like core.
+src/features/flow/, src/lib/flow/  /flow screens, on-phone store, connectors, API helpers
+extension/                Chrome side panel (plain JS, not type-checked)
 tests/                    app-level tests
 eval/                     accuracy harness and the 34-case test set
 context/ (outside repo)   private research notes — see ../context/README.md
@@ -64,6 +69,21 @@ off on the live site, and it must stay unable to change rupees or days on its ow
 **`packages/core` must stay free of `window`, `process`, `fetch` and `crypto`.** It imports two
 *types* from `@kural/evidence` (which strips to nothing, so the dependency edge stays acyclic).
 Anything needing a platform API belongs in `src/lib/`.
+
+## Flow skills (finale build, branch feat/flow-skills)
+
+- **A skill never sets money from a model.** Amounts, dates, quantities and phones come from
+  `packages/skills/src/extract.ts` rules. An AI step, if ever added, may fill words only.
+- **Nothing is written before the read-back and yes.** `commit()` in `src/lib/flow/actions.ts` throws
+  on anything but a `ready` turn. The page-form skill fills a form and keeps **no copy**.
+- **Only headers route.** `route()` reads frontmatter; `runTurn()` loads one body. Do not load bodies
+  in UI lists (the hub's "try one" sentences are hard-coded for this reason).
+- **The wage skill hands over, it does not save.** It opens `/?say=...`, and Kural Saatchi reads it
+  back again and seals it after its own yes. Do not add a path that writes a wage entry from Flow.
+- After editing a `.skill.md`, run `npm run skills`; a test fails if the bundle is stale. Skill files
+  are LF-only (`.gitattributes`) because their SHA-256 is shown to users.
+- `extension/page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.
+- API routes under `src/app/api/flow/` import with relative `.ts` paths so `node --test` can load them.
 
 ## The evidence layer
 

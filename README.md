@@ -19,6 +19,32 @@ the widely repeated numbers that do not survive checking.
 
 See **/about** (http://localhost:3000/about) for a visual walkthrough.
 
+## Flow for Small Business (finale build)
+
+Kural Saatchi is now skill #1 of a wider layer: **Flow for Small Business**, at **/flow**.
+Wispr Flow turns speech into words; Flow turns the words into work. A kirana owner says one
+sentence and the right *skill* fills the khata, the bill or the form, reads it back the way the
+owner speaks, and writes it only after a yes.
+
+Five connected layers, each visible on screen for every sentence:
+
+| Layer | What it is | Where |
+|---|---|---|
+| **Channels** | where words arrive: this app (dictate with Wispr Flow, or the mic), the Chrome side panel | `/flow`, `extension/` |
+| **Instructions** | how read-backs speak to you: language, code-mix, respect, length, names | `/flow/profile` |
+| **Skills** | one Markdown file per task; only headers are read to choose, the body loads when chosen | `packages/skills/library/*.skill.md`, `/flow/store` |
+| **Connectors** | where a confirmed entry goes: khata, bill, WhatsApp, CSV, a form, Kural Saatchi | `src/lib/flow/actions.ts` |
+| **Proof** | nothing is saved before the read-back and yes; wages are also sealed by Kural Saatchi | everywhere |
+
+Seven skills ship: `khata`, `sale-bill` and `wage-witness` (small business, the deep track), plus one
+prototype each for civic, health, education and any open form. Every skill carries its own examples,
+and `npm test` runs them. Money, dates and phone numbers are read by rules; no model may set them.
+
+- `GET /api/flow/skills` lists skill headers with SHA-256 digests; `GET /api/flow/skills/:id` returns one
+  body; `POST /api/flow/turn` runs one stateless turn. Nothing is stored on the server.
+- Write a skill: copy a file in `packages/skills/library/`, run `npm run skills`, then `npm test`.
+- Chrome side panel: see [extension/README.md](extension/README.md).
+
 ## Run it
 
 ```bash
@@ -98,8 +124,11 @@ Any older entry can also be marked wrong on the statement. It is kept and listed
 Next.js (App Router), React, TypeScript, Tailwind CSS and shadcn/ui.
 
 ```
-src/app/                      pages (/, /about, /sign, /verify) and API routes (parse, transcribe, timestamp, otp, config, health)
+src/app/                      pages (/, /about, /sign, /verify, /flow/*) and API routes (parse, transcribe, timestamp, otp, config, health, flow/*)
 src/features/wage-record/     the voice flow (controller.ts) and its screens
+src/features/flow/, src/lib/flow/  Flow for Small Business: screens, on-phone store, connectors, API helpers
+packages/skills/              skill files, YAML subset, router, extractor, read-back, khata maths
+extension/                    the Chrome side panel
 src/lib/                      speech, storage, sealing, saved copies and server adapters
 packages/core/                Tamil/Hindi/English parser (no AI key needed), wage maths, strings
 packages/evidence/            hashing, signing, hash chain, timestamps
