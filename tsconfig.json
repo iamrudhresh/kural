@@ -31,6 +31,9 @@
       ],
       "@kural/evidence": [
         "./packages/evidence/src/index.ts"
+      ],
+      "@kural/skills": [
+        "./packages/skills/src/index.ts"
       ]
     },
     "allowImportingTsExtensions": true
