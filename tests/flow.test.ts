@@ -241,6 +241,15 @@ test('the example link never overwrites saved work', async () => {
   assert.equal(again.due(), 12000);
 });
 
+test('a sentence handed over by Flow is read back and saved only after yes', async () => {
+  const p = await demoPhone();
+  await p.flow.init(`?say=${encodeURIComponent('full day today')}&from=flow`);
+  assert.equal(p.due(), 11200, 'nothing is saved by the hand-over itself');
+  assert.ok(p.flow.getState().reply, 'the read-back is shown');
+  await p.flow.yes();
+  assert.equal(p.due(), 12000);
+});
+
 test('a day spoken as yesterday is saved against yesterday', async () => {
   const p = await demoPhone();
   const before = p.flow.getState().data.entries.length;

@@ -38,6 +38,11 @@ const browser: Deps = {
 export function useFlow() {
   const [flow] = useState(() => createFlow(browser));
   const state = useSyncExternalStore(flow.subscribe, flow.getState, () => initialState);
-  useEffect(() => { void flow.init(window.location.search); }, [flow]);
+  useEffect(() => {
+    const search = window.location.search;
+    // A sentence handed over by Flow is used once; a reload must not submit it again.
+    if (new URLSearchParams(search).has('say')) window.history.replaceState(null, '', window.location.pathname);
+    void flow.init(search);
+  }, [flow]);
   return { flow, state };
 }

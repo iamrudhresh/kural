@@ -959,6 +959,14 @@ export function createFlow(deps: Deps) {
       setLang(query.get('lang') === 'hi' ? 'hi' : data.lang || 'ta');
       await loadDemo();
     }
+    // "?say=..." is a sentence handed over by the Flow platform's wage skill. It goes
+    // through the same read-back and yes as anything typed here, so it is sealed only
+    // after the worker confirms it in Kural Saatchi itself.
+    const said = (query.get('say') || '').trim().slice(0, 300);
+    if (said) {
+      if (!state.data.lang) setLang('ta');
+      await api.submitText(said);
+    }
   }
 
   async function reset() {
@@ -969,7 +977,7 @@ export function createFlow(deps: Deps) {
     await store.clearClips();
   }
 
-  return {
+  const api = {
     verify, publicKeys, anchorFor, anchorNow, demoTamper,
     canTamper: () => activeJob()?.maistry === DEMO_MAISTRY && (state.data.chain?.length ?? 0) > 0,
     getState: () => state,
@@ -1025,6 +1033,7 @@ export function createFlow(deps: Deps) {
       voice.play(await store.getClip(id));
     },
   };
+  return api;
 }
 
 export type Flow = ReturnType<typeof createFlow>;

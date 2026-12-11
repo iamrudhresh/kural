@@ -17,7 +17,7 @@ export interface RunInput {
   load: (id: string) => Skill;
   profile: Profile;
   channel: string;
-  context?: RouteContext & { pageFields?: PageField[] };
+  context?: Omit<RouteContext, 'pageFields'> & { pageFields?: PageField[] };
   names?: string[];
   now?: Date;
 }
