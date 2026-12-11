@@ -5,7 +5,8 @@ import type { Lang } from '@kural/core';
 
 const CHOICES: { code: Lang; name: string; english: string }[] = [
   { code: 'ta', name: 'தமிழ்', english: 'Tamil' },
-  { code: 'hi', name: 'हिंदी', english: 'Hindi' },
+  { code: 'hi', name: 'हिन्दी', english: 'Hindi' },
+  { code: 'en', name: 'English', english: 'English' },
 ];
 
 /** First run: choose a language. */

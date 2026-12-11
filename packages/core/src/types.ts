@@ -4,7 +4,11 @@
 // stays free of crypto at runtime - the import strips to nothing.
 import type { Anchor, PublicKeyJwk, Sealed, SignedAttestation } from '@kural/evidence';
 
-export type Lang = 'ta' | 'hi';
+/** Interface language. */
+export type Lang = 'ta' | 'hi' | 'en';
+
+/** Recognition profile. Mixed profiles select Sarvam's code-mix mode. */
+export type SpeechMode = 'ta' | 'ta-en' | 'hi' | 'hi-en' | 'en';
 
 export type Intent =
   | 'new_job' | 'daily_entry' | 'payment' | 'balance' | 'statement' | 'undo' | 'yes' | 'no' | 'unknown';
@@ -83,6 +87,8 @@ export interface Entry {
 
 export interface AppData {
   lang: Lang | null;
+  /** Persisted independently from the interface language. Older copies omit it. */
+  speechMode?: SpeechMode;
   jobs: Job[];
   activeJobId: string | null;
   /** As typed, for the printout. Not sealed: it labels the record, nothing more. */

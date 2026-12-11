@@ -21,7 +21,7 @@ export function MaistryCard({ state, lang, flow }: { state: FlowState; lang: Lan
     <Card id="maistryBox">
       <CardContent className="space-y-3">
         <L k="maistryConfirm" lang={lang} className="text-lg font-bold" />
-        <p className="text-muted-foreground">“{job?.maistry}: {lang === 'hi' ? 'हाँ,' : 'ஆமா,'} {job?.rate}”</p>
+        <p className="text-muted-foreground">“{job?.maistry}: {lang === 'hi' ? 'हाँ,' : lang === 'en' ? 'Yes,' : 'ஆமா,'} {job?.rate}”</p>
         <div className="grid grid-cols-2 gap-3">
           <Button id="maistryRec" disabled={left !== null} onClick={flow.recordMaistry} className="h-auto py-3 text-lg font-bold">
             {left === null ? <L k="recordMaistry" lang={lang} /> : <span>● {left}s</span>}

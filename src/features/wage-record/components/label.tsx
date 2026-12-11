@@ -15,8 +15,8 @@ export function L({ k, lang, className }: { k: LabelKey; lang: Lang; className?:
   const [ta, hi, en] = LABELS[k];
   return (
     <span className={cn('flex flex-col leading-tight', className)}>
-      <span lang={lang}>{lang === 'ta' ? ta : hi}</span>
-      <span lang="en" className="text-[0.8em] font-normal opacity-90">{en}</span>
+      <span lang={lang}>{lang === 'ta' ? ta : lang === 'hi' ? hi : en}</span>
+      {lang !== 'en' && <span lang="en" className="text-[0.8em] font-normal opacity-90">{en}</span>}
     </span>
   );
 }

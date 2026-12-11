@@ -76,7 +76,9 @@ Any older entry can also be marked wrong on the statement. It is kept and listed
 - **Noise / nothing heard:** "Hold the phone close and say it again." The audio is still kept, marked *to check*.
 - **Two failures in a row:** big buttons appear (Full day / Half day / No work), an overtime stepper and a number pad, pre-filled with whatever was heard.
 - **Wrong read-back:** say "illa" / "nahi". Two "no"s open the buttons.
-- **Mixed language:** Tamil script, romanised Tamil, Devanagari, romanised Hindi and English work in one sentence. Number words like *irunooru*, *இருநூறு*, *do sau* and *two hundred* all become 200.
+- **Spoken language:** choose Tamil, Tanglish (Tamil-English), Hindi, Hinglish (Hindi-English), or English independently of the screen language. Tanglish and Hinglish request Sarvam's code-mix mode when Sarvam is configured; browser recognition and other providers may behave differently. The app reads interpreted fields back and only saves after confirmation.
+- **Parser coverage is not speech accuracy:** the reference-text evaluation checks extraction from prepared sentences. It does not measure microphone or speech-recognition accuracy. To measure real audio, record cases under `eval/recordings/` and run `npm run accuracy -- --audio`; get consent before recording people.
+- **Mixed language:** Tamil script, romanised Tamil, Devanagari, romanised Hindi and English can occur in parser inputs. Number words like *irunooru*, *இருநூறு*, *do sau* and *two hundred* are covered by parser examples; the spoken result still needs read-back confirmation.
 - **Misheard names:** "Murukan" is matched to the saved "Murugan" by sound, and the app asks "Murugan, right?"
 - **Odd values:** a rate outside ₹300–2,000, overtime over 6 hours, or an advance bigger than the amount due is flagged in the read-back.
 - **No Tamil/Hindi voice installed:** every reply is also shown as large text.

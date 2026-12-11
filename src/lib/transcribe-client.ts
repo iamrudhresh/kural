@@ -24,6 +24,7 @@ export async function transcribeClip(
   lang: string,
   fetcher: Fetcher = fetch,
   timeoutMs = 6000,
+  mode?: 'codemix',
 ): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -34,6 +35,7 @@ export async function transcribeClip(
       body: JSON.stringify({
         audio: base64(new Uint8Array(await audio.arrayBuffer())),
         lang,
+        ...(mode ? { mode } : {}),
         audioFormat: audioFormatOf(audio.type),
       }),
       signal: controller.signal,

@@ -1,7 +1,7 @@
 // Voice in and out.
 // The recording is also sent to our server for Indian-language recognition; the
 // browser's result is the fallback, and its end-of-speech detection stops the mic.
-// Listening: the browser's speech recognition (Chrome supports ta-IN and hi-IN, no key needed),
+// Listening: the browser's speech recognition (Chrome supports locale-specific input, no key needed),
 // while the same microphone is recorded so the worker's own voice is kept as evidence.
 // Speaking: the browser's text-to-speech; if no Tamil/Hindi voice is installed, text only.
 
@@ -16,7 +16,7 @@ export interface ListenResult {
 
 export interface Voice {
   canListen(): boolean;
-  listen(lang: string): Promise<ListenResult>;
+  listen(lang: string, mode?: 'codemix'): Promise<ListenResult>;
   recordClip(seconds: number): Promise<Blob | null>;
   speak(text: string, lang: string): Promise<boolean>;
   play(blob: Blob | null): void;
@@ -47,7 +47,7 @@ function toBlob(chunks: Blob[], recorder: MediaRecorder | null) {
 }
 
 /** Listen once and return what was heard together with the recording. */
-async function listen(lang: string): Promise<ListenResult> {
+async function listen(lang: string, mode?: 'codemix'): Promise<ListenResult> {
   let stream: MediaStream | null = null;
   let recorder: MediaRecorder | null = null;
   const chunks: Blob[] = [];
@@ -68,7 +68,7 @@ async function listen(lang: string): Promise<ListenResult> {
       const done = async () => {
         stream?.getTracks().forEach((t) => t.stop());
         const audio = toBlob(chunks, recorder);
-        const server = audio ? await transcribeClip(audio, lang) : null;
+        const server = audio ? await transcribeClip(audio, lang, fetch, 6000, mode) : null;
         const transcript = bestHearing(server, result.transcript);
         resolve(transcript ? { transcript, error: null, audio } : { ...result, audio });
       };

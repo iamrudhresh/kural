@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useFlow } from '../use-flow';
 import { AppHeader } from './app-header';
 import { CountersignCard } from './countersign-card';
@@ -11,6 +12,7 @@ import { StatementScreen } from './statement-screen';
 export function KuralApp() {
   const { flow, state } = useFlow();
   const lang = state.data.lang || 'ta';
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   return (
     <>
       <AppHeader lang={state.data.lang} onLang={flow.setLang} />

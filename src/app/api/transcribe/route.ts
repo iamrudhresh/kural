@@ -28,6 +28,10 @@ export async function POST(request: Request) {
 
   const audio = typeof body.audio === 'string' ? body.audio : '';
   const lang = typeof body.lang === 'string' ? body.lang : '';
+  if (body.mode !== undefined && body.mode !== 'codemix') {
+    return Response.json({ error: 'Unsupported recognition mode' }, { status: 400 });
+  }
+  const mode = body.mode === 'codemix' ? 'codemix' : undefined;
   if (!audio) return Response.json({ error: 'No audio sent' }, { status: 400 });
   if (!lang) return Response.json({ error: 'No language sent' }, { status: 400 });
 
@@ -37,7 +41,7 @@ export async function POST(request: Request) {
       lang,
       audioFormat: typeof body.audioFormat === 'string' ? body.audioFormat : undefined,
       samplingRate: typeof body.samplingRate === 'number' ? body.samplingRate : undefined,
-      mode: typeof body.mode === 'string' ? body.mode : undefined,
+      mode,
     });
     return Response.json(
       { text: result.text, engine: result.engine, detail: result.detail },

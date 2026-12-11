@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { hasEntryOn } from '@kural/core';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@kural/core';
+import type { SpeechMode } from '@kural/core';
 import type { Flow, FlowState } from '../controller';
 import { dateTime } from '../format';
 import { FallbackPad, MaistryCard, TypeBox } from './helpers';
@@ -87,10 +88,31 @@ export function HomeScreen({ state, lang, flow }: { state: FlowState; lang: Lang
   const jobId = state.data.activeJobId;
   const needsToday = Boolean(jobId) && state.mode === 'idle' && !state.todayDismissed
     && !hasEntryOn(state.data.entries, jobId!, Date.now());
+  const speechMode = state.data.speechMode || (lang === 'hi' ? 'hi' : lang === 'en' ? 'en' : 'ta');
+  const speechChoices: { code: SpeechMode; label: string; native: string }[] = [
+    { code: 'ta', label: 'Tamil', native: 'தமிழ்' },
+    { code: 'ta-en', label: 'Tanglish', native: 'தமிழ் + English' },
+    { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+    { code: 'hi-en', label: 'Hinglish', native: 'हिन्दी + English' },
+    { code: 'en', label: 'English', native: 'English' },
+  ];
 
   return (
     <main id="viewHome" className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4 pb-10">
       <JobSummary data={state.data} lang={lang} flow={flow} canAttest={canAttest} />
+
+      <section aria-labelledby="speechModeTitle" className="rounded-2xl border-2 border-foreground bg-card p-3">
+        <h2 id="speechModeTitle" className="font-bold">Spoken language / बोलने की भाषा / பேசும் மொழி</h2>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Spoken language">
+          {speechChoices.map((choice) => (
+            <Button key={choice.code} type="button" size="sm" variant={speechMode === choice.code ? 'default' : 'outline'}
+              aria-pressed={speechMode === choice.code} onClick={() => flow.setSpeechMode(choice.code)}>
+              <span>{choice.label}</span><span className="ml-1 text-xs opacity-80">{choice.native}</span>
+            </Button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">Mixed modes request code-mixed recognition when the configured speech service supports it. Always check the read-back before saving.</p>
+      </section>
 
       {needsToday && (
         <Alert className="flex items-center justify-between gap-3 bg-marigold/30 px-4 py-3">

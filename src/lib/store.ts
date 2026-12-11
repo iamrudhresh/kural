@@ -6,7 +6,7 @@ import { sha256Bytes } from '@kural/evidence';
 
 const KEY = 'kural-saatchi-v1';
 
-export const emptyData = (): AppData => ({ lang: null, jobs: [], activeJobId: null, entries: [] });
+export const emptyData = (): AppData => ({ lang: null, speechMode: 'ta', jobs: [], activeJobId: null, entries: [] });
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -24,7 +24,9 @@ function db() {
 export const browserStore = {
   load(): AppData {
     try {
-      return { ...emptyData(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+      const data = { ...emptyData(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+      if (!['ta', 'ta-en', 'hi', 'hi-en', 'en'].includes(data.speechMode)) data.speechMode = data.lang === 'hi' ? 'hi' : data.lang === 'en' ? 'en' : 'ta';
+      return data;
     } catch {
       return emptyData();
     }

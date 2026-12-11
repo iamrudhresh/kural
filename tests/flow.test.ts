@@ -73,10 +73,11 @@ function phone(
   let next = 0;
   let stored = saved;
   const clips: string[] = [];
+  const listenCalls: Array<{ lang: string; mode?: string }> = [];
   const deps: Deps = {
     voice: {
       canListen: () => speaks,
-      listen: async () => heard.shift() || { error: 'no-speech' },
+      listen: async (lang, mode) => { listenCalls.push({ lang, mode }); return heard.shift() || { error: 'no-speech' }; },
       recordClip: async () => new Blob(['maistry']),
       speak: async () => true,
       play: () => {},
@@ -110,7 +111,7 @@ function phone(
     const job = data.jobs.find((j) => j.id === data.activeJobId)!;
     return totals(job, data.entries).due;
   };
-  return { flow, due, clips, saved: () => stored };
+  return { flow, due, clips, listenCalls, saved: () => stored };
 }
 
 /** A Tamil-speaking phone with the 19-day example loaded. */
@@ -139,6 +140,17 @@ test('past entries are not described as today', () => {
     assert.ok(t.entryParts(entry, t.day[1]).startsWith(today));
     assert.ok(!t.entryParts(entry, t.day[1], false).includes(today));
   }
+});
+
+test('spoken language is independent from the interface language and routes mixed speech', async () => {
+  const p = phone([{ error: 'no-speech' }]);
+  p.flow.setLang('en');
+  p.flow.setSpeechMode('ta-en');
+  await p.flow.micTap();
+  assert.deepEqual(p.listenCalls[0], { lang: 'ta-IN', mode: 'codemix' });
+  assert.equal(p.saved().lang, 'en');
+  assert.equal(p.saved().speechMode, 'ta-en');
+  assert.match(I18N.en.notHeard, /could not hear/i);
 });
 
 test('a spoken day is read back, then saved only after yes', async () => {

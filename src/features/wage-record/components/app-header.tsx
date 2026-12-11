@@ -20,7 +20,7 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <div className="flex rounded-xl border-2 border-foreground p-0.5" role="group" aria-label="Language">
-            {(['ta', 'hi'] as const).map((code) => (
+            {(['ta', 'hi', 'en'] as const).map((code) => (
               <Button
                 key={code}
                 data-lang={code}
@@ -28,11 +28,11 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
                 aria-pressed={lang === code}
                 onClick={() => onLang(code)}
                 className={cn(
-                  'h-8 rounded-lg border-0 px-2.5 text-sm',
+                  'h-8 rounded-lg border-0 px-2 text-sm',
                   lang === code && 'bg-foreground text-background hover:bg-foreground hover:text-background',
                 )}
               >
-                {code === 'ta' ? 'தமிழ்' : 'हिंदी'}
+                {code === 'ta' ? 'தமிழ்' : code === 'hi' ? 'हिंदी' : 'EN'}
               </Button>
             ))}
           </div>

@@ -22,6 +22,17 @@ test('a clip is sent to our own server and the transcript comes back', async () 
   assert.deepEqual(sent!.body, { audio: 'AQID', lang: 'ta-IN', audioFormat: 'webm' });
 });
 
+test('code-mixed profiles ask the server for code-mix recognition', async () => {
+  let body: Record<string, unknown> | null = null;
+  const text = await transcribeClip(clip, 'hi-IN', async (_url, init) => {
+    body = JSON.parse(String(init!.body));
+    return Response.json({ text: 'aaj full day kaam kiya' });
+  }, 6000, 'codemix');
+  assert.equal(text, 'aaj full day kaam kiya');
+  assert.equal(body!.lang, 'hi-IN');
+  assert.equal(body!.mode, 'codemix');
+});
+
 test('an unconfigured, failing or unreachable server gives null, never an error', async () => {
   assert.equal(await transcribeClip(clip, 'ta-IN', async () => new Response('{}', { status: 503 })), null);
   assert.equal(await transcribeClip(clip, 'ta-IN', async () => { throw new Error('offline'); }), null);

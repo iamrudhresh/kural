@@ -7,7 +7,7 @@ import { buildBundle, checkBundle, clipIdFor, fromBase64, readBundle, type Bundl
 import { I18N, LABELS, type LabelKey } from '@kural/core';
 import { checkSpokenRate, totals } from '@kural/core';
 import { emptyData, type Store } from '../../lib/store.ts';
-import type { AppData, Entry, Job, Lang, Place, Understanding } from '@kural/core';
+import type { AppData, Entry, Job, Lang, Place, SpeechMode, Understanding } from '@kural/core';
 import type { ListenResult, Voice } from '../../lib/voice.ts';
 import type { Sealer } from '../../lib/sealer.ts';
 import type { AnchorResult } from '../../lib/anchor.ts';
@@ -131,7 +131,13 @@ export function createFlow(deps: Deps) {
 
   const lang = (): Lang => state.data.lang || 'ta';
   const T = () => I18N[lang()];
-  const plain = (key: LabelKey) => LABELS[key][lang() === 'ta' ? 0 : 1];
+  const plain = (key: LabelKey) => LABELS[key][lang() === 'ta' ? 0 : lang() === 'hi' ? 1 : 2];
+  const speechMode = (): SpeechMode => state.data.speechMode || (lang() === 'hi' ? 'hi' : lang() === 'en' ? 'en' : 'ta');
+  const spokenLanguage = (): 'ta' | 'hi' | 'en' => speechMode().startsWith('ta') ? 'ta' : speechMode().startsWith('hi') ? 'hi' : 'en';
+  const speechProfile = () => {
+    const mode = speechMode();
+    return { lang: mode.startsWith('ta') ? 'ta-IN' : mode.startsWith('hi') ? 'hi-IN' : 'en-IN', mode: mode.endsWith('-en') ? 'codemix' as const : undefined };
+  };
   const activeJob = () => state.data.jobs.find((j) => j.id === state.data.activeJobId) || null;
   const totalsFor = (job: Job) => totals(job, state.data.entries);
 
@@ -307,7 +313,8 @@ export function createFlow(deps: Deps) {
     typed = false;
     const before: Mode = state.mode;
     set({ mode: 'listening', status: 'listening' });
-    const r = await voice.listen(T().speechLang);
+    const profile = speechProfile();
+    const r = await voice.listen(profile.lang, profile.mode);
     // The worker may have pressed Yes or No while we were listening.
     if (before === 'confirm' && !pending) return set({ mode: 'idle', status: 'tap' });
     set({ mode: before, status: 'tap' });
@@ -332,7 +339,7 @@ export function createFlow(deps: Deps) {
     const audioSha256 = await store.putClip(id, audio);
     await addSealedEntry(
       { id, jobId: job.id, at: deps.now(), day: null, overtime_hours: 0, advance: 0, transcript: '', status: 'to_check', hasAudio: !!audioSha256, audioSha256 },
-      { transcript: '', lang: lang(), audioSha256 },
+      { transcript: '', lang: spokenLanguage(), audioSha256 },
     );
   }
 
@@ -343,7 +350,7 @@ export function createFlow(deps: Deps) {
     try {
       r = await deps.parse({
         text,
-        lang: lang(),
+        lang: spokenLanguage(),
         maistries: state.data.jobs.map((j) => j.maistry).filter(Boolean),
         job: job ? { rate: job.rate } : null,
         due: job ? totalsFor(job).due : undefined,
@@ -473,7 +480,7 @@ export function createFlow(deps: Deps) {
       }
       await addSealedJob(job, {
         transcript: p.transcript,
-        lang: lang(),
+        lang: spokenLanguage(),
         audioSha256: job.audioSha256 ?? null,
       });
       await say(t.savedJob);
@@ -494,7 +501,7 @@ export function createFlow(deps: Deps) {
         advance: p.data.advance || 0,
         transcript: p.transcript, status: 'confirmed', hasAudio: !!audioSha256, audioSha256, place: null,
       },
-      { transcript: p.transcript, lang: lang(), audioSha256 },
+      { transcript: p.transcript, lang: spokenLanguage(), audioSha256 },
     );
     void deps.place().then((place) => { if (place) updateEntry(id, { place }); });
     await say(t.savedEntry(job.maistry || '?', totalsFor(job).due));
@@ -571,7 +578,7 @@ export function createFlow(deps: Deps) {
           type: 'attestation',
           payload: { jobId: box.jobId, clipId, by: 'maistry', rate, rateCheck },
           transcript: said,
-          lang: lang(),
+          lang: 'und',
           audioSha256,
           at: new Date(at).toISOString(),
         },
@@ -668,7 +675,7 @@ export function createFlow(deps: Deps) {
             serverKeyId: attested.keyId,
           },
           transcript: null,
-          lang: lang(),
+          lang: 'und',
           audioSha256: null,
           at: new Date(deps.now()).toISOString(),
         },
@@ -855,8 +862,14 @@ export function createFlow(deps: Deps) {
 
   // ---------- Screens and demo data ----------
   function setLang(next: Lang) {
-    persist({ lang: next });
+    const current = speechMode();
+    const mode = state.data.lang ? current : next === 'ta' ? 'ta' : next === 'hi' ? 'hi' : 'en';
+    persist({ lang: next, speechMode: mode });
     set({ view: 'home', status: 'tap' });
+  }
+
+  function setSpeechMode(next: SpeechMode) {
+    persist({ speechMode: next });
   }
 
   /**
@@ -893,7 +906,7 @@ export function createFlow(deps: Deps) {
           type: 'job',
           payload: { jobId: job.id, maistry: job.maistry, site: job.site, rate: job.rate },
           transcript: job.transcript || null,
-          lang: lang(),
+          lang: spokenLanguage(),
           audioSha256: job.audioSha256 ?? null,
           at: new Date(job.createdAt).toISOString(),
         },
@@ -914,7 +927,7 @@ export function createFlow(deps: Deps) {
             advance: entry.advance ?? 0,
           },
           transcript: entry.transcript || null,
-          lang: lang(),
+          lang: 'und',
           audioSha256: entry.audioSha256 ?? null,
           at: new Date(entry.at).toISOString(),
         },
@@ -966,6 +979,7 @@ export function createFlow(deps: Deps) {
     },
     init,
     setLang,
+    setSpeechMode,
     loadDemo,
     reset,
     micTap,

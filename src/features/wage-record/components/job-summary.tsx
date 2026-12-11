@@ -21,7 +21,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
   canAttest?: boolean;
 }) {
   const job = data.jobs.find((j) => j.id === data.activeJobId);
-  const index = lang === 'ta' ? 0 : 1;
+  const index = lang === 'ta' ? 0 : lang === 'hi' ? 1 : 2;
   const [restoreError, setRestoreError] = useState('');
   const signed = standingOf(useCountersignatures(job, data.chain), 'maistry');
 
@@ -34,7 +34,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
             <L k="demoStart" lang={lang} />
           </Button>
           <label className="block text-sm">
-            {index === 0 ? 'பழைய நகலை திரும்ப கொண்டு வா' : 'पुरानी कॉपी वापस लाएँ'} / Restore a saved copy
+            {index === 0 ? 'பழைய நகலை திரும்ப கொண்டு வா' : index === 1 ? 'पुरानी कॉपी वापस लाएँ' : 'Restore a saved copy'}
             <input
               id="restoreFile"
               type="file"
