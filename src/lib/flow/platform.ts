@@ -1,8 +1,8 @@
 // The Flow platform in the browser: the store, the engine, and the connectors,
 // with one listener-based state like Kural Saatchi's controller (no framework state).
 
-import { answer, libraryMetas, loadLibrarySkill, runTurn, TRACK_NAMES } from '@kural/skills';
-import type { PageField, Profile, RunResult, SkillMeta } from '@kural/skills';
+import { answer, checkSkill, libraryMetas, loadLibrarySkill, loadSkill, runTurn, TRACK_NAMES } from '@kural/skills';
+import type { PageField, Profile, RunResult, Skill, SkillMeta } from '@kural/skills';
 import { answerQuery, commit, demoKhata, knownNames, type Effect } from './actions.ts';
 import { loadFlow, saveFlow, type FlowData, type KeyValue } from './store.ts';
 
@@ -40,6 +40,20 @@ export interface TurnOptions {
 
 const SPEECH: Record<string, string> = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' };
 
+// Studio skills, parsed once per text. A stored file that no longer parses is skipped,
+// never allowed to break the built-in skills. Module-level so React can derive the
+// same list from a rendered snapshot (no hydration mismatch) without a platform.
+const parsed = new Map<string, Skill | null>();
+function parseCustom(text: string): Skill | null {
+  if (!parsed.has(text)) {
+    try { parsed.set(text, loadSkill(text, false)); } catch { parsed.set(text, null); }
+  }
+  return parsed.get(text) ?? null;
+}
+export function customSkillsOf(data: FlowData): Skill[] {
+  return data.custom.flatMap((t) => { const s = parseCustom(t); return s ? [s] : []; });
+}
+
 export function createPlatform(deps: PlatformDeps) {
   const now = deps.now ?? (() => Date.now());
   let state: PlatformState = { data: loadFlow(deps.kv), turn: null, history: [] };
@@ -58,9 +72,13 @@ export function createPlatform(deps: PlatformDeps) {
     if (text) void deps.speak?.(text, SPEECH[lang] ?? 'en-IN');
   }
 
+  const customSkills = () => customSkillsOf(state.data);
+  function load(id: string): Skill {
+    return customSkills().find((s) => s.meta.id === id) ?? loadLibrarySkill(id);
+  }
   function installedMetas(): SkillMeta[] {
     const ids = new Set(state.data.installed);
-    return libraryMetas().filter((m) => ids.has(m.id));
+    return [...libraryMetas(), ...customSkills().map((s) => s.meta)].filter((m) => ids.has(m.id));
   }
 
   function finish(turn: Turn) {
@@ -88,7 +106,7 @@ export function createPlatform(deps: PlatformDeps) {
     const result = runTurn({
       text: carried,
       installed: installedMetas(),
-      load: loadLibrarySkill,
+      load,
       profile: state.data.profile,
       channel: opts.channel ?? 'web',
       context: { url: opts.url, pageFields: opts.pageFields, pinned: opts.pinned },
@@ -137,6 +155,22 @@ export function createPlatform(deps: PlatformDeps) {
     },
     uninstall(id: string) {
       setData({ ...state.data, installed: state.data.installed.filter((x) => x !== id) });
+    },
+    customSkills,
+    /** Installs a Studio skill only if it parses and passes its own examples. */
+    addCustom(text: string): { ok: boolean; error?: string } {
+      const check = checkSkill(text, libraryMetas(), new Date(now()));
+      if (!check.ok) return { ok: false, error: check.error };
+      if (!check.allPass) return { ok: false, error: 'Its own examples do not pass yet.' };
+      const id = check.skill.meta.id;
+      // A newer version replaces the old one with the same id; unreadable files are dropped.
+      const custom = [...state.data.custom.filter((t) => { const s = parseCustom(t); return s && s.meta.id !== id; }), text];
+      setData({ ...state.data, custom, installed: [...new Set([...state.data.installed, id])] });
+      return { ok: true };
+    },
+    removeCustom(id: string) {
+      const custom = state.data.custom.filter((t) => parseCustom(t)?.meta.id !== id);
+      setData({ ...state.data, custom, installed: state.data.installed.filter((x) => x !== id) });
     },
     setProfile(patch: Partial<Profile>) {
       setData({ ...state.data, profile: { ...state.data.profile, ...patch } });

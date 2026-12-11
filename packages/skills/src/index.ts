@@ -15,3 +15,4 @@ export * from './page.ts';
 export * from './run.ts';
 export * from './registry.ts';
 export { LIBRARY, type LibraryFile } from './library.generated.ts';
+export * from './studio.ts';

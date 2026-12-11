@@ -4,6 +4,7 @@ import { Check, FileText, Plus, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { CHANNELS, CONNECTORS, TRACKS, TRACK_NAMES, libraryMetas } from '@kural/skills';
 import { Button } from '@/components/ui/button';
+import { customSkillsOf } from '@/lib/flow/platform';
 import { usePlatform } from '@/features/flow/use-platform';
 import { cn } from '@/lib/utils';
 
@@ -80,6 +81,17 @@ export default function SkillStore() {
           </section>
         );
       })}
+
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-foreground bg-lavender p-4">
+        <div>
+          <h2 className="font-heading text-xl font-bold">Write your own</h2>
+          <p className="text-sm">A tailor, a mandi agent or a CA can add a task as one file. It installs only when its own examples pass.</p>
+          {customSkillsOf(state.data).length > 0 && (
+            <p className="mt-1 text-sm font-semibold">On this phone: {customSkillsOf(state.data).map((c) => c.meta.name).join(', ')}</p>
+          )}
+        </div>
+        <Link href="/flow/studio" className="rounded-xl border-2 border-foreground bg-foreground px-4 py-2 font-semibold text-background">Open Skill Studio</Link>
+      </section>
 
       <section className="grid gap-6 md:grid-cols-2">
         <div>

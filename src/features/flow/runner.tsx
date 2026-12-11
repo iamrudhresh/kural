@@ -9,6 +9,7 @@ import { browserVoice } from '@/lib/voice';
 import { Button } from '@/components/ui/button';
 import { Wave } from '@/components/wave';
 import { cn } from '@/lib/utils';
+import { customSkillsOf } from '@/lib/flow/platform';
 import { LayerTrace } from './layers';
 import { usePlatform } from './use-platform';
 
@@ -77,7 +78,13 @@ export function Runner() {
   }
 
   const installed = state.data.installed;
-  const tries = installed.flatMap((id) => (TRY[id] ?? []).map((t) => ({ ...t, id })));
+  // Skills written in the Studio are already loaded on this phone; their first example is the hint.
+  const custom = customSkillsOf(state.data);
+  const tries = installed.flatMap((id) => {
+    const own = custom.find((c) => c.meta.id === id);
+    if (own) return own.examples.slice(0, 1).map((e) => ({ say: e.say, note: `${own.meta.name}, yours`, id }));
+    return (TRY[id] ?? []).map((t) => ({ ...t, id }));
+  });
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">

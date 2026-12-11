@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, LayoutGrid, Mic, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, FilePenLine, LayoutGrid, Mic, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 const NAV = [
   { href: '/flow', label: 'Speak', ta: 'பேசு', icon: Mic },
   { href: '/flow/store', label: 'Skills', ta: 'திறன்கள்', icon: LayoutGrid },
+  { href: '/flow/studio', label: 'Studio', ta: 'உருவாக்கு', icon: FilePenLine },
   { href: '/flow/profile', label: 'Instructions', ta: 'அறிவுரை', icon: SlidersHorizontal },
   { href: '/flow/khata', label: 'Books', ta: 'கணக்கு', icon: BookOpen },
 ];
@@ -42,9 +43,9 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="flex-1 pt-5">{children}</main>
-      {/* On a phone the four places sit under the thumb. */}
+      {/* On a phone the five places sit under the thumb. */}
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-card pb-[env(safe-area-inset-bottom)] sm:hidden" aria-label="Flow">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-5">
           {NAV.map((n) => (
             <Link
               key={n.href}

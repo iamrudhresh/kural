@@ -28,6 +28,8 @@ export interface FlowData {
   bills: Bill[];
   records: FlowRecord[];
   activity: Activity[];
+  /** Skill files written in the Skill Studio, as text. Checked again every time they load. */
+  custom: string[];
 }
 
 export const emptyFlowData = (): FlowData => ({
@@ -37,6 +39,7 @@ export const emptyFlowData = (): FlowData => ({
   bills: [],
   records: [],
   activity: [],
+  custom: [],
 });
 
 /** The storage the store needs: localStorage in the browser, a Map in tests. */
@@ -62,6 +65,7 @@ export function loadFlow(kv: KeyValue | null): FlowData {
       bills: Array.isArray(d.bills) ? d.bills : [],
       records: Array.isArray(d.records) ? d.records : [],
       activity: Array.isArray(d.activity) ? d.activity.slice(0, 50) : [],
+      custom: Array.isArray(d.custom) ? d.custom.filter((t) => typeof t === 'string').slice(0, 20) : [],
     };
   } catch {
     // A damaged entry must not lock the shopkeeper out; start clean and keep going.

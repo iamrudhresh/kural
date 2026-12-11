@@ -290,3 +290,24 @@ test('page form: the any-form skill is used when an open form matches no other s
   const short = turn('name Kannan, mobile 9841234567', { length: 'short' }, { pageFields: FORM });
   assert.match(short.say, /Full name: Kannan\. Mobile number: 98412 34567\. Shall/, 'short never empties a form read-back');
 });
+
+// ---------- Skill Studio ----------
+
+test('studio: the starter skill parses, routes among the library and passes its own examples', async () => {
+  const { checkSkill, STUDIO_TEMPLATE } = await import('../src/index.ts');
+  const r = checkSkill(STUDIO_TEMPLATE, libraryMetas(), NOW);
+  assert.ok(r.ok);
+  assert.ok(r.allPass, JSON.stringify(r.examples));
+  assert.deepStrictEqual(r.warnings, []);
+});
+
+test('studio: errors name the line; built-in ids are refused; failing examples are reported field by field', async () => {
+  const { checkSkill, STUDIO_TEMPLATE } = await import('../src/index.ts');
+  const tab = checkSkill(STUDIO_TEMPLATE.replace('name: Tailor order', 'name: Tailor order\n\tbad: 1'));
+  assert.ok(!tab.ok && tab.line === 3, JSON.stringify(tab));
+  const clash = checkSkill(STUDIO_TEMPLATE.replace('id: tailor-order', 'id: khata'));
+  assert.ok(!clash.ok && /built-in/.test(clash.error));
+  const wrong = checkSkill(STUDIO_TEMPLATE.replace('amount: 450}', 'amount: 999}'));
+  assert.ok(wrong.ok && !wrong.allPass);
+  assert.deepStrictEqual(wrong.examples[0].wrong, [{ key: 'amount', expected: 999, got: 450 }]);
+});

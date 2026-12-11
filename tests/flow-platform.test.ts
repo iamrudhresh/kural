@@ -143,3 +143,29 @@ test('csv export covers khata, bills and other records', () => {
   assert.match(csv.text, /khata/);
   assert.match(csv.text, /bill #1/);
 });
+
+test('studio: a skill written on the phone is installed only when its examples pass, then routes like any other', async () => {
+  const { STUDIO_TEMPLATE } = await import('@kural/skills');
+  const { p, kv } = phone();
+  assert.strictEqual(p.addCustom(STUDIO_TEMPLATE.replace('amount: 450}', 'amount: 1}')).ok, false);
+  assert.deepStrictEqual(p.getState().data.custom, []);
+  assert.deepStrictEqual(p.addCustom(STUDIO_TEMPLATE), { ok: true });
+  const t = p.say('Lakshmi blouse stitching, 450 rupees, ready Saturday');
+  assert.strictEqual(t?.result.skill?.id, 'tailor-order');
+  p.say('yes');
+  assert.strictEqual(p.getState().data.records[0].values.amount, 450);
+  assert.strictEqual(loadFlow(kv).custom.length, 1, 'kept on the phone');
+  p.addCustom(STUDIO_TEMPLATE.replace('version: 0.1.0', 'version: 0.2.0'));
+  assert.strictEqual(p.getState().data.custom.length, 1, 'a new version replaces the old');
+  p.removeCustom('tailor-order');
+  assert.deepStrictEqual(p.getState().data.custom, []);
+  assert.ok(!p.getState().data.installed.includes('tailor-order'));
+});
+
+test('studio: a damaged stored skill is skipped and the built-ins keep working', () => {
+  const kv = memoryKV();
+  saveFlow(kv, { ...emptyFlowData(), custom: ['not a skill'] });
+  const p = createPlatform({ kv, now: () => NOW });
+  p.setProfile({ readbackLang: 'en' });
+  assert.strictEqual(p.say('Selvi kadan 300 rupees')?.result.skill?.id, 'khata');
+});
