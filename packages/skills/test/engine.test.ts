@@ -79,7 +79,8 @@ test('library: every shipped skill loads, one track each at least, ids unique', 
 });
 
 test('library: the generated bundle matches the .skill.md files and their digests', () => {
-  const file = readFileSync(join(here, '..', 'src', 'library.generated.ts'), 'utf8');
+  // Normalised, so a Windows checkout with CRLF endings is not mistaken for a stale bundle.
+  const file = readFileSync(join(here, '..', 'src', 'library.generated.ts'), 'utf8').replace(/\r\n/g, '\n');
   assert.strictEqual(file, render(), 'library.generated.ts is stale: run `npm run skills`');
   for (const f of LIBRARY) {
     assert.strictEqual(createHash('sha256').update(f.text, 'utf8').digest('hex'), f.sha256, f.file);

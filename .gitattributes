@@ -1,0 +1,2 @@
+# Skill files and their generated bundle are compared byte for byte (digests), so keep LF everywhere.
+packages/skills/** text eol=lf
