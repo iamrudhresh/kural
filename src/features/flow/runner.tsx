@@ -1,0 +1,251 @@
+'use client';
+
+import { ArrowRight, Check, Mic, RotateCcw, Send, ShieldCheck, X } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { rupees } from '@kural/skills';
+import type { Turn } from '@/lib/flow/platform';
+import { browserVoice } from '@/lib/voice';
+import { Button } from '@/components/ui/button';
+import { Wave } from '@/components/wave';
+import { cn } from '@/lib/utils';
+import { LayerTrace } from './layers';
+import { usePlatform } from './use-platform';
+
+// Sentences to try, one per skill. Kept here rather than read from the skill bodies,
+// so showing them does not load every skill (which would defeat progressive loading).
+const TRY: Record<string, { say: string; note: string }[]> = {
+  khata: [
+    { say: 'Murugan 2 kilo arisi, ennai, 340 rupees, Friday tharuvaan', note: 'Tanglish khata' },
+    { say: 'Selvi akka 500 rupees koduthaanga', note: 'a payment' },
+    { say: 'How much does Murugan owe?', note: 'a question' },
+  ],
+  'sale-bill': [{ say: 'Ek kilo dal aur tel becha, 260 rupaye, GPay', note: 'Hinglish bill' }],
+  'wage-witness': [{ say: 'இன்னைக்கு முழு நாள், 200 அட்வான்ஸ்', note: 'Tamil wage day' }],
+  'civic-grievance': [{ say: 'No water in ward 12 for 3 days, call 9841234567', note: 'civic' }],
+  'symptom-intake': [{ say: 'Fever since 3 days, age 34', note: 'health desk' }],
+  'spoken-quiz': [{ say: 'Kavya answer 42', note: 'classroom' }],
+};
+
+const LISTEN: Record<string, string> = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' };
+
+function ValueRows({ turn }: { turn: Turn }) {
+  const fields = Object.entries(turn.result.values);
+  if (!fields.length) return null;
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      {fields.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-muted-foreground">{k.replace(/_/g, ' ')}</dt>
+          <dd className="font-semibold">
+            {typeof v === 'number' && /amount|advance|rate/.test(k) ? rupees(v) : String(v)}
+            {turn.result.sources[k] && <span className="ml-2 text-xs font-normal text-muted-foreground">· {turn.result.sources[k]}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Runner() {
+  const [state, platform] = usePlatform();
+  const [text, setText] = useState('');
+  const [listening, setListening] = useState(false);
+  const [note, setNote] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  const turn = state.turn;
+  const lang = state.data.profile.readbackLang;
+
+  function send(value = text) {
+    if (!platform || !value.trim()) return;
+    platform.say(value);
+    setText('');
+    setNote('');
+  }
+
+  async function mic() {
+    if (!browserVoice.canListen()) {
+      setNote('This browser cannot listen. Dictate into the box with Wispr Flow instead.');
+      box.current?.focus();
+      return;
+    }
+    setListening(true);
+    const heard = await browserVoice.listen(LISTEN[lang] ?? 'en-IN', 'codemix');
+    setListening(false);
+    if (heard.transcript) send(heard.transcript);
+    else setNote(heard.error === 'not-allowed' ? 'The microphone is blocked for this site.' : 'Nothing was heard. Try again, or type.');
+  }
+
+  const installed = state.data.installed;
+  const tries = installed.flatMap((id) => (TRY[id] ?? []).map((t) => ({ ...t, id })));
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
+      <section aria-label="Speak" className="grid content-start gap-4">
+        <div className="rounded-2xl border-2 border-foreground bg-card p-4 shadow-hard">
+          <label htmlFor="flow-say" className="font-heading text-lg font-bold">
+            Say it once
+            <span className="ml-2 text-sm font-normal text-muted-foreground">ஒரு முறை சொல்லுங்கள் · एक बार बोलिए</span>
+          </label>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Click the box and dictate with <strong>Wispr Flow</strong> (hold your Flow key), tap the mic, or type. Any language, mixed is fine.
+          </p>
+          <textarea
+            id="flow-say"
+            ref={box}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+            rows={3}
+            placeholder="Murugan 2 kilo arisi, 340 rupees, Friday tharuvaan"
+            className="mt-3 w-full resize-none rounded-xl border-2 border-foreground bg-background px-3 py-2 text-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="lg" onClick={() => send()} disabled={!text.trim()} className="h-11 px-4">
+              <Send aria-hidden /> Send
+            </Button>
+            <Button size="lg" variant="voice" onClick={mic} aria-pressed={listening} className="h-11 px-4">
+              {listening ? <Wave live className="h-5" /> : <Mic aria-hidden />} {listening ? 'Listening' : 'Mic'}
+            </Button>
+            {note && <span className="text-sm text-muted-foreground" role="status">{note}</span>}
+          </div>
+          {tries.length > 0 && (
+            <div className="mt-4">
+              <div className="text-xs font-semibold text-muted-foreground">Try one</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {tries.map((t) => (
+                  <button
+                    key={t.say}
+                    type="button"
+                    onClick={() => send(t.say)}
+                    className="rounded-full border-2 border-foreground bg-background px-3 py-1 text-left text-sm hover:bg-lavender"
+                  >
+                    {t.say} <span className="text-xs text-muted-foreground">· {t.note}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {turn && <TurnCard turn={turn} />}
+
+        {!turn && (
+          <div className="rounded-2xl border-2 border-dashed border-border p-4 text-sm text-muted-foreground">
+            The read-back appears here. Nothing is written to your books until you say <strong>yes</strong>, <strong>aamaa</strong>, <strong>seri</strong> or <strong>haan</strong>.
+          </div>
+        )}
+
+        {state.data.activity.length > 0 && (
+          <div className="rounded-2xl border-2 border-foreground bg-card p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading font-bold">Saved today</h2>
+              <Link href="/flow/khata" className="text-sm font-semibold underline-offset-4 hover:underline">Open books</Link>
+            </div>
+            <ul className="mt-2 grid gap-1 text-sm">
+              {state.data.activity.slice(0, 5).map((a) => (
+                <li key={a.at} className="flex justify-between gap-3">
+                  <span className="truncate">{a.summary}</span>
+                  <span className="shrink-0 text-muted-foreground">{a.skill}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      <section aria-label="How it was handled" className="grid content-start gap-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-heading text-lg font-bold">Five layers, one sentence</h2>
+          {turn && (
+            <span className="text-xs text-muted-foreground">
+              read {turn.result.loaded.headers} skill headers · loaded {turn.result.loaded.bodies.length || 'no'} body
+            </span>
+          )}
+        </div>
+        <LayerTrace trace={turn?.result.trace ?? null} />
+      </section>
+    </div>
+  );
+}
+
+function TurnCard({ turn }: { turn: Turn }) {
+  const [, platform] = usePlatform();
+  const r = turn.result;
+  const card = useRef<HTMLElement>(null);
+  // The read-back is the moment that matters; on a laptop it starts below the fold.
+  useEffect(() => { card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [turn.heard, turn.phase]);
+  const tone =
+    turn.phase === 'saved' ? 'bg-[#e3f4ea]' : turn.phase === 'readback' ? 'bg-lavender' : turn.phase === 'answered' ? 'bg-[#fff1d6]' : 'bg-card';
+  return (
+    <article ref={card} className={cn('scroll-mt-24 rounded-2xl border-2 border-foreground p-4 shadow-hard', tone)} aria-live="polite">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-full border-2 border-foreground bg-card px-2 py-0.5 font-semibold">{r.skill ? r.skill.name : 'No skill'}</span>
+        {r.skill?.proof === 'seal' && (
+          <span className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-2 py-0.5 font-semibold">
+            <ShieldCheck className="size-3.5" aria-hidden /> sealed in Kural Saatchi
+          </span>
+        )}
+        <span className="text-muted-foreground">heard: “{turn.heard}”</span>
+      </div>
+      <p className="mt-3 font-heading text-2xl leading-snug font-bold" lang={r.sayLang}>{turn.say}</p>
+
+      {turn.phase === 'readback' && (
+        <>
+          <div className="mt-3"><ValueRows turn={turn} /></div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button size="lg" className="h-12 text-base" onClick={() => platform?.confirm()}>
+              <Check aria-hidden /> Yes, save · ஆமா
+            </Button>
+            <Button size="lg" variant="outline" className="h-12 text-base" onClick={() => platform?.reject()}>
+              <X aria-hidden /> No · இல்லை
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Or just say “yes” / “aamaa” / “haan” in the box.</p>
+        </>
+      )}
+
+      {turn.phase === 'asking' && <p className="mt-2 text-sm text-muted-foreground">Answer in the box. It is added to what you said.</p>}
+
+      {turn.phase === 'choose' && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {r.route.candidates.slice(0, 3).map((c) => (
+            <Button key={c.meta.id} variant="outline" onClick={() => platform?.say(turn.heard, { pinned: c.meta.id })}>
+              {c.meta.name}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {turn.phase === 'none' && (
+        <p className="mt-2 text-sm">
+          No installed skill knows this. <Link href="/flow/store" className="font-semibold underline">Add one from the Skill Store</Link>.
+        </p>
+      )}
+
+      {turn.effects.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {turn.effects.map((e) =>
+            e.type === 'share' ? (
+              <a key={e.url} href={e.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-foreground bg-[#25d366]/20 px-3 text-sm font-semibold hover:bg-[#25d366]/35">
+                {e.label} <ArrowRight className="size-4" aria-hidden />
+              </a>
+            ) : e.type === 'handoff' ? (
+              <a key={e.url} href={e.url} className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-foreground bg-foreground px-3 text-sm font-semibold text-background">
+                Open Kural Saatchi to read back and seal <ArrowRight className="size-4" aria-hidden />
+              </a>
+            ) : e.type === 'fill' ? (
+              <span key="fill" className="inline-flex h-10 items-center rounded-xl border-2 border-foreground bg-card px-3 text-sm font-semibold">Form fields ready to fill</span>
+            ) : null,
+          )}
+        </div>
+      )}
+
+      {(turn.phase === 'saved' || turn.phase === 'answered' || turn.phase === 'idle') && (
+        <Button variant="ghost" className="mt-3" onClick={() => platform?.clearTurn()}>
+          <RotateCcw aria-hidden /> Next
+        </Button>
+      )}
+    </article>
+  );
+}

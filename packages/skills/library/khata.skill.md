@@ -8,7 +8,7 @@ author: Flow for Small Business
 description: Write credit and repayments into the shop's khata by voice, and ask who owes what.
 languages: [ta, hi, en]
 triggers:
-  phrases: [khata, kadan, kadana, udhaar, udhar, credit, owe, owes, baaki, baki, paid, took, vaangitan, vaanginaan, vaangina, kuduthan, kuduthaan, koduthaan, kitna, evlo, "le gaya", liya, diya, chukaya, கடன், பாக்கி, வாங்கினான், வாங்கினார், கொடுத்தான், கொடுத்தார், எவ்வளவு, उधार, बाकी, लिया, दिया, कितना]
+  phrases: [khata, kadan, kadana, udhaar, udhar, credit, owe, owes, baaki, baki, paid, took, vaangitan, vaanginaan, vaangina, kuduthan, kuduthaan, koduthaan, koduthaanga, vaanginaanga, eduthaan, eduthaanga, tharuvaan, tharuvaanga, pays, dega, degi, kitna, evlo, "le gaya", liya, diya, chukaya, கடன், பாக்கி, வாங்கினான், வாங்கினார், கொடுத்தான், கொடுத்தார், எவ்வளவு, उधार, बाकी, लिया, दिया, कितना]
   strong: [khata, owe, owes, baaki, baki, kitna, evlo, "how much", பாக்கி, बाकी]
   urls: []
 connectors: [ledger, whatsapp-share, csv-export]

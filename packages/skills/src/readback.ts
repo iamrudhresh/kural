@@ -75,8 +75,18 @@ const CONFIRM: Record<string, string> = {
   'hi.mix.friendly': 'Save kar doon?',
 };
 
-export function confirmQuestion(profile: Profile): string {
+// A form on someone else's page is filled, not saved: Flow keeps no copy of it.
+const CONFIRM_FILL: Record<string, string> = {
+  en: 'Shall I fill the form?',
+  ta: 'படிவத்தில் நிரப்பலாமா?',
+  'ta.mix': 'Form-la fill pannalaama?',
+  hi: 'क्या फ़ॉर्म में भर दूँ?',
+  'hi.mix': 'Form fill kar doon?',
+};
+
+export function confirmQuestion(profile: Profile, act: 'save' | 'fill' = 'save'): string {
   const mix = profile.codeMix && profile.readbackLang !== 'en' ? '.mix' : '';
+  if (act === 'fill') return CONFIRM_FILL[`${profile.readbackLang}${mix}`] ?? CONFIRM_FILL[profile.readbackLang] ?? CONFIRM_FILL.en;
   return CONFIRM[`${profile.readbackLang}${mix}.${profile.honorific}`] ?? CONFIRM['en.respect'];
 }
 
@@ -114,9 +124,12 @@ export function fill(tpl: string, skill: Skill, values: Record<string, Value>, l
 
 export function readBack(skill: Skill, values: Record<string, Value>, profile: Profile): { text: string; lang: Lang } {
   const { text, lang } = template(skill, profile);
-  const body = fill(text, skill, values, lang, profile);
+  const page = skill.meta.engine === 'page';
+  // Every box of a page form is an optional group; "short" would drop them all and
+  // read back nothing. Each box the person filled is read back, whatever the length.
+  const body = fill(text, skill, values, lang, page ? { ...profile, length: 'full' } : profile);
   const greet = profile.name && profile.length === 'full' ? `${profile.name}, ` : '';
-  const said = `${greet}${body} ${confirmQuestion({ ...profile, readbackLang: lang })}`.trim();
+  const said = `${greet}${body} ${confirmQuestion({ ...profile, readbackLang: lang }, page ? 'fill' : 'save')}`.trim();
   return { text: said.charAt(0).toUpperCase() + said.slice(1), lang };
 }
 

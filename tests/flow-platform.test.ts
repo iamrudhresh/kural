@@ -108,6 +108,8 @@ test('platform: an open form is filled only after yes', () => {
   const fill = done?.effects.find((e) => e.type === 'fill');
   assert.ok(fill && fill.type === 'fill');
   assert.deepStrictEqual(fill.values, { f0: 'Kannan', f1: '9841234567' });
+  assert.match(done?.say ?? '', /press Submit yourself/);
+  assert.strictEqual(p.getState().data.records.length, 0, 'no copy of the form is kept');
 });
 
 test('platform: instructions change the read-back immediately', () => {

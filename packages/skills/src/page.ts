@@ -127,12 +127,15 @@ export function extractPage(skill: Skill, text: string, options: ExtractOptions 
       sources[f.key] = `said after "${(f.aliases ?? [])[0] ?? f.key}"`;
     }
   }
-  // When the speaker named fields aloud, a free-text field they did not name stays
-  // empty rather than swallowing the whole sentence.
+  // When the speaker named fields aloud, the words after each name belong to that box.
+  // Boxes they did not name are only filled by words-not-numbers (a choice or a day),
+  // and only from what is left: "mobile 98412 34567" must not also become the age.
   const named = Object.keys(segments).length > 0;
-  const rest = skill.fields.filter((f) => values[f.key] === undefined && !(named && f.type === 'text'));
-  if (rest.length) {
-    const other = extract({ ...skill, fields: rest }, text, options);
+  const rest = skill.fields.filter((f) => values[f.key] === undefined && (!named || f.type === 'choice' || f.type === 'date'));
+  let leftover = text;
+  if (named) for (const said of Object.values(segments)) leftover = leftover.replace(said, ' ');
+  if (rest.length && leftover.trim()) {
+    const other = extract({ ...skill, fields: rest }, leftover, options);
     Object.assign(values, other.values);
     Object.assign(sources, other.sources);
   }

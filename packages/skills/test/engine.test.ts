@@ -286,4 +286,7 @@ test('page form: the any-form skill is used when an open form matches no other s
   assert.strictEqual(r.skill?.id, 'any-form');
   assert.strictEqual(r.status, 'ready');
   assert.match(r.say, /Full name: Kannan\./);
+  assert.match(r.say, /Shall I fill the form\?$/);
+  const short = turn('name Kannan, mobile 9841234567', { length: 'short' }, { pageFields: FORM });
+  assert.match(short.say, /Full name: Kannan\. Mobile number: 98412 34567\. Shall/, 'short never empties a form read-back');
 });

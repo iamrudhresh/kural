@@ -86,6 +86,10 @@ export function commit(data: FlowData, result: RunResult, heard: string, now = D
     message += ` Bill #${bill.no}.`;
     effects.push({ type: 'share', url: whatsapp(billText(bill, data.profile.business)), label: 'Send bill on WhatsApp' });
     summary = `Bill #${bill.no}: ${rupees(bill.amount)} ${bill.mode}`;
+  } else if (skill.engine === 'page') {
+    // The form belongs to the page it is on. Flow fills it and keeps no copy of what was typed.
+    message = result.sayLang === 'ta' ? 'நிரப்பிவிட்டேன். சரிபார்த்து நீங்களே Submit அழுத்துங்கள்.' : result.sayLang === 'hi' ? 'भर दिया। जाँचकर Submit खुद दबाइए।' : 'Filled. Check it, then press Submit yourself.';
+    summary = `Filled a form (${Object.keys(v).length} boxes), kept no copy`;
   } else {
     const r: FlowRecord = { id: id(now), at: now, skill: skill.id, values: v, heard, readback: result.say };
     next = { ...next, records: [...next.records, r] };
