@@ -13,7 +13,7 @@ export default async function SkillFile({ params }: { params: Promise<{ id: stri
   const file = libraryFile(id);
   if (!meta || !file) notFound();
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <Link href="/flow/store" className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">
         <ArrowLeft className="size-4" aria-hidden /> Skill Store
       </Link>

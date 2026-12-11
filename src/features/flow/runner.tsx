@@ -80,8 +80,8 @@ export function Runner() {
   const tries = installed.flatMap((id) => (TRY[id] ?? []).map((t) => ({ ...t, id })));
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-      <section aria-label="Speak" className="grid content-start gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <section aria-label="Speak" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
         <div className="rounded-2xl border-2 border-foreground bg-card p-4 shadow-hard">
           <label htmlFor="flow-say" className="font-heading text-lg font-bold">
             Say it once
@@ -142,10 +142,10 @@ export function Runner() {
               <h2 className="font-heading font-bold">Saved today</h2>
               <Link href="/flow/khata" className="text-sm font-semibold underline-offset-4 hover:underline">Open books</Link>
             </div>
-            <ul className="mt-2 grid gap-1 text-sm">
+            <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 text-sm">
               {state.data.activity.slice(0, 5).map((a) => (
-                <li key={a.at} className="flex justify-between gap-3">
-                  <span className="truncate">{a.summary}</span>
+                <li key={a.at} className="flex min-w-0 justify-between gap-3">
+                  <span className="min-w-0 truncate">{a.summary}</span>
                   <span className="shrink-0 text-muted-foreground">{a.skill}</span>
                 </li>
               ))}
@@ -154,7 +154,7 @@ export function Runner() {
         )}
       </section>
 
-      <section aria-label="How it was handled" className="grid content-start gap-3">
+      <section aria-label="How it was handled" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3">
         <div className="flex items-baseline justify-between">
           <h2 className="font-heading text-lg font-bold">Five layers, one sentence</h2>
           {turn && (

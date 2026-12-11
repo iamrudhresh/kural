@@ -42,7 +42,7 @@ export default function DemoForm() {
   const pending = turn?.phase === 'readback' && turn.result.skill?.id === 'any-form';
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section>
         <p className="inline-block rounded-md bg-marigold/40 px-2 py-0.5 text-xs font-semibold">DEMO FORM · not a government site · nothing is sent anywhere</p>
         <h1 className="mt-2 font-serif text-3xl">Pension application (sample)</h1>

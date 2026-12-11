@@ -43,7 +43,7 @@ export default function Instructions() {
   const preview = useMemo(() => (libraryMetas().some((m) => m.id === 'khata') ? readBack(loadLibrarySkill('khata'), SAMPLE, p).text : ''), [p]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
       <section className="grid content-start gap-5">
         <div>
           <h1 className="font-serif text-4xl">Instructions</h1>

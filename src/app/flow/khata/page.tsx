@@ -28,7 +28,7 @@ export default function Books() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-4xl">Books · கணக்கு</h1>
@@ -40,7 +40,7 @@ export default function Books() {
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-3 gap-2 sm:gap-3">
         <Stat label="Owed to you" ta="வரவேண்டியது" value={rupees(total)} big />
         <Stat label="Customers" ta="வாடிக்கையாளர்" value={String(owed.length)} />
         <Stat label="Bills" ta="பில்கள்" value={String(bills.length)} />
@@ -59,7 +59,7 @@ export default function Books() {
                   <span>
                     <span className="font-heading text-lg font-bold">{b.customer}</span>
                     <span className="block text-sm text-muted-foreground">
-                      took {rupees(b.credit)} · paid {rupees(b.paid)}{b.nextDue ? ` · pays ${b.nextDue}` : ''}
+                      took {rupees(b.credit)} · paid {rupees(b.paid)}{b.nextDue ? ` · pays ${day(new Date(`${b.nextDue}T00:00`).getTime())}` : ''}
                     </span>
                   </span>
                   <span className={cn('font-heading text-2xl font-bold', b.due > 0 ? 'text-destructive' : 'text-forest')}>{rupees(b.due)}</span>
@@ -68,7 +68,7 @@ export default function Books() {
                   <div className="border-t-2 border-foreground p-4">
                     <ul className="grid gap-1 text-sm">
                       {lines.map((e) => (
-                        <li key={e.id} className="grid grid-cols-[4rem_1fr_auto] gap-2">
+                        <li key={e.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-2">
                           <span className="text-muted-foreground">{day(e.at)}</span>
                           <span className="truncate">{e.kind === 'payment' ? 'paid' : e.items || 'credit'} <span className="text-muted-foreground">· “{e.heard}”</span></span>
                           <span className="font-semibold">{e.kind === 'payment' ? '−' : '+'}{rupees(e.amount)}</span>
@@ -130,9 +130,9 @@ export default function Books() {
 
 function Stat({ label, ta, value, big }: { label: string; ta: string; value: string; big?: boolean }) {
   return (
-    <div className={cn('rounded-2xl border-2 border-foreground p-4', big ? 'bg-lavender shadow-hard' : 'bg-card')}>
-      <div className="text-sm font-semibold">{label} <span className="font-normal text-muted-foreground">· {ta}</span></div>
-      <div className={cn('mt-1 font-heading font-bold', big ? 'text-4xl' : 'text-3xl')}>{value}</div>
+    <div className={cn('min-w-0 rounded-2xl border-2 border-foreground p-3 sm:p-4', big ? 'bg-lavender shadow-hard-sm' : 'bg-card')}>
+      <div className="text-xs font-semibold sm:text-sm">{label} <span className="block font-normal text-muted-foreground sm:inline">{ta}</span></div>
+      <div className={cn('mt-1 truncate font-heading font-bold', big ? 'text-2xl sm:text-4xl' : 'text-2xl sm:text-3xl')}>{value}</div>
     </div>
   );
 }

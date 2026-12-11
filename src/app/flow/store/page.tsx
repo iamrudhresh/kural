@@ -15,7 +15,7 @@ export default function SkillStore() {
   const installed = new Set(state.data.installed);
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       <section>
         <h1 className="font-serif text-4xl">Skill Store</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">
