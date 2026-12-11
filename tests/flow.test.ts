@@ -217,7 +217,9 @@ test('speaking: yes is heard after the read-back and the recording is kept', asy
   const audio = new Blob(['x']);
   const p = await demoPhone([{ transcript: 'full day today', error: null, audio }, { transcript: 'aama', error: null, audio }]);
   await p.flow.micTap();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  // The yes is heard on a listen the read-back starts without awaiting it. Wait for
+  // that to land rather than a fixed 20 ms, which failed when the suite ran under load.
+  for (let i = 0; i < 100 && p.due() !== 12000; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(p.due(), 12000);
   assert.equal(p.clips.length, 1);
 });
