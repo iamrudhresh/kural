@@ -21,6 +21,12 @@ export interface RunInput {
   context?: Omit<RouteContext, 'pageFields'> & { pageFields?: PageField[] };
   names?: string[];
   now?: Date;
+  /**
+   * App connectors the user has connected. Built-in connectors always run; an app
+   * runs only if the skill names it and the user connected it. Unset (the stateless
+   * API): the apps that are on by default.
+   */
+  connected?: string[];
 }
 
 /** ready: read back, waiting for yes. query: a question the app answers from its records. */
@@ -154,13 +160,21 @@ export function runTurn(input: RunInput): RunResult {
     detail: `Chosen because ${r.chosen.reasons.join('; ')}. Loaded its body (${skill.fields.length} fields); the other ${installed.length - 1} skills stayed as headers.`,
   });
 
-  const connectors = meta.connectors.filter((id) => connector(id)?.status === 'built');
+  const connectors = meta.connectors.filter((id) => {
+    const c = connector(id);
+    if (!c || c.status !== 'built') return false;
+    if (c.kind === 'built-in') return true;
+    return input.connected ? input.connected.includes(id) : !!c.defaultOn;
+  });
+  const notConnected = meta.connectors
+    .filter((id) => !connectors.includes(id) && connector(id)?.kind === 'app')
+    .map((id) => connector(id)?.name ?? id);
   const query = skill.fields.some((f) =>
     f.type === 'choice' && f.options?.some((o) => o.query && o.value === extraction.values[f.key]));
   if (query && !extraction.missing.length) {
     trace.push({
       layer: 'connector',
-      title: connectors.map((id) => connector(id)?.name ?? id).join(' + ') || 'None',
+      title: connectors.map((id) => connector(id)?.name ?? id).join(', ') || 'Nowhere yet',
       detail: 'A question, not a record: answered from what is already saved. Nothing new is written.',
     });
     trace.push({ layer: 'proof', title: 'Nothing to confirm', detail: 'Questions change nothing, so no read-back is needed.' });
@@ -178,9 +192,9 @@ export function runTurn(input: RunInput): RunResult {
 
   trace.push({
     layer: 'connector',
-    title: connectors.map((id) => connector(id)?.name ?? id).join(' + ') || 'None',
+    title: connectors.map((id) => connector(id)?.name ?? id).join(', ') || 'Nowhere yet',
     detail: status === 'ready'
-      ? `Will run after your yes: ${connectors.map((id) => connector(id)?.description ?? id).join(' ')}`
+      ? `Only after your yes.${notConnected.length ? ` Not connected: ${notConnected.join(', ')}.` : ''}`
       : `Waiting for ${pick(extraction.missing[0].label, 'en').toLowerCase()} before anything runs.`,
   });
   trace.push({

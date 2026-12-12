@@ -33,7 +33,7 @@ Five connected layers, each visible on screen for every sentence:
 | **Channels** | where words arrive: this app (dictate with Wispr Flow, or the mic), the Chrome side panel | `/flow`, `extension/` |
 | **Instructions** | how read-backs speak to you: language, code-mix, respect, length, names | `/flow/profile` |
 | **Skills** | one Markdown file per task; only headers are read to choose, the body loads when chosen | `packages/skills/library/*.skill.md`, `/flow/store` |
-| **Connectors** | where a confirmed entry goes: khata, bill, WhatsApp, CSV, a form, Kural Saatchi | `src/lib/flow/actions.ts` |
+| **Connectors** | where a confirmed entry goes. Built in: khata, bills, form filler, Kural Saatchi's seal. Apps the user connects on `/flow/connectors`: WhatsApp, UPI (scan-to-pay QR), Google Sheets (a row via the user's own Apps Script), Google Calendar, Gmail, Tally (sales-voucher XML), Excel/CSV | `src/lib/flow/actions.ts`, `packages/skills/src/connect.ts` |
 | **Proof** | nothing is saved before the read-back and yes; wages are also sealed by Kural Saatchi | everywhere |
 
 Eight skills ship: `khata`, `sale-bill`, `gst-invoice` and `wage-witness` (small business, the deep

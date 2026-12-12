@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 305 tests
+npm test          # node --test over tests/ and packages/*/test/ — 310 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
 npm run typecheck # tsc --noEmit
 npm run build     # next build
@@ -85,6 +85,11 @@ Anything needing a platform API belongs in `src/lib/`.
 - **Computed fields are rules in code, not formulas in skill files.** `from: computed` + `rule: gst.total`
   points at `RULES` in `packages/skills/src/gst.ts`; they run only once nothing is missing, and the bill
   saves the values that were read back. Do not add an expression language to skill files.
+- **An app connector acts only if the skill names it AND the user connected it** (`connected` in
+  `runTurn`). Every connector only opens a link, shows a QR or downloads a file for the user to send,
+  except Google Sheets, which posts the confirmed row to the user's own Apps Script. UPI cannot move
+  money; never add a path that does. Brand marks are Simple Icons (CC0); UPI and Tally have no public
+  mark, so they get a plain wordmark tile, not a look-alike logo.
 - `extension/page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.
 - API routes under `src/app/api/flow/` import with relative `.ts` paths so `node --test` can load them.
 

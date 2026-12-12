@@ -11,7 +11,7 @@ triggers:
   phrases: [bill, receipt, sold, sale, vithen, vitten, vittom, vithom, becha, bechi, bika, "bill podu", "bill banao", பில், விற்றேன், வித்தேன், बेचा, बिल]
   strong: [bill, sold, becha, bechi, vithen, vitten, receipt, பில், விற்றேன், बेचा, बिल]
   urls: []
-connectors: [bill, whatsapp-share, csv-export]
+connectors: [bill, whatsapp-share, upi, gmail, tally, google-sheets, csv-export]
 permissions: [Saves bills on this phone only, Opens WhatsApp with the bill you have heard]
 proof: confirm
 engine: fields

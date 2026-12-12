@@ -11,7 +11,7 @@ triggers:
   phrases: [gst, invoice, "tax invoice", "gst bill", "gst invoice", igst, cgst, sgst, percent, "plus gst", "gst extra", interstate, जीएसटी]
   strong: [gst, invoice, igst, cgst, sgst, जीएसटी]
   urls: []
-connectors: [bill, whatsapp-share, csv-export]
+connectors: [bill, whatsapp-share, upi, gmail, tally, google-sheets, csv-export]
 permissions: [Saves invoices on this phone only, Opens WhatsApp with the invoice you have heard]
 proof: confirm
 engine: fields

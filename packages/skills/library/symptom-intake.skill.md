@@ -10,7 +10,7 @@ languages: [ta, hi, en]
 triggers:
   phrases: [fever, cough, pain, vomiting, kaichal, kaaichal, jwaram, irumal, vali, bukhar, khansi, dard, saans, doctor, hospital, patient, காய்ச்சல், இருமல், வலி, बुखार, खांसी, दर्द]
   urls: []
-connectors: [csv-export]
+connectors: [google-sheets, csv-export]
 permissions: [Keeps the intake card on this device only]
 proof: confirm
 engine: fields

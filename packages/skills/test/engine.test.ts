@@ -378,3 +378,55 @@ test('computed fields: need a known rule and its inputs, and can never be requir
   const ok = loadSkill(head(`${amount}${rate}- key: x\n  type: money\n  from: computed\n  rule: gst.total\n`));
   assert.strictEqual(ok.fields[2].rule, 'gst.total');
 });
+
+// ---------- App connectors: what they would send, built as plain links and files ----------
+
+test('connect: UPI link, calendar, Gmail and sheet URLs are well formed', async () => {
+  const { upiUrl, validVpa, calendarUrl, gmailUrl, validSheetUrl } = await import('../src/index.ts');
+  assert.ok(validVpa('anbustores@okaxis'));
+  assert.ok(!validVpa('anbu stores@okaxis') && !validVpa('9841234567') && !validVpa('a@b'));
+  assert.strictEqual(upiUrl({ vpa: 'anbustores@okaxis', name: 'Anbu Stores, Madurai', amount: 11800, note: 'Invoice 2026-27/0001' }),
+    'upi://pay?pa=anbustores%40okaxis&pn=Anbu%20Stores%2C%20Madurai&am=11800.00&cu=INR&tn=Invoice%202026-27%2F0001');
+  const cal = new URL(calendarUrl({ title: 'Murugan · Khata', date: '2026-12-18' }));
+  assert.strictEqual(cal.searchParams.get('dates'), '20261218/20261219', 'an all-day event ends the next day');
+  const endOfMonth = new URL(calendarUrl({ title: 't', date: '2026-12-31' }));
+  assert.strictEqual(endOfMonth.searchParams.get('dates'), '20261231/20270101');
+  const mail = new URL(gmailUrl({ subject: 'Bill #1', body: 'Total ₹380' }));
+  assert.strictEqual(mail.searchParams.get('su'), 'Bill #1');
+  assert.strictEqual(mail.searchParams.get('body'), 'Total ₹380');
+  assert.ok(validSheetUrl('https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/exec'));
+  assert.ok(!validSheetUrl('https://example.com/macros/s/AKfycbx1234567890abcdefghij/exec'), 'only Apps Script');
+  assert.ok(!validSheetUrl('https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/dev'), 'only a deployment');
+});
+
+test('connect: Tally vouchers balance, split GST onto their ledgers, and escape text', async () => {
+  const { tallyXml } = await import('../src/index.ts');
+  const at = new Date(2026, 11, 13).getTime();
+  const xml = tallyXml([
+    { no: 1, at, items: 'Tea & sugar <2 kg>', amount: 380, mode: 'upi', heard: 'sold tea' },
+    { no: 2, at, customer: 'Selvi', items: 'cement', amount: 11800, mode: 'credit', heard: 'GST bill',
+      invoice: { no: '2026-27/0001', rate: 18, basis: 'inclusive', supply: 'intra', taxable: 10000, tax: 1800, cgst: 900, sgst: 900 } },
+  ]);
+  assert.match(xml, /<TALLYREQUEST>Import Data<\/TALLYREQUEST>/);
+  assert.match(xml, /<DATE>20261213<\/DATE>/);
+  assert.match(xml, /Tea &amp; sugar &lt;2 kg&gt;/);
+  assert.match(xml, /<VOUCHERNUMBER>2026-27\/0001<\/VOUCHERNUMBER>[\s\S]*<PARTYLEDGERNAME>Selvi<\/PARTYLEDGERNAME>/);
+  assert.match(xml, /<LEDGERNAME>Output CGST<\/LEDGERNAME>\s*<ISDEEMEDPOSITIVE>No<\/ISDEEMEDPOSITIVE>\s*<AMOUNT>900.00<\/AMOUNT>/);
+  // Every voucher balances: debits (negative) and credits sum to zero.
+  for (const v of xml.split('<VOUCHER ').slice(1)) {
+    const sum = [...v.matchAll(/<AMOUNT>(-?[\d.]+)<\/AMOUNT>/g)].reduce((s, m) => s + Number(m[1]) * 100, 0);
+    assert.strictEqual(Math.round(sum), 0);
+  }
+});
+
+test('connect: an app runs only when the skill names it and the user connected it', () => {
+  const said = 'Murugan took rice, 340 rupees, pays Friday';
+  const def = turn(said);
+  assert.deepStrictEqual(def.connectors, ['ledger', 'whatsapp-share', 'csv-export'], 'API default: the apps that are on by default');
+  const none = runTurn({ text: said, installed: libraryMetas(), load: loadLibrarySkill, profile: profile(), channel: 'web', now: NOW, connected: [] });
+  assert.deepStrictEqual(none.connectors, ['ledger'], 'built-ins always run');
+  assert.match(none.trace.find((t) => t.layer === 'connector')?.detail ?? '', /Not connected: WhatsApp, UPI, Google Calendar/);
+  const all = runTurn({ text: said, installed: libraryMetas(), load: loadLibrarySkill, profile: profile(), channel: 'web', now: NOW, connected: ['upi', 'gmail', 'google-calendar'] });
+  assert.deepStrictEqual(all.connectors, ['ledger', 'upi', 'google-calendar'], 'Gmail is connected but the khata skill does not name it');
+  for (const c of CONNECTORS) assert.ok(c.status === 'built', `${c.id} is listed, so it must work`);
+});

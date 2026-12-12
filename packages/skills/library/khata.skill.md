@@ -11,7 +11,7 @@ triggers:
   phrases: [khata, kadan, kadana, udhaar, udhar, credit, owe, owes, baaki, baki, paid, took, vaangitan, vaanginaan, vaangina, kuduthan, kuduthaan, koduthaan, koduthaanga, vaanginaanga, eduthaan, eduthaanga, tharuvaan, tharuvaanga, pays, dega, degi, kitna, evlo, "le gaya", liya, diya, chukaya, கடன், பாக்கி, வாங்கினான், வாங்கினார், கொடுத்தான், கொடுத்தார், எவ்வளவு, उधार, बाकी, लिया, दिया, कितना]
   strong: [khata, owe, owes, baaki, baki, kitna, evlo, "how much", பாக்கி, बाकी]
   urls: []
-connectors: [ledger, whatsapp-share, csv-export]
+connectors: [ledger, whatsapp-share, upi, google-calendar, google-sheets, csv-export]
 permissions: [Saves the khata on this phone only, Opens WhatsApp with a reminder you have heard]
 proof: confirm
 engine: fields

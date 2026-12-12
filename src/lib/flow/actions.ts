@@ -2,12 +2,17 @@
 // and shipped. Effects that touch the outside world (open WhatsApp, fill a form,
 // hand over to Kural Saatchi) are returned for the UI to perform, never performed here.
 
-import { balanceOf, billText, customers, invoiceNumber, reminderText, rupees, toCsv, validGstin } from '@kural/skills';
-import type { Balance, Bill, BillInvoice, KhataEntry, Profile, RunResult, Value } from '@kural/skills';
+import { balanceOf, billText, calendarUrl, customers, gmailUrl, invoiceNumber, payLine, reminderText, rupees, toCsv, upiUrl, validGstin, validVpa } from '@kural/skills';
+import type { Balance, Bill, BillInvoice, KhataEntry, SheetRow, Profile, RunResult, Value } from '@kural/skills';
 import type { FlowData, FlowRecord } from './store.ts';
 
 export type Effect =
-  | { type: 'share'; url: string; label: string }
+  /** A link the user opens: WhatsApp, Gmail, Google Calendar. `app` picks the logo. */
+  | { type: 'share'; url: string; label: string; app?: string }
+  /** A UPI payment request, shown as a QR for the customer to scan. */
+  | { type: 'qr'; text: string; label: string; app: 'upi' }
+  /** One row for the user's own Google Sheet; the UI posts it. */
+  | { type: 'post'; url: string; row: SheetRow; app: 'google-sheets' }
   | { type: 'fill'; values: Record<string, Value> }
   | { type: 'handoff'; url: string }
   | { type: 'download'; filename: string; text: string };
@@ -28,6 +33,24 @@ export function knownNames(data: FlowData): string[] {
 
 export function whatsapp(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/** The shop's UPI ID, if UPI is connected with a valid one. */
+function upiOf(data: FlowData): string | null {
+  const vpa = data.connections.upi?.vpa ?? '';
+  return validVpa(vpa) ? vpa : null;
+}
+
+function upiQr(data: FlowData, amount: number, note: string): Effect | null {
+  const vpa = upiOf(data);
+  if (!vpa || amount <= 0) return null;
+  return { type: 'qr', app: 'upi', label: `Scan to pay ${rupees(amount)}`, text: upiUrl({ vpa, name: data.profile.business || data.profile.name || 'Shop', amount, note }) };
+}
+
+/** A reminder, with the UPI ID written in when UPI is connected. */
+function reminderFor(data: FlowData, b: Balance): string {
+  const vpa = upiOf(data);
+  return reminderText(b, data.profile.business) + (vpa ? `\n${payLine(vpa, b.due)}` : '');
 }
 
 const SAVED: Record<string, string> = {
@@ -70,7 +93,13 @@ export function commit(data: FlowData, result: RunResult, heard: string, now = D
     const b = balanceOf(next.khata, e.customer);
     if (b) {
       message += lang === 'ta' ? ` ${b.customer} பாக்கி ${rupees(b.due)}.` : lang === 'hi' ? ` ${b.customer} का बाकी ${rupees(b.due)}।` : ` ${b.customer} now owes ${rupees(b.due)}.`;
-      if (b.due > 0) effects.push({ type: 'share', url: whatsapp(reminderText(b, data.profile.business)), label: 'Send reminder on WhatsApp' });
+      if (b.due > 0 && result.connectors.includes('whatsapp-share')) {
+        effects.push({ type: 'share', app: 'whatsapp-share', url: whatsapp(reminderFor(data, b)), label: 'Send reminder on WhatsApp' });
+      }
+      if (b.due > 0 && result.connectors.includes('upi')) {
+        const qr = upiQr(data, b.due, `Khata ${b.customer}`);
+        if (qr) effects.push(qr);
+      }
     }
     summary = `${e.customer}: ${e.kind === 'credit' ? '+' : '-'}${rupees(e.amount)}`;
   } else if (result.connectors.includes('bill')) {
@@ -101,7 +130,21 @@ export function commit(data: FlowData, result: RunResult, heard: string, now = D
     }
     next = { ...next, bills: [...next.bills, bill] };
     message += bill.invoice ? ` Invoice ${bill.invoice.no}.` : ` Bill #${bill.no}.`;
-    effects.push({ type: 'share', url: whatsapp(billText(bill, data.profile.business)), label: bill.invoice ? 'Send invoice on WhatsApp' : 'Send bill on WhatsApp' });
+    const vpa = upiOf(data);
+    const text = billText(bill, data.profile.business) + (vpa && bill.mode !== 'credit' && result.connectors.includes('upi') ? `\n${payLine(vpa, bill.amount)}` : '');
+    const what = bill.invoice ? `Invoice ${bill.invoice.no}` : `Bill #${bill.no}`;
+    if (result.connectors.includes('whatsapp-share')) {
+      effects.push({ type: 'share', app: 'whatsapp-share', url: whatsapp(text), label: bill.invoice ? 'Send invoice on WhatsApp' : 'Send bill on WhatsApp' });
+    }
+    // A credit sale is paid later, into the khata; a QR now would ask for money not due.
+    if (result.connectors.includes('upi') && bill.mode !== 'credit') {
+      const qr = upiQr(data, bill.amount, what);
+      if (qr) effects.push(qr);
+    }
+    if (result.connectors.includes('gmail')) {
+      const shop = data.profile.business || 'your shop';
+      effects.push({ type: 'share', app: 'gmail', url: gmailUrl({ subject: `${what} from ${shop}`, body: text }), label: 'Email it with Gmail' });
+    }
     summary = bill.invoice
       ? `Invoice ${bill.invoice.no}: ${rupees(bill.amount)} incl. GST ${rupees(bill.invoice.tax)}`
       : `Bill #${bill.no}: ${rupees(bill.amount)} ${bill.mode}`;
@@ -115,6 +158,23 @@ export function commit(data: FlowData, result: RunResult, heard: string, now = D
   }
 
   if (result.connectors.includes('fill-form')) effects.push({ type: 'fill', values: v });
+  // A due date or a ready date goes on the calendar in one tap.
+  const date = Object.values(v).find((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x));
+  if (date && result.connectors.includes('google-calendar')) {
+    effects.push({ type: 'share', app: 'google-calendar', url: calendarUrl({ title: v.customer === undefined ? skill.name : `${String(v.customer)} · ${skill.name}`, date, details: `${summary}\nSaid: ${heard}` }), label: 'Add to Google Calendar' });
+  }
+  const sheet = data.connections['google-sheets']?.url;
+  if (sheet && result.connectors.includes('google-sheets') && skill.engine === 'fields') {
+    effects.push({
+      type: 'post', app: 'google-sheets', url: sheet,
+      row: {
+        date: new Date(now).toISOString(), skill: skill.name,
+        customer: v.customer === undefined ? '' : String(v.customer),
+        amount: typeof v.total === 'number' ? v.total : typeof v.amount === 'number' ? v.amount : '',
+        details: summary, heard,
+      },
+    });
+  }
   next = { ...next, activity: [{ at: now, skill: skill.id, summary }, ...next.activity].slice(0, 50) };
   return { data: next, message, effects };
 }
@@ -140,9 +200,12 @@ export function answerQuery(data: FlowData, result: RunResult): { say: string; b
     : b.due < 0
       ? (lang === 'ta' ? `${b.customer}-க்கு நீங்கள் ${due} தர வேண்டும்.` : lang === 'hi' ? `${b.customer} को आपको ${due} देने हैं।` : `You owe ${b.customer} ${due}.`)
       : (lang === 'ta' ? `${b.customer} கணக்கு சரியாக உள்ளது.` : lang === 'hi' ? `${b.customer} का हिसाब बराबर है।` : `${b.customer} is all settled.`);
-  const effects: Effect[] = b.due > 0
-    ? [{ type: 'share', url: whatsapp(reminderText(b, data.profile.business)), label: 'Send reminder on WhatsApp' }]
-    : [];
+  const effects: Effect[] = [];
+  if (b.due > 0 && data.connections['whatsapp-share']) {
+    effects.push({ type: 'share', app: 'whatsapp-share', url: whatsapp(reminderFor(data, b)), label: 'Send reminder on WhatsApp' });
+  }
+  const qr = b.due > 0 && data.connections.upi ? upiQr(data, b.due, `Khata ${b.customer}`) : null;
+  if (qr) effects.push(qr);
   return { say, balance: b, effects };
 }
 

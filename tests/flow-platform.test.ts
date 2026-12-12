@@ -163,6 +163,51 @@ test('platform: a GST bill is saved as a numbered invoice with the split that wa
   assert.match(csv.text, /invoice 2026-27\/0001/);
 });
 
+test('connectors: UPI, Gmail, Calendar and Sheets act only once connected, and WhatsApp can be turned off', () => {
+  const { p } = phone();
+  p.setProfile({ business: 'Anbu Stores' });
+  assert.deepStrictEqual(Object.keys(p.getState().data.connections).sort(), ['csv-export', 'whatsapp-share']);
+  assert.deepStrictEqual(p.connect('upi', { vpa: 'not a upi id' }).ok, false);
+  assert.deepStrictEqual(p.connect('google-sheets', { url: 'https://evil.example/exec' }).ok, false);
+  assert.ok(!p.getState().data.connections.upi, 'a refused setup leaves nothing half connected');
+
+  assert.ok(p.connect('upi', { vpa: 'anbustores@okaxis' }).ok);
+  assert.ok(p.connect('gmail').ok);
+  assert.ok(p.connect('google-calendar').ok);
+  assert.ok(p.connect('google-sheets', { url: 'https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/exec' }).ok);
+
+  p.say('Sold 5 kg sugar and 2 packets tea, 380 rupees, GPay');
+  const bill = p.say('yes');
+  const kinds = bill?.effects.map((e) => ('app' in e && e.app) || e.type);
+  assert.deepStrictEqual(kinds, ['whatsapp-share', 'upi', 'gmail', 'google-sheets']);
+  const qr = bill?.effects.find((e) => e.type === 'qr');
+  assert.ok(qr && qr.type === 'qr' && qr.text.startsWith('upi://pay?pa=anbustores%40okaxis&pn=Anbu%20Stores&am=380.00&cu=INR'));
+  const wa = bill?.effects.find((e) => e.type === 'share' && e.app === 'whatsapp-share');
+  assert.ok(wa && wa.type === 'share');
+  assert.match(decodeURIComponent(wa.url), /Pay ₹380 by UPI to anbustores@okaxis/);
+  const row = bill?.effects.find((e) => e.type === 'post');
+  assert.ok(row && row.type === 'post' && row.row.amount === 380 && row.row.skill === 'Quick bill');
+
+  p.say('Murugan took rice, 340 rupees, pays Friday');
+  const khata = p.say('yes');
+  const cal = khata?.effects.find((e) => e.type === 'share' && e.app === 'google-calendar');
+  assert.ok(cal && cal.type === 'share');
+  assert.match(cal.url, /dates=20261218%2F20261219/);
+  assert.ok(khata?.effects.some((e) => e.type === 'qr' && e.label === 'Scan to pay ₹340'));
+
+  p.disconnect('whatsapp-share');
+  p.say('Murugan took oil, 60 rupees'); const quiet = p.say('yes');
+  assert.ok(!quiet?.effects.some((e) => e.type === 'share' && e.app === 'whatsapp-share'), 'disconnected means not offered');
+  p.say('Sold dal 120 rupees on credit to Kannan'); const credit = p.say('yes');
+  assert.ok(!credit?.effects.some((e) => e.type === 'qr'), 'no QR for a credit sale');
+});
+
+test('connectors: an old phone without connections keeps WhatsApp and CSV', () => {
+  const kv = memoryKV();
+  kv.setItem('flow.v1', JSON.stringify({ installed: ['khata'], khata: [] }));
+  assert.deepStrictEqual(Object.keys(loadFlow(kv).connections).sort(), ['csv-export', 'whatsapp-share']);
+});
+
 test('csv export covers khata, bills and other records', () => {
   const { p } = phone();
   p.loadDemo();

@@ -10,7 +10,7 @@ languages: [ta, hi, en]
 triggers:
   phrases: [complaint, grievance, pugaar, pugar, shikayat, problem, leak, pothole, kuppai, kachra, streetlight, saakkadai, naali, "no water", thanni, புகார், குப்பை, சாக்கடை, शिकायत, कचरा, नाली]
   urls: ["*/grievance*", "*/complaint*", "*pgportal*"]
-connectors: [fill-form, csv-export]
+connectors: [fill-form, google-sheets, csv-export]
 permissions: [Fills fields on the complaint page you are on, only after you say yes]
 proof: confirm
 engine: fields

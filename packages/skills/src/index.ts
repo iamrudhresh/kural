@@ -17,3 +17,4 @@ export * from './registry.ts';
 export { LIBRARY, type LibraryFile } from './library.generated.ts';
 export * from './studio.ts';
 export * from './gst.ts';
+export * from './connect.ts';

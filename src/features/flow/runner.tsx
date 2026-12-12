@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Check, Mic, RotateCcw, Send, ShieldCheck, X } from 'lucide-react';
+import { Check, Mic, RotateCcw, Send, ShieldCheck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { rupees } from '@kural/skills';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Wave } from '@/components/wave';
 import { cn } from '@/lib/utils';
 import { customSkillsOf } from '@/lib/flow/platform';
+import { Effects } from './effects';
 import { WhatHappened } from './layers';
 import { usePlatform } from './use-platform';
 
@@ -231,23 +232,7 @@ function TurnCard({ turn }: { turn: Turn }) {
         </p>
       )}
 
-      {turn.effects.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {turn.effects.map((e) =>
-            e.type === 'share' ? (
-              <a key={e.url} href={e.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-foreground bg-[#25d366]/20 px-3 text-sm font-semibold hover:bg-[#25d366]/35">
-                {e.label} <ArrowRight className="size-4" aria-hidden />
-              </a>
-            ) : e.type === 'handoff' ? (
-              <a key={e.url} href={e.url} className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-foreground bg-foreground px-3 text-sm font-semibold text-background">
-                Open Kural Saatchi to read back and seal <ArrowRight className="size-4" aria-hidden />
-              </a>
-            ) : e.type === 'fill' ? (
-              <span key="fill" className="inline-flex h-10 items-center rounded-xl border-2 border-foreground bg-card px-3 text-sm font-semibold">Form fields ready to fill</span>
-            ) : null,
-          )}
-        </div>
-      )}
+      {turn.effects.length > 0 && <Effects effects={turn.effects} />}
 
       {(turn.phase === 'saved' || turn.phase === 'answered' || turn.phase === 'idle') && (
         <Button variant="ghost" className="mt-3" onClick={() => platform?.clearTurn()}>

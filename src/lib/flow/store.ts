@@ -2,7 +2,7 @@
 // instructions, and what the connectors wrote (khata, bills, records).
 // No server copy, as with Kural Saatchi's wage record.
 
-import { DEFAULT_INSTALLED, DEFAULT_PROFILE } from '@kural/skills';
+import { CONNECTORS, DEFAULT_INSTALLED, DEFAULT_PROFILE } from '@kural/skills';
 import type { Bill, KhataEntry, Profile, Value } from '@kural/skills';
 
 /** A confirmed record from a skill that has no book of its own (complaint, intake card, quiz answer). */
@@ -30,7 +30,21 @@ export interface FlowData {
   activity: Activity[];
   /** Skill files written in the Skill Studio, as text. Checked again every time they load. */
   custom: string[];
+  /** App connectors the user connected, with what they gave to connect them. */
+  connections: Record<string, Connection>;
 }
+
+export interface Connection {
+  at: number;
+  /** UPI: the shop's UPI ID. */
+  vpa?: string;
+  /** Google Sheets: the web-app URL of the script in the user's own sheet. */
+  url?: string;
+}
+
+/** Apps that need no account and send nothing by themselves start connected. */
+export const defaultConnections = (): Record<string, Connection> =>
+  Object.fromEntries(CONNECTORS.filter((c) => c.kind === 'app' && c.defaultOn).map((c) => [c.id, { at: 0 }]));
 
 export const emptyFlowData = (): FlowData => ({
   installed: [...DEFAULT_INSTALLED],
@@ -40,6 +54,7 @@ export const emptyFlowData = (): FlowData => ({
   records: [],
   activity: [],
   custom: [],
+  connections: defaultConnections(),
 });
 
 /** The storage the store needs: localStorage in the browser, a Map in tests. */
@@ -66,6 +81,7 @@ export function loadFlow(kv: KeyValue | null): FlowData {
       records: Array.isArray(d.records) ? d.records : [],
       activity: Array.isArray(d.activity) ? d.activity.slice(0, 50) : [],
       custom: Array.isArray(d.custom) ? d.custom.filter((t) => typeof t === 'string').slice(0, 20) : [],
+      connections: d.connections && typeof d.connections === 'object' && !Array.isArray(d.connections) ? d.connections : base.connections,
     };
   } catch {
     // A damaged entry must not lock the shopkeeper out; start clean and keep going.

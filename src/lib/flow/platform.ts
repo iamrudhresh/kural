@@ -1,10 +1,10 @@
 // The Flow platform in the browser: the store, the engine, and the connectors,
 // with one listener-based state like Kural Saatchi's controller (no framework state).
 
-import { answer, checkSkill, libraryMetas, loadLibrarySkill, loadSkill, runTurn, TRACK_NAMES } from '@kural/skills';
+import { answer, checkSkill, connector, libraryMetas, loadLibrarySkill, loadSkill, runTurn, validSheetUrl, validVpa, TRACK_NAMES } from '@kural/skills';
 import type { PageField, Profile, RunResult, Skill, SkillMeta } from '@kural/skills';
 import { answerQuery, commit, demoKhata, knownNames, type Effect } from './actions.ts';
-import { loadFlow, saveFlow, type FlowData, type KeyValue } from './store.ts';
+import { loadFlow, saveFlow, type Connection, type FlowData, type KeyValue } from './store.ts';
 
 export type Phase = 'idle' | 'readback' | 'asking' | 'answered' | 'saved' | 'choose' | 'none';
 
@@ -112,6 +112,7 @@ export function createPlatform(deps: PlatformDeps) {
       context: { url: opts.url, pageFields: opts.pageFields, pinned: opts.pinned },
       names: knownNames(state.data),
       now: new Date(now()),
+      connected: Object.keys(state.data.connections),
     });
 
     if (result.status === 'query') {
@@ -155,6 +156,29 @@ export function createPlatform(deps: PlatformDeps) {
     },
     uninstall(id: string) {
       setData({ ...state.data, installed: state.data.installed.filter((x) => x !== id) });
+    },
+    /**
+     * Connects an app. UPI needs a valid UPI ID and Sheets a deployed Apps Script URL;
+     * a bad value is refused here so a connector can never be half set up.
+     */
+    connect(id: string, config: Omit<Connection, 'at'> = {}): { ok: boolean; error?: string } {
+      const c = connector(id);
+      if (!c || c.kind !== 'app') return { ok: false, error: 'Not an app connector.' };
+      const conn: Connection = { at: now() };
+      if (c.setup === 'upi') {
+        if (!validVpa(config.vpa ?? '')) return { ok: false, error: 'That does not look like a UPI ID (name@bank).' };
+        conn.vpa = (config.vpa ?? '').trim();
+      }
+      if (c.setup === 'sheet') {
+        if (!validSheetUrl(config.url ?? '')) return { ok: false, error: 'Paste the web app URL that ends in /exec.' };
+        conn.url = (config.url ?? '').trim();
+      }
+      setData({ ...state.data, connections: { ...state.data.connections, [id]: conn } });
+      return { ok: true };
+    },
+    disconnect(id: string) {
+      const { [id]: _gone, ...rest } = state.data.connections;
+      setData({ ...state.data, connections: rest });
     },
     customSkills,
     /** Installs a Studio skill only if it parses and passes its own examples. */

@@ -1,10 +1,11 @@
 'use client';
 
-import { Download, MessageCircle, Sparkles, Trash2 } from 'lucide-react';
+import { Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { balances, reminderText, rupees, sameCustomer } from '@kural/skills';
+import { balances, payLine, reminderText, rupees, sameCustomer, tallyXml } from '@kural/skills';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { exportCsv, whatsapp } from '@/lib/flow/actions';
+import { ConnectorLogo } from '@/features/flow/connector-logo';
 import { usePlatform } from '@/features/flow/use-platform';
 import { cn } from '@/lib/utils';
 
@@ -18,13 +19,15 @@ export default function Books() {
   const total = owed.reduce((s, b) => s + Math.max(0, b.due), 0);
   const empty = !khata.length && !bills.length && !records.length;
 
+  const linked = state.data.connections;
+  function save(text: string, filename: string, type: string) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    Object.assign(document.createElement('a'), { href: url, download: filename }).click();
+    URL.revokeObjectURL(url);
+  }
   function download() {
     const e = exportCsv(state.data);
-    if (e.type !== 'download') return;
-    const url = URL.createObjectURL(new Blob([e.text], { type: 'text/csv' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: e.filename });
-    a.click();
-    URL.revokeObjectURL(url);
+    if (e.type === 'download') save(e.text, e.filename, 'text/csv');
   }
 
   return (
@@ -35,7 +38,14 @@ export default function Books() {
           <p className="mt-1 text-muted-foreground">Everything a skill saved after your yes. On this phone only. Nothing is ever rewritten; payments are new lines.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={download} disabled={empty}><Download aria-hidden /> CSV for your accountant</Button>
+          {linked['csv-export'] && (
+            <Button variant="outline" onClick={download} disabled={empty}><ConnectorLogo id="csv-export" size="sm" /> CSV for your accountant</Button>
+          )}
+          {linked.tally && (
+            <Button variant="outline" onClick={() => save(tallyXml(bills), 'flow-sales-vouchers.xml', 'application/xml')} disabled={!bills.length}>
+              <ConnectorLogo id="tally" size="sm" /> Export for Tally
+            </Button>
+          )}
           {!khata.length && <Button variant="voice" onClick={() => platform?.loadDemo()}><Sparkles aria-hidden /> Load a sample week</Button>}
         </div>
       </section>
@@ -75,9 +85,9 @@ export default function Books() {
                         </li>
                       ))}
                     </ul>
-                    {b.due > 0 && (
-                      <a href={whatsapp(reminderText(b, profile.business))} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-10')}>
-                        <MessageCircle aria-hidden /> Polite reminder on WhatsApp
+                    {b.due > 0 && linked['whatsapp-share'] && (
+                      <a href={whatsapp(reminderText(b, profile.business) + (linked.upi?.vpa ? `\n${payLine(linked.upi.vpa, b.due)}` : ''))} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-10')}>
+                        <ConnectorLogo id="whatsapp-share" size="sm" /> Polite reminder on WhatsApp
                       </a>
                     )}
                   </div>

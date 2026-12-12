@@ -120,6 +120,14 @@ export interface ConnectorMeta {
   description: string;
   permissions: string[];
   status: 'built' | 'coming';
+  /** 'built-in' is part of Flow and always on; 'app' is connected by the user on the Connectors page. */
+  kind: 'built-in' | 'app';
+  /** Who makes the product on the other end ("Meta", "Google", "NPCI"), or "Flow" for built-ins. */
+  by: string;
+  /** What the user must give to connect: a UPI ID, or the web-app URL of their own sheet. */
+  setup?: 'upi' | 'sheet';
+  /** On by default on a new phone (needs no account and sends nothing by itself). */
+  defaultOn?: boolean;
 }
 
 export interface ChannelMeta {

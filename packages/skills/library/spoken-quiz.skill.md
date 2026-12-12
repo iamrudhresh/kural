@@ -10,7 +10,7 @@ languages: [ta, hi, en]
 triggers:
   phrases: [answer, quiz, vidai, badil, jawab, uttar, "my answer", விடை, जवाब, उत्तर]
   urls: []
-connectors: [csv-export]
+connectors: [google-sheets, csv-export]
 permissions: [Keeps marks on this device only]
 proof: confirm
 engine: fields
