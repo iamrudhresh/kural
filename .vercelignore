@@ -1,0 +1,7 @@
+# Uploaded by `vercel deploy`. Keep secrets and private recordings off Vercel's build machines.
+**/.env*
+!**/.env.example
+**/node_modules
+**/.next
+**/.vercel
+apps/web/eval/recordings
