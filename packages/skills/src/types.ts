@@ -36,8 +36,13 @@ export interface FieldSpec {
   default?: string | number;
   /** Skip this field (not required, not asked) when another field has this value. */
   skipIf?: Record<string, string>;
-  /** For text: 'sentence' keeps everything said; 'remainder' keeps what no other field used. */
-  from?: 'sentence' | 'remainder';
+  /**
+   * For text: 'sentence' keeps everything said; 'remainder' keeps what no other field used.
+   * 'computed': never heard; worked out by `rule` once the heard fields are all present.
+   */
+  from?: 'sentence' | 'remainder' | 'computed';
+  /** For computed fields: a code-reviewed rule and its output, e.g. "gst.total" (see gst.ts). */
+  rule?: string;
   /** For number and quantity: the unit words that mark this number. */
   units?: string[];
   min?: number;
@@ -105,6 +110,8 @@ export interface Profile {
   length: 'short' | 'full';
   /** Names this user often says, to spell them consistently. */
   names: string[];
+  /** The shop's GSTIN, printed on GST invoices when it passes its check character. */
+  gstin?: string;
 }
 
 export interface ConnectorMeta {

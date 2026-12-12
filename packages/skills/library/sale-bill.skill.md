@@ -8,7 +8,7 @@ author: Flow for Small Business
 description: Say what you sold and for how much; get a numbered bill to print or send on WhatsApp.
 languages: [ta, hi, en]
 triggers:
-  phrases: [bill, receipt, invoice, sold, sale, vithen, vitten, vittom, vithom, becha, bechi, bika, "bill podu", "bill banao", பில், விற்றேன், வித்தேன், बेचा, बिल]
+  phrases: [bill, receipt, sold, sale, vithen, vitten, vittom, vithom, becha, bechi, bika, "bill podu", "bill banao", பில், விற்றேன், வித்தேன், बेचा, बिल]
   strong: [bill, sold, becha, bechi, vithen, vitten, receipt, பில், விற்றேன், बेचा, बिल]
   urls: []
 connectors: [bill, whatsapp-share, csv-export]
@@ -29,7 +29,7 @@ Sold on credit? Say so, and the bill tells you to add it to the khata too.
   from: remainder
   required: true
   label: {en: Items, ta: பொருட்கள், hi: सामान}
-  aliases: [sold, sale, bill, podu, receipt, invoice, becha, bechi, bika, banao, vithen, vitten, vittom, பில், விற்றேன், बेचा, बिल]
+  aliases: [sold, sale, bill, podu, receipt, becha, bechi, bika, banao, vithen, vitten, vittom, பில், விற்றேன், बेचा, बिल]
   ask: {en: "What did you sell?", ta: "என்ன விற்றீர்கள்?", hi: "क्या बेचा?", ta_mix: "Enna vitheenga?", hi_mix: "Kya becha?"}
 - key: amount
   type: money

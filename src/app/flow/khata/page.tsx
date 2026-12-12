@@ -94,9 +94,15 @@ export default function Books() {
           <ul className="grid gap-2 sm:grid-cols-2">
             {[...bills].reverse().map((b) => (
               <li key={b.no} className="rounded-2xl border-2 border-foreground bg-card p-4">
-                <div className="flex justify-between"><span className="font-semibold">Bill #{b.no}</span><span className="text-sm text-muted-foreground">{day(b.at)} · {b.mode}</span></div>
+                <div className="flex justify-between"><span className="font-semibold">{b.invoice ? `Invoice ${b.invoice.no}` : `Bill #${b.no}`}</span><span className="text-sm text-muted-foreground">{day(b.at)} · {b.mode}</span></div>
                 <div className="mt-1 text-sm">{b.items}{b.customer ? ` · ${b.customer}` : ''}</div>
                 <div className="mt-1 font-heading text-xl font-bold">{rupees(b.amount)}</div>
+                {b.invoice && (
+                  <div className="text-sm text-muted-foreground">
+                    Taxable {rupees(b.invoice.taxable)} · GST {b.invoice.rate}% {rupees(b.invoice.tax)} ({b.invoice.igst !== undefined ? 'IGST' : 'CGST + SGST'})
+                    {b.invoice.gstin ? '' : ' · no GSTIN set'}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

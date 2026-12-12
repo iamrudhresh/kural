@@ -64,6 +64,13 @@ const DAY_WORDS: { offset?: number; weekday?: number; words: string[] }[] = [
 
 export function prepare(text: string): string {
   let t = String(text || '');
+  // Written amounts as Wispr Flow types them: "₹11,800", "1,34,500 rupees", "18%", "2.5 lakh".
+  // Without this, "1,340" reaches the number parser as 1 and 340, and 340 gets saved.
+  t = t.replace(/₹\s*(\d[\d,]*(?:\.\d+)?)/g, '$1 rupees');
+  t = t.replace(/(?<=\d),(?=\d{2,3}(?!\d))/g, '');
+  t = t.replace(/(\d+(?:\.\d+)?)\s*(?:lakhs?|laakh|lac|லட்சம்|लाख)(?![\p{L}\p{M}])/giu,
+    (_m, n: string) => String(Math.round(Number(n) * 100000)));
+  t = t.replace(/(\d)\s*%/g, '$1 percent');
   for (const [re, to] of SPOKEN) t = t.replace(re, to);
   return t;
 }
@@ -136,7 +143,9 @@ function originalWords(text: string): string[] {
   return (text.match(/[\p{L}\p{M}]+/gu) || []);
 }
 
-export function extract(skill: Skill, text: string, options: ExtractOptions = {}): Extraction {
+export function extract(whole: Skill, text: string, options: ExtractOptions = {}): Extraction {
+  // Computed fields are never heard; run.ts works them out after the rest are present.
+  const skill: Skill = { ...whole, fields: whole.fields.filter((f) => f.from !== 'computed') };
   const now = options.now ?? new Date();
   const values: Record<string, Value> = {};
   const sources: Record<string, string> = {};

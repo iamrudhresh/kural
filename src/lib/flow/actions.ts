@@ -2,8 +2,8 @@
 // and shipped. Effects that touch the outside world (open WhatsApp, fill a form,
 // hand over to Kural Saatchi) are returned for the UI to perform, never performed here.
 
-import { balanceOf, billText, customers, reminderText, rupees, toCsv } from '@kural/skills';
-import type { Balance, Bill, KhataEntry, Profile, RunResult, Value } from '@kural/skills';
+import { balanceOf, billText, customers, invoiceNumber, reminderText, rupees, toCsv, validGstin } from '@kural/skills';
+import type { Balance, Bill, BillInvoice, KhataEntry, Profile, RunResult, Value } from '@kural/skills';
 import type { FlowData, FlowRecord } from './store.ts';
 
 export type Effect =
@@ -74,18 +74,37 @@ export function commit(data: FlowData, result: RunResult, heard: string, now = D
     }
     summary = `${e.customer}: ${e.kind === 'credit' ? '+' : '-'}${rupees(e.amount)}`;
   } else if (result.connectors.includes('bill')) {
+    // A GST bill saves the total and the split exactly as they were read back:
+    // the computed values came from the same rule (gst.ts) before the yes.
+    const gst = v.rate !== undefined && typeof v.total === 'number' && typeof v.taxable === 'number';
     const bill: Bill = {
       no: next.bills.length + 1, at: now,
       items: String(v.items ?? ''),
-      amount: Number(v.amount),
+      amount: gst ? Number(v.total) : Number(v.amount),
       mode: String(v.mode ?? 'cash'),
       heard,
     };
     if (v.customer !== undefined) bill.customer = String(v.customer);
+    if (gst) {
+      const invoice: BillInvoice = {
+        no: invoiceNumber(next.bills, now),
+        rate: Number(v.rate),
+        basis: v.basis === 'exclusive' ? 'exclusive' : 'inclusive',
+        supply: v.supply === 'inter' ? 'inter' : 'intra',
+        taxable: Number(v.taxable),
+        tax: Number(v.tax),
+      };
+      for (const k of ['cgst', 'sgst', 'igst'] as const) if (typeof v[k] === 'number') invoice[k] = v[k] as number;
+      const gstin = (data.profile.gstin ?? '').trim().toUpperCase();
+      if (validGstin(gstin)) invoice.gstin = gstin;
+      bill.invoice = invoice;
+    }
     next = { ...next, bills: [...next.bills, bill] };
-    message += ` Bill #${bill.no}.`;
-    effects.push({ type: 'share', url: whatsapp(billText(bill, data.profile.business)), label: 'Send bill on WhatsApp' });
-    summary = `Bill #${bill.no}: ${rupees(bill.amount)} ${bill.mode}`;
+    message += bill.invoice ? ` Invoice ${bill.invoice.no}.` : ` Bill #${bill.no}.`;
+    effects.push({ type: 'share', url: whatsapp(billText(bill, data.profile.business)), label: bill.invoice ? 'Send invoice on WhatsApp' : 'Send bill on WhatsApp' });
+    summary = bill.invoice
+      ? `Invoice ${bill.invoice.no}: ${rupees(bill.amount)} incl. GST ${rupees(bill.invoice.tax)}`
+      : `Bill #${bill.no}: ${rupees(bill.amount)} ${bill.mode}`;
   } else if (skill.engine === 'page') {
     // The form belongs to the page it is on. Flow fills it and keeps no copy of what was typed.
     message = result.sayLang === 'ta' ? 'நிரப்பிவிட்டேன். சரிபார்த்து நீங்களே Submit அழுத்துங்கள்.' : result.sayLang === 'hi' ? 'भर दिया। जाँचकर Submit खुद दबाइए।' : 'Filled. Check it, then press Submit yourself.';
@@ -130,7 +149,11 @@ export function answerQuery(data: FlowData, result: RunResult): { say: string; b
 export function exportCsv(data: FlowData): Effect {
   const rows = [
     ...data.khata.map((e) => ({ type: 'khata', date: new Date(e.at).toISOString(), customer: e.customer, kind: e.kind, amount: e.amount, items: e.items, due: e.due, heard: e.heard })),
-    ...data.bills.map((b) => ({ type: 'bill', date: new Date(b.at).toISOString(), customer: b.customer, kind: `bill #${b.no}`, amount: b.amount, items: b.items, due: b.mode, heard: b.heard })),
+    ...data.bills.map((b) => ({
+      type: b.invoice ? 'gst invoice' : 'bill', date: new Date(b.at).toISOString(), customer: b.customer,
+      kind: b.invoice ? `invoice ${b.invoice.no}` : `bill #${b.no}`, amount: b.amount, items: b.items, due: b.mode, heard: b.heard,
+      gst_rate: b.invoice?.rate, taxable: b.invoice?.taxable, cgst: b.invoice?.cgst, sgst: b.invoice?.sgst, igst: b.invoice?.igst,
+    })),
     ...data.records.map((r) => ({ type: r.skill, date: new Date(r.at).toISOString(), customer: '', kind: '', amount: '', items: JSON.stringify(r.values), due: '', heard: r.heard })),
   ];
   return { type: 'download', filename: 'flow-records.csv', text: toCsv(rows as Record<string, string | number | undefined>[]) };

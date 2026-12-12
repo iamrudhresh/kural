@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 298 tests
+npm test          # node --test over tests/ and packages/*/test/ — 305 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
 npm run typecheck # tsc --noEmit
 npm run build     # next build
@@ -82,6 +82,9 @@ Anything needing a platform API belongs in `src/lib/`.
   back again and seals it after its own yes. Do not add a path that writes a wage entry from Flow.
 - After editing a `.skill.md`, run `npm run skills`; a test fails if the bundle is stale. Skill files
   are LF-only (`.gitattributes`) because their SHA-256 is shown to users.
+- **Computed fields are rules in code, not formulas in skill files.** `from: computed` + `rule: gst.total`
+  points at `RULES` in `packages/skills/src/gst.ts`; they run only once nothing is missing, and the bill
+  saves the values that were read back. Do not add an expression language to skill files.
 - `extension/page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.
 - API routes under `src/app/api/flow/` import with relative `.ts` paths so `node --test` can load them.
 

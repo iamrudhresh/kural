@@ -56,6 +56,7 @@ function profileFrom(v: unknown): Profile {
     codeMix: p.codeMix === undefined ? DEFAULT_PROFILE.codeMix : p.codeMix === true,
     length: p.length === 'short' ? 'short' : 'full',
     names: Array.isArray(p.names) ? p.names.slice(0, 200).map((n) => str(n, 40)).filter(Boolean) : [],
+    ...(str(p.gstin, 15) ? { gstin: str(p.gstin, 15) } : {}),
   };
 }
 

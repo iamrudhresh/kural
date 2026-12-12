@@ -22,6 +22,7 @@ const TRY: Record<string, { say: string; note: string }[]> = {
     { say: 'How much does Murugan owe?', note: 'a question' },
   ],
   'sale-bill': [{ say: 'Ek kilo dal aur tel becha, 260 rupaye, GPay', note: 'Hinglish bill' }],
+  'gst-invoice': [{ say: 'GST bill for Selvi, 10 bags cement, 11,800 rupees, 18 percent', note: 'GST invoice' }],
   'wage-witness': [{ say: 'இன்னைக்கு முழு நாள், 200 அட்வான்ஸ்', note: 'Tamil wage day' }],
   'civic-grievance': [{ say: 'No water in ward 12 for 3 days, call 9841234567', note: 'civic' }],
   'symptom-intake': [{ say: 'Fever since 3 days, age 34', note: 'health desk' }],

@@ -36,9 +36,15 @@ Five connected layers, each visible on screen for every sentence:
 | **Connectors** | where a confirmed entry goes: khata, bill, WhatsApp, CSV, a form, Kural Saatchi | `src/lib/flow/actions.ts` |
 | **Proof** | nothing is saved before the read-back and yes; wages are also sealed by Kural Saatchi | everywhere |
 
-Seven skills ship: `khata`, `sale-bill` and `wage-witness` (small business, the deep track), plus one
-prototype each for civic, health, education and any open form. Every skill carries its own examples,
-and `npm test` runs them. Money, dates and phone numbers are read by rules; no model may set them.
+Eight skills ship: `khata`, `sale-bill`, `gst-invoice` and `wage-witness` (small business, the deep
+track), plus one prototype each for civic, health, education and any open form. Every skill carries its
+own examples, and `npm test` runs them. Money, dates and phone numbers are read by rules; no model may set them.
+
+`gst-invoice` works out tax with a code-reviewed rule (`packages/skills/src/gst.ts`), declared in the
+skill file as computed fields (`from: computed`, `rule: gst.total`). It handles the post-September-2025
+slabs (0, 3, 5, 18, 40%), prices including or plus GST, and CGST + SGST or IGST, exact to the paisa.
+Invoices are numbered per financial year, and the shop's GSTIN (set in Instructions) is printed only if
+its check character is right. HSN codes, place of supply and the buyer's GSTIN are not handled yet.
 
 - `GET /api/flow/skills` lists skill headers with SHA-256 digests; `GET /api/flow/skills/:id` returns one
   body; `POST /api/flow/turn` runs one stateless turn. Nothing is stored on the server.

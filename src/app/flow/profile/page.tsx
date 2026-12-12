@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { describeProfile, libraryMetas, loadLibrarySkill, readBack } from '@kural/skills';
+import { describeProfile, libraryMetas, loadLibrarySkill, readBack, validGstin } from '@kural/skills';
 import type { Lang, Profile } from '@kural/skills';
 import { Input } from '@/components/ui/input';
 import { usePlatform } from '@/features/flow/use-platform';
@@ -82,6 +82,25 @@ export default function Instructions() {
         <label className="grid gap-1 text-sm font-semibold">
           My shop (goes on bills and reminders)
           <Input value={p.business} maxLength={60} onChange={(e) => set({ business: e.target.value })} placeholder="Anbu Stores, Madurai" className="h-10 text-base" />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">
+          My GSTIN (printed on GST invoices)
+          <Input
+            value={p.gstin ?? ''}
+            maxLength={15}
+            onChange={(e) => set({ gstin: e.target.value.toUpperCase().replace(/\s/g, '') })}
+            placeholder="15 characters, starts with your state code"
+            aria-invalid={!!p.gstin && !validGstin(p.gstin)}
+            aria-describedby="gstin-note"
+            className="h-10 font-mono text-base"
+          />
+          <span id="gstin-note" className={cn('text-xs font-normal', p.gstin && !validGstin(p.gstin) ? 'text-destructive' : 'text-muted-foreground')}>
+            {!p.gstin
+              ? 'Optional. Without it, GST bills say they are not tax invoices.'
+              : validGstin(p.gstin)
+                ? 'Check character matches. It will be printed on invoices.'
+                : 'This does not pass the GSTIN check character, so it will not be printed. Check each letter.'}
+          </span>
         </label>
         <label className="grid gap-1 text-sm font-semibold">
           Names I say often, spelled the way I want them

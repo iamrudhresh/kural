@@ -1,6 +1,7 @@
 // Reading a .skill.md file: frontmatter first, body only on demand.
 
 import { parseYaml, type YamlValue } from './yaml.ts';
+import { RULES, ruleOf } from './gst.ts';
 import type {
   ChoiceOption, FieldSpec, FieldType, Lang, Localised, Skill, SkillExample, SkillMeta, Track,
 } from './types.ts';
@@ -123,6 +124,14 @@ function field(v: YamlValue, i: number, skillId: string): FieldSpec {
   if (typeof v.default === 'string' || typeof v.default === 'number') spec.default = v.default;
   if (isObj(v.skip_if)) spec.skipIf = Object.fromEntries(Object.entries(v.skip_if).map(([k, x]) => [k, String(x)]));
   if (v.from === 'sentence' || v.from === 'remainder') spec.from = v.from;
+  if (v.from === 'computed') {
+    const ref = typeof v.rule === 'string' ? v.rule : '';
+    if (!ruleOf(ref)) throw new SkillError(`${where}: a computed field needs a known rule (${Object.entries(RULES).map(([n, r]) => r.outputs.map((o) => `${n}.${o}`).join(', ')).join('; ')})`);
+    if (type !== 'money' && type !== 'number') throw new SkillError(`${where}: a computed field must be money or number`);
+    if (spec.required) throw new SkillError(`${where}: a computed field is never heard, so it cannot be required`);
+    spec.from = 'computed';
+    spec.rule = ref;
+  }
   if (Array.isArray(v.units)) spec.units = v.units.map(String);
   if (typeof v.min === 'number') spec.min = v.min;
   if (typeof v.max === 'number') spec.max = v.max;
@@ -146,6 +155,11 @@ export function loadSkill(text: string, builtin = true): Skill {
     for (const f of fields) {
       if (keys.has(f.key)) throw new SkillError(`${where}: field "${f.key}" appears twice`);
       keys.add(f.key);
+    }
+    for (const f of fields.filter((x) => x.rule)) {
+      const r = ruleOf(f.rule as string);
+      const absent = r?.rule.needs.filter((k) => !keys.has(k)) ?? [];
+      if (absent.length) throw new SkillError(`${where}: field "${f.key}" uses rule ${f.rule}, which needs field(s) ${absent.join(', ')}`);
     }
     for (const f of fields) {
       for (const k of Object.keys(f.skipIf ?? {})) {

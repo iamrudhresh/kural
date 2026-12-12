@@ -5,6 +5,7 @@
 import { parse } from '@kural/core';
 import { CHANNELS, connector } from './catalog.ts';
 import { extract } from './extract.ts';
+import { ruleOf } from './gst.ts';
 import { extractPage, pageSkill, type PageField } from './page.ts';
 import { askFor, pick, readBack } from './readback.ts';
 import { route, type Route, type RouteContext } from './router.ts';
@@ -63,6 +64,24 @@ function kuralValues(text: string, names: string[]): { values: Record<string, Va
   if (r.maistry) values.maistry = r.maistry;
   if (r.site) values.site = r.site;
   return { values, intent: r.intent };
+}
+
+/**
+ * Fills a skill's computed fields (tax, totals) from the heard ones, by code-reviewed
+ * rule. Only once nothing is missing: a half-heard invoice gets a question, not a total.
+ */
+export function computeFields(skill: Skill, extraction: Extraction): void {
+  if (extraction.missing.length) return;
+  const outputs = new Map<string, Record<string, number> | null>();
+  for (const f of skill.fields.filter((x) => x.from === 'computed' && x.rule)) {
+    const r = ruleOf(f.rule as string);
+    if (!r) continue;
+    if (!outputs.has(r.name)) outputs.set(r.name, r.rule.run(extraction.values));
+    const v = outputs.get(r.name)?.[r.output];
+    if (v === undefined) continue;
+    extraction.values[f.key] = v;
+    extraction.sources[f.key] = r.rule.why(extraction.values);
+  }
 }
 
 export function describeProfile(p: Profile): string {
@@ -125,6 +144,7 @@ export function runTurn(input: RunInput): RunResult {
       extraction = { values: k.values, sources: Object.fromEntries(Object.keys(k.values).map((x) => [x, "Kural Saatchi's wage parser"])), missing };
     } else {
       extraction = extract(skill, text, { names, now: input.now });
+      computeFields(skill, extraction);
     }
   }
   base.loaded.bodies.push(meta.id);

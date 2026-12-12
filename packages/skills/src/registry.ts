@@ -10,7 +10,7 @@ import { loadSkill, readSkillMeta } from './skill-file.ts';
 import type { Skill, SkillMeta, Track } from './types.ts';
 
 /** Installed on a new phone: the Small Business pack plus the any-form skill. */
-export const DEFAULT_INSTALLED = ['khata', 'sale-bill', 'wage-witness', 'any-form'];
+export const DEFAULT_INSTALLED = ['khata', 'sale-bill', 'gst-invoice', 'wage-witness', 'any-form'];
 
 let headers: SkillMeta[] | null = null;
 const bodies = new Map<string, Skill>();

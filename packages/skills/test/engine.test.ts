@@ -311,3 +311,70 @@ test('studio: errors name the line; built-in ids are refused; failing examples a
   assert.ok(wrong.ok && !wrong.allPass);
   assert.deepStrictEqual(wrong.examples[0].wrong, [{ key: 'amount', expected: 999, got: 450 }]);
 });
+
+// ---------- GST invoice: tax by rule, never by a model ----------
+
+test('gst: the split is exact to the paisa, inclusive or exclusive, CGST + SGST or IGST', async () => {
+  const { gstSplit } = await import('../src/index.ts');
+  assert.deepStrictEqual(gstSplit({ amount: 11800, rate: 18, basis: 'inclusive', supply: 'intra' }),
+    { taxable: 10000, tax: 1800, cgst: 900, sgst: 900, total: 11800 });
+  assert.deepStrictEqual(gstSplit({ amount: 2000, rate: 5, basis: 'exclusive', supply: 'inter' }),
+    { taxable: 2000, tax: 100, igst: 100, total: 2100 });
+  // An odd paisa goes to SGST; the parts always add up to the total.
+  const odd = gstSplit({ amount: 100, rate: 18, basis: 'inclusive', supply: 'intra' });
+  assert.deepStrictEqual(odd, { taxable: 84.75, tax: 15.25, cgst: 7.62, sgst: 7.63, total: 100 });
+  for (const amount of [1, 99.99, 347, 1234.5, 99999]) {
+    for (const rate of [0, 3, 5, 18, 40]) {
+      const s = gstSplit({ amount, rate, basis: 'inclusive', supply: 'intra' });
+      assert.strictEqual(Math.round((s.taxable + (s.cgst ?? 0) + (s.sgst ?? 0)) * 100), Math.round(s.total * 100), `${amount} @ ${rate}`);
+    }
+  }
+});
+
+test('gst: GSTIN check character, financial year and consecutive invoice numbers', async () => {
+  const { validGstin, financialYear, invoiceNumber } = await import('../src/index.ts');
+  assert.ok(validGstin('27AAPFU0939F1ZV'));
+  assert.ok(validGstin(' 27aapfu0939f1zv '));
+  assert.ok(!validGstin('27AAPFU0939F1ZX'), 'wrong check character');
+  assert.ok(!validGstin('27AAPFU0939F1Z'), 'too short');
+  assert.strictEqual(financialYear(new Date(2026, 2, 31)), '2025-26');
+  assert.strictEqual(financialYear(new Date(2026, 3, 1)), '2026-27');
+  const at = new Date(2026, 11, 13).getTime();
+  assert.strictEqual(invoiceNumber([], at), '2026-27/0001');
+  const prev = [{ invoice: { no: '2025-26/0007' } }, {}, { invoice: { no: '2026-27/0001' } }];
+  assert.strictEqual(invoiceNumber(prev, at), '2026-27/0002', 'quick bills and last year do not count');
+});
+
+test('gst-invoice: routes over the quick bill, reads back the split, and asks again for an old slab', () => {
+  const r = turn('GST bill for Selvi, 10 bags cement, 11,800 rupees, 18 percent');
+  assert.strictEqual(r.skill?.id, 'gst-invoice');
+  assert.match(r.say, /Taxable ₹10,000, GST 18% ₹1,800 as CGST \+ SGST, total ₹11,800/);
+  assert.match(r.trace.find((t) => t.layer === 'skill')?.detail ?? '', /Loaded its body/);
+  assert.match(r.sources.total, /GST rule: 18% inside 11800/);
+  assert.strictEqual(turn('Bill podu, rice bag 1450 cash').skill?.id, 'sale-bill', 'a plain bill stays a quick bill');
+  const old = turn('GST bill Ramesh 28 percent 5600 rupees');
+  assert.strictEqual(old.status, 'ask');
+  assert.match(old.say, /5, 18 or 40/);
+  assert.strictEqual(old.values.total, undefined, 'no total is worked out before the rate is known');
+  const ta = turn('GST bill Selvi 4 fans 11800 rupees 18 percent IGST', { readbackLang: 'ta', codeMix: true });
+  assert.match(ta.say, /Taxable ₹10,000, GST 18% ₹1,800 \(IGST\), total ₹11,800/);
+});
+
+test('amounts as Wispr Flow writes them: Indian commas, the rupee sign, lakh', () => {
+  const khata = loadLibrarySkill('khata');
+  assert.strictEqual(extract(khata, 'Murugan took rice, 1,340 rupees', { now: NOW }).values.amount, 1340);
+  assert.strictEqual(extract(khata, 'Murugan ₹1,25,000 credit', { now: NOW }).values.amount, 125000);
+  assert.strictEqual(extract(khata, 'Murugan took 2.5 lakh rupees', { now: NOW }).values.amount, 250000);
+  assert.strictEqual(extract(khata, 'Murugan took 2 kg, 3 packets, 90 rupees', { now: NOW }).values.amount, 90);
+});
+
+test('computed fields: need a known rule and its inputs, and can never be required', () => {
+  const head = (fields: string) => `---\nid: t\nname: T\npack: P\ntrack: small-business\nversion: 1.0.0\nauthor: A\ndescription: d\nlanguages: [en]\ntriggers:\n  phrases: [t]\nconnectors: []\npermissions: []\nproof: confirm\nengine: fields\n---\n\n\`\`\`yaml fields\n${fields}\`\`\`\n`;
+  const amount = '- key: amount\n  type: money\n';
+  const rate = '- key: rate\n  type: choice\n  options:\n    - value: "5"\n      words: [five]\n';
+  assert.throws(() => loadSkill(head(`${amount}${rate}- key: x\n  type: money\n  from: computed\n  rule: gst.nope\n`)), /known rule/);
+  assert.throws(() => loadSkill(head(`${amount}- key: x\n  type: money\n  from: computed\n  rule: gst.total\n`)), /needs field\(s\) rate/);
+  assert.throws(() => loadSkill(head(`${amount}${rate}- key: x\n  type: money\n  required: true\n  from: computed\n  rule: gst.total\n`)), /cannot be required/);
+  const ok = loadSkill(head(`${amount}${rate}- key: x\n  type: money\n  from: computed\n  rule: gst.total\n`));
+  assert.strictEqual(ok.fields[2].rule, 'gst.total');
+});

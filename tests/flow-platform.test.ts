@@ -133,6 +133,36 @@ test('store: a damaged saved copy does not lock the shop out', () => {
   assert.deepStrictEqual(loadFlow(kv).installed, ['khata']);
 });
 
+test('platform: a GST bill is saved as a numbered invoice with the split that was read back', () => {
+  const { p } = phone();
+  p.setProfile({ business: 'Anbu Hardware' });
+  const heard = p.say('GST bill for Selvi, 10 bags cement, 11,800 rupees, 18 percent');
+  assert.match(heard?.say ?? '', /total ₹11,800/);
+  const done = p.say('yes');
+  const bill = p.getState().data.bills[0];
+  assert.strictEqual(bill.amount, 11800);
+  assert.deepStrictEqual(bill.invoice, { no: '2026-27/0001', rate: 18, basis: 'inclusive', supply: 'intra', taxable: 10000, tax: 1800, cgst: 900, sgst: 900 });
+  const share = done?.effects.find((e) => e.type === 'share');
+  assert.ok(share && share.type === 'share');
+  const text = decodeURIComponent(share.url);
+  assert.match(text, /not a tax invoice/, 'without a GSTIN it does not pretend to be a tax invoice');
+  assert.match(text, /CGST 9%: ₹900[\s\S]*SGST 9%: ₹900[\s\S]*Total: ₹11,800/);
+
+  p.setProfile({ gstin: '27AAPFU0939F1ZV' });
+  p.say('Invoice 50 kg rice 2000 rupees plus GST 5% Kannan, GPay'); p.say('yes');
+  const second = p.getState().data.bills[1];
+  assert.strictEqual(second.invoice?.no, '2026-27/0002');
+  assert.strictEqual(second.invoice?.gstin, '27AAPFU0939F1ZV');
+  assert.strictEqual(second.amount, 2100);
+  p.setProfile({ gstin: '27AAPFU0939F1ZX' });
+  p.say('GST bill 18 percent 590 rupees soap'); p.say('yes');
+  assert.strictEqual(p.getState().data.bills[2].invoice?.gstin, undefined, 'a GSTIN failing its check is never printed');
+  const csv = exportCsv(p.getState().data);
+  assert.ok(csv.type === 'download');
+  assert.match(csv.text, /gst invoice/);
+  assert.match(csv.text, /invoice 2026-27\/0001/);
+});
+
 test('csv export covers khata, bills and other records', () => {
   const { p } = phone();
   p.loadDemo();

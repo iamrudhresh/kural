@@ -4,6 +4,7 @@
 // wage record: a correction is a new line that both sides can see.
 
 import { soundKey } from '@kural/core';
+import { rupees } from './readback.ts';
 
 export interface KhataEntry {
   id: string;
@@ -61,18 +62,56 @@ export function customers(entries: KhataEntry[]): string[] {
 
 export interface BillLine { item: string; amount?: number }
 
+/** The GST part of a bill, worked out by rule (gst.ts) and read back before it was saved. */
+export interface BillInvoice {
+  /** Consecutive within the financial year: "2026-27/0001". */
+  no: string;
+  rate: number;
+  basis: 'inclusive' | 'exclusive';
+  supply: 'intra' | 'inter';
+  taxable: number;
+  tax: number;
+  cgst?: number;
+  sgst?: number;
+  igst?: number;
+  /** The shop's GSTIN at the time, only if it passed its check character. */
+  gstin?: string;
+}
+
 export interface Bill {
   no: number;
   at: number;
   customer?: string;
   items: string;
+  /** What the customer pays; for a GST bill, the total including tax. */
   amount: number;
   mode: string;
   heard: string;
+  invoice?: BillInvoice;
+}
+
+function invoiceText(bill: Bill, inv: BillInvoice, shop: string): string {
+  const half = inv.rate / 2;
+  const lines = [
+    shop,
+    inv.gstin ? `GSTIN: ${inv.gstin}` : '',
+    inv.gstin ? `Tax invoice ${inv.no}` : `Bill ${inv.no} (GST worked out; no GSTIN set, so not a tax invoice)`,
+    `Date: ${new Date(bill.at).toLocaleDateString('en-IN')}`,
+    bill.customer ? `To: ${bill.customer}` : '',
+    bill.items,
+    `Taxable value: ${rupees(inv.taxable)}`,
+    inv.igst !== undefined ? `IGST ${inv.rate}%: ${rupees(inv.igst)}` : '',
+    inv.cgst !== undefined ? `CGST ${half}%: ${rupees(inv.cgst)}` : '',
+    inv.sgst !== undefined ? `SGST ${half}%: ${rupees(inv.sgst)}` : '',
+    `Total: ${rupees(bill.amount)} (${bill.mode})`,
+    'Thank you!',
+  ];
+  return lines.filter(Boolean).join('\n');
 }
 
 /** WhatsApp text for a bill or a gentle reminder; the user presses send themselves. */
 export function billText(bill: Bill, shop: string): string {
+  if (bill.invoice) return invoiceText(bill, bill.invoice, shop);
   const head = shop ? `${shop}\n` : '';
   const who = bill.customer ? `To: ${bill.customer}\n` : '';
   return `${head}Bill #${bill.no}\n${who}${bill.items}\nTotal: ₹${bill.amount} (${bill.mode})\nThank you!`;
