@@ -6,6 +6,7 @@ FROM base AS deps
 COPY package.json package-lock.json ./
 # npm resolves the workspace tree from every manifest, so the packages come first.
 COPY packages ./packages
+COPY apps ./apps
 RUN npm ci --no-audit --no-fund
 
 FROM base AS build
