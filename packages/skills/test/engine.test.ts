@@ -437,3 +437,9 @@ test('a spoken yes or no is heard with the polite Tamil ending, in either script
   // A full sentence is never taken as a yes, even if it contains one.
   assert.equal(answer('aamaa Murugan 300 rupees kuduthaan today'), null);
 });
+
+test('a negative balance is written -₹500, never ₹-,500', () => {
+  assert.equal(rupees(-500), '-₹500');
+  assert.equal(rupees(-125000.5), '-₹1,25,000.50');
+  assert.equal(rupees(1340), '₹1,340');
+});

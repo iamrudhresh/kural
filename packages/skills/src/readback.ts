@@ -17,6 +17,9 @@ export const DEFAULT_PROFILE: Profile = {
 
 /** Indian digit grouping: 125000 -> 1,25,000. */
 export function rupees(n: number): string {
+  // A negative balance (paid more than owed) keeps its sign outside the grouping,
+  // or "-500" would be grouped as "-,500".
+  if (n < 0) return `-${rupees(-n)}`;
   const [whole, frac] = String(Math.round(n * 100) / 100).split('.');
   const last3 = whole.slice(-3);
   const rest = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
