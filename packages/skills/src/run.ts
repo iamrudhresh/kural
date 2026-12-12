@@ -54,6 +54,9 @@ const NONE: Record<Lang, string> = {
   ta: 'இது எந்த வேலை என்று புரியவில்லை. மீண்டும் சொல்லுங்கள், அல்லது ஒரு skill-ஐ தேர்ந்தெடுங்கள்.',
   hi: 'समझ नहीं आया कि यह कौन सा काम है। फिर से बोलिए, या कोई skill चुनिए।',
 };
+/** A rupee amount in any of the ways people say or write it. */
+const MONEY = /₹|\brs\.?(?=\s|\d|$)|\brupe(?:es?|e)\b|\brupay[ae]?\b|ரூபாய்|ரூ\.|रुपय[ेा]|रुपए|रु\./i;
+
 const CHOOSE: Record<Lang, string> = {
   en: 'This could be more than one task. Which one?',
   ta: 'இது ஒன்றுக்கு மேற்பட்ட வேலையாக இருக்கலாம். எது?',
@@ -122,9 +125,25 @@ export function runTurn(input: RunInput): RunResult {
     loaded: { headers: installed.length, bodies: [] as string[] },
   };
 
+  // No trigger word, but money was said ("Ravi 2 kilo dal 260 rupees"): rather than give up,
+  // offer the installed shop skills that write money down, and let the person pick. Nothing
+  // is guessed: the pick is theirs, and the read-back and yes still follow.
+  if (!r.chosen && !r.candidates.length && MONEY.test(text)) {
+    const offer = installed.filter((m) => m.track === 'small-business' && m.engine === 'fields');
+    if (offer.length) {
+      r.candidates = offer.map((meta) => ({ meta, score: 0, reasons: ['a rupee amount was said'] }));
+      r.ambiguous = true;
+    }
+  }
+
   if (!r.chosen) {
     const ambiguous = r.ambiguous;
-    trace.push({
+    const byMoney = ambiguous && r.candidates.every((c) => c.score === 0);
+    trace.push(byMoney ? {
+      layer: 'skill',
+      title: 'Money was said, but not which task',
+      detail: `Read the ${installed.length} installed skill headers; no trigger word was said, but a rupee amount was. Asking which: ${r.candidates.slice(0, 3).map((c) => c.meta.name).join(' / ')}. No skill body was loaded, nothing was guessed.`,
+    } : {
       layer: 'skill',
       title: ambiguous ? 'Two skills fit equally' : 'No skill matched',
       detail: `Read the ${installed.length} installed skill headers; ${ambiguous

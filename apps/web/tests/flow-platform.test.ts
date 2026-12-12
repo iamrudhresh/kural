@@ -273,3 +273,17 @@ test('hands-free: a voice that fails to speak never blocks listening', async () 
   p.say('Murugan 2 kilo arisi, 340 rupees, Friday tharuvaan');
   await p.spoken(); // resolves, does not throw
 });
+
+test('off-script: money with no task word asks which task, and the pick then reads back', () => {
+  const p = createPlatform({ kv: memoryKV(), now: () => NOW });
+  const asked = p.say('Ravi 2 kilo dal 260 rupees');
+  assert.equal(asked?.phase, 'choose');
+  const ids = asked!.result.route.candidates.map((c) => c.meta.id);
+  assert.ok(ids.includes('khata') && ids.includes('sale-bill'), ids.join());
+  assert.ok(!ids.includes('wage-witness'), 'a wage is never offered for a shop sentence');
+  const picked = p.say('Ravi 2 kilo dal 260 rupees', { pinned: 'khata' });
+  assert.equal(picked?.phase, 'readback');
+  assert.equal(picked?.result.values.amount, 260);
+  // Without money it still says plainly that nothing matched.
+  assert.equal(p.say('what is the weather today')?.phase, 'none');
+});
