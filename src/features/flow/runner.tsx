@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Wave } from '@/components/wave';
 import { cn } from '@/lib/utils';
 import { customSkillsOf } from '@/lib/flow/platform';
-import { LayerTrace } from './layers';
+import { WhatHappened } from './layers';
 import { usePlatform } from './use-platform';
 
 // Sentences to try, one per skill. Kept here rather than read from the skill bodies,
@@ -164,14 +164,14 @@ export function Runner() {
 
       <section aria-label="How it was handled" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-heading text-lg font-bold">Five layers, one sentence</h2>
+          <h2 className="font-heading text-lg font-bold">What Flow did</h2>
           {turn && (
             <span className="text-xs text-muted-foreground">
-              read {turn.result.loaded.headers} skill headers · loaded {turn.result.loaded.bodies.length || 'no'} body
+              looked at {turn.result.loaded.headers} skills · opened {turn.result.loaded.bodies.length || 'none'}
             </span>
           )}
         </div>
-        <LayerTrace trace={turn?.result.trace ?? null} />
+        <WhatHappened trace={turn?.result.trace ?? null} />
       </section>
     </div>
   );

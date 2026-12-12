@@ -4,7 +4,7 @@ name: Spoken quiz answer
 pack: Flow for Education
 track: education
 version: 0.2.0
-author: Flow community (prototype)
+author: Wispr Flow
 description: A student answers a maths question aloud in their own language; the teacher's sheet gets the mark.
 languages: [ta, hi, en]
 triggers:

@@ -4,7 +4,7 @@ name: GST invoice
 pack: Flow for Small Business
 track: small-business
 version: 1.0.0
-author: Flow for Small Business
+author: Wispr Flow
 description: Say the sale, the amount and the GST rate; hear the taxable value, CGST and SGST (or IGST) and the total before a numbered invoice is made.
 languages: [ta, hi, en]
 triggers:

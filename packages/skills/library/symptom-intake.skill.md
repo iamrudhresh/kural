@@ -4,7 +4,7 @@ name: Symptom intake
 pack: Flow for Health
 track: healthcare
 version: 0.3.0
-author: Flow community (prototype)
+author: Wispr Flow
 description: The patient describes the problem in their own language; the doctor gets a short English intake card.
 languages: [ta, hi, en]
 triggers:

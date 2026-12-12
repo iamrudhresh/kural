@@ -1,138 +1,130 @@
 'use client';
 
-import { Check, FileText, Plus, ShieldCheck } from 'lucide-react';
+import { Switch } from '@base-ui/react/switch';
+import { BookOpen, Plus, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { CHANNELS, CONNECTORS, TRACKS, TRACK_NAMES, libraryMetas } from '@kural/skills';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { TRACKS, TRACK_NAMES, libraryMetas } from '@kural/skills';
+import type { SkillMeta, Track } from '@kural/skills';
 import { customSkillsOf } from '@/lib/flow/platform';
 import { usePlatform } from '@/features/flow/use-platform';
+import { PublisherBadge, SkillDialog, TrackIcon, publisherOf } from '@/features/flow/skill-dialog';
 import { cn } from '@/lib/utils';
 
-const STATUS = { built: 'Working', coming: 'Next' } as const;
+/** Tracks whose skills are working prototypes, not a full pack. */
+const PREVIEW: Track[] = ['civic', 'healthcare', 'education'];
 
-export default function SkillStore() {
+export default function SkillsPage() {
   const [state, platform] = usePlatform();
-  const metas = libraryMetas();
+  const [track, setTrack] = useState<Track | 'all'>('all');
   const installed = new Set(state.data.installed);
+  // The small-business pack leads, in the order a shop uses it; the other tracks follow.
+  const ORDER = ['khata', 'sale-bill', 'gst-invoice', 'any-form'];
+  const rank = (m: SkillMeta) => TRACKS.indexOf(m.track) * 100 + (ORDER.includes(m.id) ? ORDER.indexOf(m.id) : 50);
+  const library = [...libraryMetas()].sort((a, b) => rank(a) - rank(b));
+  const mine = customSkillsOf(state.data);
+  const shown = (m: SkillMeta) => track === 'all' || m.track === track;
+
+  const official = library.filter((m) => publisherOf(m).kind === 'official' && shown(m));
+  const partner = library.filter((m) => publisherOf(m).kind === 'partner' && shown(m));
+  const yours = mine.filter((s) => shown(s.meta));
+
+  const card = (meta: SkillMeta, custom?: { skill: (typeof mine)[number]; text: string }) => {
+    const on = installed.has(meta.id);
+    return (
+      <article key={meta.id} className={cn('flex flex-col gap-3 rounded-2xl border-2 border-foreground bg-card p-4', on && 'shadow-hard-sm')}>
+        <div className="flex items-start gap-3">
+          <TrackIcon track={meta.track} />
+          <div className="min-w-0 flex-1">
+            <h3 className="font-heading text-lg leading-tight font-bold">{meta.name}</h3>
+            <PublisherBadge meta={meta} />
+          </div>
+          <Switch.Root
+            checked={on}
+            onCheckedChange={(v) => (v ? platform?.install(meta.id) : platform?.uninstall(meta.id))}
+            aria-label={`${on ? 'Turn off' : 'Turn on'} ${meta.name}`}
+            className="relative mt-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-foreground bg-muted transition-colors data-[checked]:bg-foreground"
+          >
+            <Switch.Thumb className="block size-4 translate-x-0.5 rounded-full border-2 border-foreground bg-card transition-transform data-[checked]:translate-x-[1.3rem]" />
+          </Switch.Root>
+        </div>
+        <p className="flex-1 text-sm text-muted-foreground">{meta.description}</p>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {PREVIEW.includes(meta.track) && meta.builtin && <span className="rounded-md border-2 border-dashed border-border px-1.5 py-0.5 font-semibold">Preview</span>}
+          {meta.proof === 'seal' && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-lavender px-1.5 py-0.5 font-semibold"><ShieldCheck className="size-3.5" aria-hidden /> sealed</span>
+          )}
+          {meta.languages.map((l) => <span key={l} className="rounded-md bg-muted px-1.5 py-0.5 font-semibold uppercase">{l}</span>)}
+          <span className="ml-auto">
+            <SkillDialog meta={meta} custom={custom ? { skill: custom.skill, text: custom.text } : undefined}>
+              <BookOpen aria-hidden /> View skill
+            </SkillDialog>
+          </span>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
-      <section>
-        <h1 className="font-serif text-4xl">Skill Store</h1>
-        <p className="mt-1 max-w-2xl text-muted-foreground">
-          A skill is one Markdown file: what to listen for, which boxes to fill, and how to read it back in Tamil, Hindi and English.
-          Small business is the deep pack. The other tracks show the same engine running other people&apos;s forms.
-        </p>
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-4xl">Skills</h1>
+          <p className="mt-1 max-w-2xl text-muted-foreground">
+            A skill teaches Wispr Flow one job: what to listen for, which boxes to fill, and how to read it back.
+            Turn on the ones Wispr Flow publishes, add a partner&apos;s, or write your own.
+          </p>
+        </div>
+        <Link href="/flow/studio" className="inline-flex items-center gap-1.5 rounded-xl border-2 border-foreground bg-foreground px-4 py-2 font-semibold text-background shadow-hard-sm">
+          <Plus className="size-4" aria-hidden /> Create skill
+        </Link>
       </section>
 
-      {TRACKS.map((track) => {
-        const inTrack = metas.filter((m) => m.track === track);
-        if (!inTrack.length) return null;
-        const t = TRACK_NAMES[track];
-        return (
-          <section key={track} aria-labelledby={`track-${track}`} className="grid gap-3">
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <h2 id={`track-${track}`} className="font-heading text-xl font-bold">{t.pack}</h2>
-              <span className="text-sm text-muted-foreground">{t.en} · {t.ta} · {t.hi}</span>
-              {track === 'small-business' && <span className="rounded-full bg-foreground px-2 py-0.5 text-xs font-semibold text-background">our track</span>}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {inTrack.map((m) => {
-                const on = installed.has(m.id);
-                return (
-                  <article key={m.id} className={cn('flex flex-col rounded-2xl border-2 border-foreground bg-card p-4', on && 'shadow-hard-sm')}>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-heading text-lg font-bold">{m.name}</h3>
-                      {m.proof === 'seal' && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-foreground bg-lavender px-2 py-0.5 text-xs font-semibold">
-                          <ShieldCheck className="size-3.5" aria-hidden /> sealed
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 flex-1 text-sm text-muted-foreground">{m.description}</p>
-                    <div className="mt-3 flex flex-wrap gap-1 text-xs">
-                      {m.languages.map((l) => <span key={l} className="rounded-md bg-muted px-1.5 py-0.5 font-semibold uppercase">{l}</span>)}
-                      {m.connectors.map((c) => <span key={c} className="rounded-md border border-border px-1.5 py-0.5">{c}</span>)}
-                    </div>
-                    {m.permissions.length > 0 && (
-                      <details className="mt-2 text-xs">
-                        <summary className="cursor-pointer font-semibold">What it may do</summary>
-                        <ul className="mt-1 list-disc pl-4 text-muted-foreground">{m.permissions.map((p) => <li key={p}>{p}</li>)}</ul>
-                      </details>
-                    )}
-                    <div className="mt-3 flex items-center gap-2">
-                      {on ? (
-                        <Button variant="outline" onClick={() => platform?.uninstall(m.id)} aria-label={`Remove ${m.name}`}>
-                          <Check aria-hidden /> Installed
-                        </Button>
-                      ) : (
-                        <Button onClick={() => platform?.install(m.id)} aria-label={`Install ${m.name}`}>
-                          <Plus aria-hidden /> Install
-                        </Button>
-                      )}
-                      <Link href={`/flow/skills/${m.id}`} className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">
-                        <FileText className="size-4" aria-hidden /> Read the file
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+      <div role="group" aria-label="Filter by track" className="flex flex-wrap gap-2">
+        {(['all', ...TRACKS] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={track === t}
+            onClick={() => setTrack(t)}
+            className={cn('rounded-full border-2 border-foreground px-3 py-1 text-sm font-semibold', track === t ? 'bg-foreground text-background' : 'bg-card hover:bg-lavender')}
+          >
+            {t === 'all' ? 'All' : TRACK_NAMES[t].en}
+          </button>
+        ))}
+      </div>
 
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-foreground bg-lavender p-4">
-        <div>
-          <h2 className="font-heading text-xl font-bold">Write your own</h2>
-          <p className="text-sm">A tailor, a mandi agent or a CA can add a task as one file. It installs only when its own examples pass.</p>
-          {customSkillsOf(state.data).length > 0 && (
-            <p className="mt-1 text-sm font-semibold">On this phone: {customSkillsOf(state.data).map((c) => c.meta.name).join(', ')}</p>
-          )}
-        </div>
-        <Link href="/flow/studio" className="rounded-xl border-2 border-foreground bg-foreground px-4 py-2 font-semibold text-background">Open Skill Studio</Link>
-      </section>
-
-      <section className="grid gap-6 md:grid-cols-2">
-        <div>
-          <h2 className="font-heading text-xl font-bold">Connectors</h2>
-          <p className="text-sm text-muted-foreground">Where a confirmed entry goes. A skill names the connectors it needs.</p>
-          <ul className="mt-3 grid gap-2">
-            {CONNECTORS.map((c) => (
-              <li key={c.id} className="flex items-start justify-between gap-3 rounded-xl border-2 border-foreground bg-card p-3">
-                <span>
-                  <span className="font-semibold">{c.name}</span>
-                  <span className="block text-sm text-muted-foreground">{c.description}</span>
-                </span>
-                <Status s={c.status} />
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2 className="font-heading text-xl font-bold">Channels</h2>
-          <p className="text-sm text-muted-foreground">Where the words come in. Wispr Flow is the voice in each.</p>
-          <ul className="mt-3 grid gap-2">
-            {CHANNELS.map((c) => (
-              <li key={c.id} className="flex items-start justify-between gap-3 rounded-xl border-2 border-foreground bg-card p-3">
-                <span>
-                  <span className="font-semibold">{c.name}</span>
-                  <span className="block text-sm text-muted-foreground">{c.description}</span>
-                </span>
-                <Status s={c.status} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {official.length > 0 && (
+        <Section title="Official skills" note="Published and maintained by Wispr Flow. Small business is the full pack; civic, health and education are previews.">
+          {official.map((m) => card(m))}
+        </Section>
+      )}
+      {partner.length > 0 && (
+        <Section title="Partner skills" note="Published by other teams. Kural Saatchi seals wage records on the worker's phone.">
+          {partner.map((m) => card(m))}
+        </Section>
+      )}
+      <Section title="Your skills" note="Written in the Skill Studio on this phone. Each one installs only when its own examples pass.">
+        {yours.map((s) => card(s.meta, { skill: s, text: state.data.custom.find((x) => x.includes(`\nid: ${s.meta.id}\n`)) ?? '' }))}
+        <Link
+          href="/flow/studio"
+          className="grid min-h-40 place-items-center rounded-2xl border-2 border-dashed border-foreground/50 p-4 text-center text-sm font-semibold hover:bg-lavender"
+        >
+          <span><Plus className="mx-auto mb-1 size-6" aria-hidden />Create a skill<span className="block font-normal text-muted-foreground">A tailor, a mandi agent or a CA can add their own job</span></span>
+        </Link>
+      </Section>
     </div>
   );
 }
 
-function Status({ s }: { s: 'built' | 'coming' }) {
+function Section({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
-    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', s === 'built' ? 'bg-foreground text-background' : 'border-2 border-dashed border-border text-muted-foreground')}>
-      {STATUS[s]}
-    </span>
+    <section className="grid gap-3">
+      <div>
+        <h2 className="font-heading text-xl font-bold">{title}</h2>
+        <p className="text-sm text-muted-foreground">{note}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+    </section>
   );
 }

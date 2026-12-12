@@ -4,7 +4,7 @@ name: Quick bill
 pack: Flow for Small Business
 track: small-business
 version: 1.0.0
-author: Flow for Small Business
+author: Wispr Flow
 description: Say what you sold and for how much; get a numbered bill to print or send on WhatsApp.
 languages: [ta, hi, en]
 triggers:

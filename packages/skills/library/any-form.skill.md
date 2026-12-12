@@ -4,7 +4,7 @@ name: Fill this form
 pack: Flow for Everyone
 track: everyday
 version: 0.4.0
-author: Flow for Small Business
+author: Wispr Flow
 description: For any open form with no skill of its own - name each box as you speak, and it fills them after a read-back.
 languages: [ta, hi, en]
 triggers:

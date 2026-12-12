@@ -4,7 +4,7 @@ name: Ward complaint
 pack: Flow for Civic
 track: civic
 version: 0.3.0
-author: Flow community (prototype)
+author: Wispr Flow
 description: Report a water, road, garbage, streetlight or drainage problem in one sentence; it fills the complaint form.
 languages: [ta, hi, en]
 triggers:

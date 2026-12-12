@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, CircleAlert, Download, RotateCcw, Upload, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleAlert, Download, RotateCcw, Upload, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { STUDIO_TEMPLATE, checkSkill, libraryMetas } from '@kural/skills';
@@ -27,7 +27,10 @@ export default function Studio() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <section>
-        <h1 className="font-serif text-4xl">Skill Studio</h1>
+        <Link href="/flow/store" className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">
+          <ArrowLeft className="size-4" aria-hidden /> Skills
+        </Link>
+        <h1 className="mt-2 font-serif text-4xl">Create a skill</h1>
         <p className="mt-1 max-w-3xl text-muted-foreground">
           A skill is a Markdown file anyone can write: a header saying when to use it, the boxes to fill, how to read them back,
           and examples that prove it works. It is checked as you type, against every other skill, and installs only when its own
