@@ -1,0 +1,7 @@
+{
+  // What `next build` type-checks: the app only. Tests and the eval harness import other
+  // workspaces (the team API, Express) that a hosted build of this app does not install.
+  // `npm run typecheck` still checks them with tsconfig.json.
+  "extends": "./tsconfig.json",
+  "exclude": ["node_modules", "tests", "eval"]
+}

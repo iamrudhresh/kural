@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   // A self-contained server for the Docker image.
   output: 'standalone',
   outputFileTracingRoot: root,
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   // The earlier landing page address, still printed in some material.
   async redirects() {
     return [{ source: '/about.html', destination: '/about', permanent: false }];
