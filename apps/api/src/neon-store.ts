@@ -14,6 +14,36 @@ const member = (r: Row): Member => ({
 });
 const configRow = (r: Row): ConfigRow => ({ config: r.config as TeamConfig, version: Number(r.version), updatedAt: iso(r.updated_at)! });
 
+// Codes that mean the request never left this machine, so trying again cannot
+// write anything twice. A reset mid-request is not retried: it may have committed.
+const NOT_SENT = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED']);
+function notSent(e: unknown): boolean {
+  for (let x: unknown = e, i = 0; x && typeof x === 'object' && i < 5; i++) {
+    const o = x as { code?: string; cause?: unknown; sourceError?: unknown };
+    if (o.code && NOT_SENT.has(o.code)) return true;
+    x = o.sourceError ?? o.cause;
+  }
+  return false;
+}
+
+/** Every store call, tried once more after a short wait if the database could not be reached at all. */
+function withRetry(store: Store): Store {
+  const out = { kind: store.kind } as Record<string, unknown>;
+  for (const [k, fn] of Object.entries(store)) {
+    if (typeof fn !== 'function') continue;
+    out[k] = async (...args: unknown[]) => {
+      try {
+        return await fn.apply(store, args);
+      } catch (e) {
+        if (!notSent(e)) throw e;
+        await new Promise((r) => setTimeout(r, 400));
+        return fn.apply(store, args);
+      }
+    };
+  }
+  return out as unknown as Store;
+}
+
 export function neonStore(url: string): Store {
   const sql = neon(url);
   const store: Store = {
@@ -95,5 +125,5 @@ export function neonStore(url: string): Store {
       return rows.map((r): UsageRow => ({ day: String(r.day), skill: String(r.skill), memberId: String(r.member_id), memberName: String(r.member_name), count: Number(r.count) }));
     },
   };
-  return store;
+  return withRetry(store);
 }

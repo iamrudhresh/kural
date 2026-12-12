@@ -109,3 +109,11 @@ test('team API: the schema has nowhere to keep books', async () => {
   const schema = readFileSync(new URL('../src/schema.sql', import.meta.url), 'utf8').toLowerCase().replace(/--.*$/gm, '');
   for (const word of ['amount', 'customer', 'khata', 'bill', 'heard', 'rupee']) assert.ok(!schema.includes(word), `schema mentions ${word}`);
 });
+
+test('neon store: an unreachable database is retried once, and the error still surfaces', async () => {
+  // A host that cannot resolve: the request never leaves this machine.
+  const store = neonStore('postgresql://u:p@no-such-host.invalid/db');
+  const t0 = Date.now();
+  await assert.rejects(store.team('x'));
+  assert.ok(Date.now() - t0 >= 350, 'waited before the second try');
+});

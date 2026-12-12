@@ -7,7 +7,7 @@
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { libraryMetas } from '@kural/skills';
+import { CONNECTORS, libraryMetas } from '@kural/skills';
 import { cleanConfigPatch, cleanName, emptyConfig, inviteCode, normaliseCode } from '@kural/team';
 import type { Member, Role, SyncPayload } from '@kural/team';
 import type { Store } from './store.ts';
@@ -168,9 +168,12 @@ export function createApp(store: Store, opts: Options) {
     res.json({ since, rows: await store.usage(me(req).teamId, since) });
   });
 
-  /** The official skill list, so the admin panel can show names without bundling the engine. */
+  /** The official skills and connectors, so the admin panel can show them without bundling the engine. */
   app.get('/v1/catalogue', (_req, res) => {
-    res.json({ skills: libraryMetas().map(({ id, name, description, track, author, connectors }) => ({ id, name, description, track, author, connectors })) });
+    res.json({
+      skills: libraryMetas().map(({ id, name, description, track, author, connectors }) => ({ id, name, description, track, author, connectors })),
+      connectors: CONNECTORS.map(({ id, name, description, by, kind, setup, defaultOn }) => ({ id, name, description, by, kind, setup: setup ?? null, defaultOn: !!defaultOn })),
+    });
   });
 
   app.use((_req, res) => {

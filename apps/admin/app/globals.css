@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* The same paper and ink as the Flow app, so the admin panel reads as the same product. */
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "DM Serif Display", ui-serif, Georgia, serif;
+  --color-background: #ffffeb;
+  --color-foreground: #1a1a1a;
+  --color-card: #fffffa;
+  --color-muted: #55554b;
+  --color-lavender: #f0d7ff;
+  --color-forest: #034f46;
+  --color-danger: #a62d17;
+  --color-ok: #e3f4ea;
+  --shadow-hard: 5px 5px 0 #1a1a1a;
+  --shadow-hard-sm: 3px 3px 0 #1a1a1a;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}

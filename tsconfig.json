@@ -35,6 +35,9 @@
       "@kural/skills": [
         "./packages/skills/src/index.ts"
       ],
+      "@kural/brand": [
+        "./packages/brand/src/index.ts"
+      ],
       "@kural/team": [
         "./packages/team/src/index.ts"
       ]

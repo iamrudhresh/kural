@@ -1,6 +1,6 @@
 import { BookOpen, FileSpreadsheet, FormInput, Receipt, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BRAND } from './brand-marks';
+import { BRAND } from '@kural/brand';
 
 const BUILT_IN: Record<string, typeof BookOpen> = {
   ledger: BookOpen,

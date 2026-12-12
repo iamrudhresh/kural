@@ -1,0 +1,11 @@
+{
+  "name": "@kural/brand",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brand marks (Simple Icons, CC0) for the apps Flow connects to, shared by the Flow app and the admin panel.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
