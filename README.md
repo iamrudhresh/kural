@@ -74,7 +74,10 @@ Live (deployed from `feat/flow-skills`, 12 Dec 2026):
 | Admin panel | https://flow-for-business-admin.vercel.app | `flow-for-business-admin`, `apps/admin` |
 | Team API | https://flow-for-business-api.vercel.app/health | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
 
-Deploy one from the repo root (never from inside `apps/`, or the shared packages are left out):
+All three are connected to this GitHub repo with **`feat/flow-skills` as their production branch**:
+a push there redeploys whichever apps it changed (Vercel skips an app whose folder and packages did
+not change). Other branches get private preview builds. `main` deploys nothing here. To deploy by hand
+instead, run from the repo root (never from inside `apps/`, or the shared packages are left out):
 `VERCEL_ORG_ID=<team> VERCEL_PROJECT_ID=<project> vercel deploy --prod --yes`. The API bundles itself
 with esbuild into one function (`apps/api/scripts/vercel-build.ts`) because Vercel cannot load our
 TypeScript-source packages directly.
