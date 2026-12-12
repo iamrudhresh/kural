@@ -66,6 +66,19 @@ packages/team/ @kural/team  the team settings type and the one validator the API
 packages/brand/@kural/brand brand marks shared by the app and the admin panel
 ```
 
+Live (deployed from `feat/flow-skills`, 12 Dec 2026):
+
+| | URL | Vercel project, root directory |
+|---|---|---|
+| App | https://flow-for-business.vercel.app/flow | `flow-for-business`, `apps/web` |
+| Admin panel | https://flow-for-business-admin.vercel.app | `flow-for-business-admin`, `apps/admin` |
+| Team API | https://flow-for-business-api.vercel.app/health | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
+
+Deploy one from the repo root (never from inside `apps/`, or the shared packages are left out):
+`VERCEL_ORG_ID=<team> VERCEL_PROJECT_ID=<project> vercel deploy --prod --yes`. The API bundles itself
+with esbuild into one function (`apps/api/scripts/vercel-build.ts`) because Vercel cannot load our
+TypeScript-source packages directly.
+
 Run it locally:
 
 ```bash
