@@ -11,7 +11,8 @@
     "migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "test": "node --test \"test/*.test.ts\"",
     "test:neon": "node --env-file-if-exists=.env --test \"test/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "build": "node scripts/vercel-build.ts"
   },
   "dependencies": {
     "@kural/skills": "*",
@@ -20,6 +21,7 @@
     "express": "^5.1.0"
   },
   "devDependencies": {
-    "@types/express": "^5.0.0"
+    "@types/express": "^5.0.0",
+    "esbuild": "^0.28.2"
   }
 }
