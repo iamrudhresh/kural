@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Anchor } from '../src/index.ts';
 
-const { shouldAnchor } = await import('../../../src/lib/anchor.ts');
+const { shouldAnchor } = await import('../../../apps/web/src/lib/anchor.ts');
 
 const HOUR = 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-07T12:00:00.000Z');

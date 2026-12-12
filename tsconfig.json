@@ -1,59 +1,26 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
+    "target": "ES2022",
     "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
+      "ES2023",
+      "DOM"
     ],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
-    "resolveJsonModule": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": false,
     "isolatedModules": true,
-    "jsx": "react-jsx",
-    "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
-    "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@kural/core": [
-        "./packages/core/src/index.ts"
-      ],
-      "@kural/evidence": [
-        "./packages/evidence/src/index.ts"
-      ],
-      "@kural/skills": [
-        "./packages/skills/src/index.ts"
-      ],
-      "@kural/brand": [
-        "./packages/brand/src/index.ts"
-      ],
-      "@kural/team": [
-        "./packages/team/src/index.ts"
-      ]
-    },
-    "allowImportingTsExtensions": true
+    "types": [
+      "node"
+    ]
   },
   "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "packages/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "apps"
+    "node_modules"
   ]
 }

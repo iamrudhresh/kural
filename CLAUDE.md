@@ -10,12 +10,12 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/, packages/*/test/ and apps/*/test/ — 323 tests
+npm test          # every workspace's tests (packages/*, apps/api, apps/web) — 323 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
-npm run typecheck # tsc --noEmit for the app, apps/api and apps/admin
-npm run build     # next build
-npm run dev       # next dev
-npm run accuracy  # parser accuracy against eval/testset.json (34 cases)
+npm run typecheck # packages, then each workspace's own tsc
+npm run build     # next build of apps/web
+npm run dev       # next dev of apps/web
+npm run accuracy  # parser accuracy against apps/web/eval/testset.json (34 cases)
 npm run dev:api   # team API on :4000 (apps/api/.env holds DATABASE_URL; memory without it)
 npm run dev:admin # admin panel on :3002
 npm run migrate -w @kural/api   # apply apps/api/src/schema.sql to Neon
@@ -27,6 +27,8 @@ parser, the ledger or anything in `packages/`.
 ## Layout
 
 ```
+apps/web/                 @kural/web — the app people use (Next.js 16). Paths below starting src/,
+                          tests/ or eval/ are inside apps/web/.
 src/app/                  Next.js 16 App Router pages and API routes
 src/features/wage-record/ the voice flow: controller.ts (logic), use-flow.ts (React), components/
 src/lib/                  browser- and server-side adapters: stt, sarvam, bhashini, store,
@@ -41,9 +43,9 @@ packages/brand/           @kural/brand — Simple Icons brand marks for connecto
 src/features/flow/, src/lib/flow/  /flow screens, on-phone store, connectors, team sync, API helpers
 apps/api/                 @kural/api — Express team API on Neon (node runs the .ts directly; no build)
 apps/admin/               @kural/admin — Next admin panel on :3002; talks only to apps/api
-extension/                Chrome side panel (plain JS, not type-checked)
-tests/                    app-level tests
-eval/                     accuracy harness and the 34-case test set
+apps/extension/           Chrome side panel (plain JS, not type-checked)
+tests/                    app-level tests (apps/web/tests)
+eval/                     accuracy harness and the 34-case test set (apps/web/eval)
 context/ (outside repo)   private research notes — see ../context/README.md
 ```
 
@@ -62,11 +64,12 @@ packages export `.ts` source directly with no build step (`exports: "./src/index
 
 This is not a style preference; the code will not run. `engines.node` is `>=22.18` for this reason.
 
-**The app stays at the repo root.** It is *not* in `apps/web/`, even though `packages/` exists.
-Vercel's Root Directory is a dashboard setting with no in-repo equivalent, so moving the app breaks
-the deploy and you cannot fix it from the code.
+**The app lives in `apps/web/` (moved 12 Dec 2026), and Vercel needs telling.** Root Directory is a
+project setting with no in-repo equivalent. The `flow-*` Vercel projects deployed from this branch set
+it; the original `kural-saatchi` project still builds from the root and **will fail** if this branch
+reaches `main` and is deployed before its Root Directory is changed to `apps/web`.
 
-**`Dockerfile` must `COPY packages ./packages` before `npm ci`.** npm workspaces need every
+**`Dockerfile` must `COPY packages ./packages` and `COPY apps ./apps` before `npm ci`.** npm workspaces need every
 manifest present to resolve, so copying only `package*.json` fails.
 
 **Nothing in the money path may need a network call or a model.** The parser is rule-based on
@@ -97,7 +100,7 @@ Anything needing a platform API belongs in `src/lib/`.
   except Google Sheets, which posts the confirmed row to the user's own Apps Script. UPI cannot move
   money; never add a path that does. Brand marks are Simple Icons (CC0); UPI and Tally have no public
   mark, so they get a plain wordmark tile, not a look-alike logo.
-- `extension/page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.
+- `apps/extension/page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.
 - API routes under `src/app/api/flow/` import with relative `.ts` paths so `node --test` can load them.
 
 ## Teams, the API and the admin panel
@@ -112,8 +115,9 @@ Anything needing a platform API belongs in `src/lib/`.
 - **Optimistic versions.** `PUT /v1/config` needs the version last pulled and returns 409 if it moved;
   the phone then pulls. `team-sync.ts` treats settings that arrived from the team (new token or
   version) as already synced, so it does not push them back.
-- The app stays at the repo root (Vercel). New apps go in `apps/*`; the Dockerfile copies `apps` before
-  `npm ci`, and `.dockerignore` excludes `**/.env*`. Neon tests: `npm run test:neon -w @kural/api`
+- New apps go in `apps/*`; the Dockerfile copies `apps` before `npm ci`, and `.dockerignore` excludes
+  `**/.env*`. A package test that needs app code imports it from `apps/web/src/` (see evidence's
+  anchor-policy test). Neon tests: `npm run test:neon -w @kural/api`
   (adds test teams to that database; use a Neon branch).
 
 ## The evidence layer

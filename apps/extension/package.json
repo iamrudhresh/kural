@@ -1,0 +1,6 @@
+{
+  "name": "@kural/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Flow's Chrome side panel. Plain JavaScript, loaded unpacked; no build. page-form.js mirrors apps/web/src/lib/flow/dom-form.ts."
+}

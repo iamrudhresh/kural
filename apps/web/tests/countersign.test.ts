@@ -1,7 +1,7 @@
 // The maistry (or a witness) signs on their own phone, and the answer comes back
 // by QR. These check what the worker's phone will and will not accept.
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   KEY_ALGORITHM, countersign, decodeAnswer, decodeRequest, encodeAnswer, encodeRequest,
@@ -53,6 +53,8 @@ test('nonsense scanned from another QR is refused quietly', () => {
 
 test('the scanner engine we serve is the one the library expects', () => {
   const served = readFileSync('public/zxing_reader.wasm');
-  const library = readFileSync('node_modules/zxing-wasm/dist/reader/zxing_reader.wasm');
+  // npm workspaces hoist dependencies to the monorepo root, two levels up.
+  const wasm = 'node_modules/zxing-wasm/dist/reader/zxing_reader.wasm';
+  const library = readFileSync(existsSync(wasm) ? wasm : `../../${wasm}`);
   assert.ok(served.equals(library), 'copy node_modules/zxing-wasm/dist/reader/zxing_reader.wasm to public/');
 });

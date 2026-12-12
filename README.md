@@ -30,10 +30,10 @@ Five connected layers, each visible on screen for every sentence:
 
 | Layer | What it is | Where |
 |---|---|---|
-| **Channels** | where words arrive: this app (dictate with Wispr Flow, or the mic), the Chrome side panel | `/flow`, `extension/` |
+| **Channels** | where words arrive: this app (dictate with Wispr Flow, or the mic), the Chrome side panel | `/flow`, `apps/extension/` |
 | **Instructions** | how read-backs speak to you: language, code-mix, respect, length, names | `/flow/profile` |
 | **Skills** | one Markdown file per task; only headers are read to choose, the body loads when chosen | `packages/skills/library/*.skill.md`, `/flow/store` |
-| **Connectors** | where a confirmed entry goes. Built in: khata, bills, form filler, Kural Saatchi's seal. Apps the user connects on `/flow/connectors`: WhatsApp, UPI (scan-to-pay QR), Google Sheets (a row via the user's own Apps Script), Google Calendar, Gmail, Tally (sales-voucher XML), Excel/CSV | `src/lib/flow/actions.ts`, `packages/skills/src/connect.ts` |
+| **Connectors** | where a confirmed entry goes. Built in: khata, bills, form filler, Kural Saatchi's seal. Apps the user connects on `/flow/connectors`: WhatsApp, UPI (scan-to-pay QR), Google Sheets (a row via the user's own Apps Script), Google Calendar, Gmail, Tally (sales-voucher XML), Excel/CSV | `apps/web/src/lib/flow/actions.ts`, `packages/skills/src/connect.ts` |
 | **Proof** | nothing is saved before the read-back and yes; wages are also sealed by Kural Saatchi | everywhere |
 
 Eight skills ship: `khata`, `sale-bill`, `gst-invoice` and `wage-witness` (small business, the deep
@@ -50,7 +50,7 @@ its check character is right. HSN codes, place of supply and the buyer's GSTIN a
   body; `POST /api/flow/turn` runs one stateless turn. Nothing is stored on the server.
 - Write a skill: copy a file in `packages/skills/library/`, run `npm run skills`, then `npm test`.
 - Skill Studio (`/flow/studio`): write a skill on the phone; it is checked as you type and installs only when its examples pass.
-- Chrome side panel: see [extension/README.md](extension/README.md).
+- Chrome side panel: see [apps/extension/README.md](apps/extension/README.md).
 
 ### Teams and the admin panel
 
@@ -139,7 +139,7 @@ Any older entry can also be marked wrong on the statement. It is kept and listed
 - **Two failures in a row:** big buttons appear (Full day / Half day / No work), an overtime stepper and a number pad, pre-filled with whatever was heard.
 - **Wrong read-back:** say "illa" / "nahi". Two "no"s open the buttons.
 - **Spoken language:** choose Tamil, Tanglish (Tamil-English), Hindi, Hinglish (Hindi-English), or English independently of the screen language. Tanglish and Hinglish request Sarvam's code-mix mode when Sarvam is configured; browser recognition and other providers may behave differently. The app reads interpreted fields back and only saves after confirmation.
-- **Parser coverage is not speech accuracy:** the reference-text evaluation checks extraction from prepared sentences. It does not measure microphone or speech-recognition accuracy. To measure real audio, record cases under `eval/recordings/` and run `npm run accuracy -- --audio`; get consent before recording people.
+- **Parser coverage is not speech accuracy:** the reference-text evaluation checks extraction from prepared sentences. It does not measure microphone or speech-recognition accuracy. To measure real audio, record cases under `apps/web/eval/recordings/` and run `npm run accuracy -- --audio`; get consent before recording people.
 - **Mixed language:** Tamil script, romanised Tamil, Devanagari, romanised Hindi and English can occur in parser inputs. Number words like *irunooru*, *இருநூறு*, *do sau* and *two hundred* are covered by parser examples; the spoken result still needs read-back confirmation.
 - **Misheard names:** "Murukan" is matched to the saved "Murugan" by sound, and the app asks "Murugan, right?"
 - **Odd values:** a rate outside ₹300–2,000, overtime over 6 hours, or an advance bigger than the amount due is flagged in the read-back.
@@ -159,17 +159,26 @@ Any older entry can also be marked wrong on the statement. It is kept and listed
 
 Next.js (App Router), React, TypeScript, Tailwind CSS and shadcn/ui.
 
+A monorepo of npm workspaces: what people open lives in `apps/`, shared code in `packages/`.
+
 ```
-src/app/                      pages (/, /about, /sign, /verify, /flow/*) and API routes (parse, transcribe, timestamp, otp, config, health, flow/*)
-src/features/wage-record/     the voice flow (controller.ts) and its screens
-src/features/flow/, src/lib/flow/  Flow for Small Business: screens, on-phone store, connectors, API helpers
-packages/skills/              skill files, YAML subset, router, extractor, read-back, khata maths
-extension/                    the Chrome side panel
-src/lib/                      speech, storage, sealing, saved copies and server adapters
-packages/core/                Tamil/Hindi/English parser (no AI key needed), wage maths, strings
-packages/evidence/            hashing, signing, hash chain, timestamps
-tests/                        spoken sentences, wage maths, the voice flow, the seal
+apps/web/        the app people use (Next.js): Kural Saatchi at /, Flow for Business at /flow
+  src/app/                 pages (/, /about, /sign, /verify, /flow/*) and API routes (parse, transcribe, timestamp, otp, config, health, flow/*)
+  src/features/            the wage voice flow, and the Flow screens, connectors and team sync
+  src/lib/                 speech, storage, sealing, saved copies and server adapters
+  tests/, eval/            app tests; the accuracy harness and its 34 cases
+apps/admin/      the admin panel (Next.js) for a shop's owner
+apps/api/        the team API (Express on Neon Postgres): settings and counts, never entries
+apps/extension/  the Chrome side panel (plain JavaScript, no build)
+packages/core/   Tamil/Hindi/English parser (no AI key needed), wage maths, strings
+packages/evidence/ hashing, signing, hash chain, timestamps
+packages/skills/ skill files, YAML subset, router, extractor, read-back, khata maths
+packages/team/   team settings and the one validator every app uses
+packages/brand/  connector logos shared by the app and the admin panel
 ```
+
+Run everything from the repo root: `npm test`, `npm run typecheck`, `npm run dev` (app),
+`npm run dev:admin`, `npm run dev:api`.
 
 - **Wages:** earned = days × rate + overtime hours × rate/8. Due = earned − received.
 - **Privacy:** records and recordings are saved on the worker's phone, with no login and no server database. Speech is turned into text by Sarvam AI, an Indian speech service, with Chrome's online recognition as the backup, so the sound of what is said leaves the phone for that step. This app's server does not save it.

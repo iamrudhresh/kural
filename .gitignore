@@ -9,5 +9,5 @@ next-env.d.ts
 !.env.example
 
 # Recordings for the accuracy harness: audio of real people, kept local.
-eval/recordings/*
-!eval/recordings/README.md
+apps/web/eval/recordings/*
+!apps/web/eval/recordings/README.md
