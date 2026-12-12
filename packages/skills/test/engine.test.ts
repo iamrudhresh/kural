@@ -430,3 +430,10 @@ test('connect: an app runs only when the skill names it and the user connected i
   assert.deepStrictEqual(all.connectors, ['ledger', 'upi', 'google-calendar'], 'Gmail is connected but the khata skill does not name it');
   for (const c of CONNECTORS) assert.ok(c.status === 'built', `${c.id} is listed, so it must work`);
 });
+
+test('a spoken yes or no is heard with the polite Tamil ending, in either script', () => {
+  for (const yes of ['ஆமாங்க', 'சரிங்க', 'aamaanga', 'Seringa.', 'ஆம்', 'हाँ जी']) assert.equal(answer(yes), 'yes', yes);
+  for (const no of ['இல்லங்க', 'வேண்டாங்க', 'illanga', 'नहीं']) assert.equal(answer(no), 'no', no);
+  // A full sentence is never taken as a yes, even if it contains one.
+  assert.equal(answer('aamaa Murugan 300 rupees kuduthaan today'), null);
+});

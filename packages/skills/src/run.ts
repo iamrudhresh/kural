@@ -221,9 +221,11 @@ export function runTurn(input: RunInput): RunResult {
 
 // Yes and no, as people say them. Checked on short replies only.
 const YES = ['yes', 'yeah', 'yep', 'ok', 'okay', 'save', 'correct', 'right', 'sure', 'aama', 'aamaa', 'aam', 'seri', 'sari',
-  'haan', 'ha', 'han', 'ji', 'theek', 'thik', 'bilkul', 'ஆமா', 'ஆமாம்', 'சரி', 'ஓகே', 'हाँ', 'हां', 'जी', 'ठीक'];
+  'haan', 'ha', 'han', 'ji', 'theek', 'thik', 'bilkul', 'ஆமா', 'ஆமாம்', 'சரி', 'ஓகே', 'हाँ', 'हां', 'जी', 'ठीक',
+  // Spoken Tamil adds a polite -ங்க, and recognisers write it both ways.
+  'aamaanga', 'aamanga', 'seringa', 'saringa', 'ஆம்', 'ஆமாங்க', 'சரிங்க', 'हा'];
 const NO = ['no', 'nope', 'wrong', 'cancel', 'illa', 'illai', 'venam', 'vendam', 'nahi', 'nahin', 'mat', 'galat',
-  'இல்லை', 'இல்ல', 'வேண்டாம்', 'नहीं', 'ना', 'गलत'];
+  'இல்லை', 'இல்ல', 'வேண்டாம்', 'नहीं', 'ना', 'गलत', 'illanga', 'vendaanga', 'இல்லங்க', 'வேண்டாங்க'];
 
 export function answer(text: string): 'yes' | 'no' | null {
   const words = String(text || '').toLowerCase().replace(/[.,!?।]/g, ' ').split(/\s+/).filter(Boolean);
