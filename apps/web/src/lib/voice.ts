@@ -5,17 +5,21 @@
 // while the same microphone is recorded so the worker's own voice is kept as evidence.
 // Speaking: the browser's text-to-speech; if no Tamil/Hindi voice is installed, text only.
 
-import { bestHearing, transcribeClip } from './transcribe-client.ts';
+import { bestHearing, hearClip } from './transcribe-client.ts';
 
 export interface ListenResult {
   transcript?: string;
   /** 'no-speech', 'not-allowed', 'unsupported', 'network', or null when heard. */
   error: string | null;
   audio?: Blob | null;
+  /** Who produced the transcript: the server's engine ('sarvam', 'bhashini') or 'browser'. */
+  heardBy?: string;
 }
 
 export interface Voice {
   canListen(): boolean;
+  /** The microphone can be recorded, so a server engine can hear it even without browser recognition. */
+  canRecord(): boolean;
   listen(lang: string, mode?: 'codemix'): Promise<ListenResult>;
   recordClip(seconds: number): Promise<Blob | null>;
   speak(text: string, lang: string): Promise<boolean>;
@@ -68,9 +72,10 @@ async function listen(lang: string, mode?: 'codemix'): Promise<ListenResult> {
       const done = async () => {
         stream?.getTracks().forEach((t) => t.stop());
         const audio = toBlob(chunks, recorder);
-        const server = audio ? await transcribeClip(audio, lang, fetch, 6000, mode) : null;
-        const transcript = bestHearing(server, result.transcript);
-        resolve(transcript ? { transcript, error: null, audio } : { ...result, audio });
+        const server = audio ? await hearClip(audio, lang, fetch, 6000, mode) : null;
+        const transcript = bestHearing(server?.text ?? null, result.transcript);
+        const heardBy = transcript && server && transcript === server.text ? server.engine : 'browser';
+        resolve(transcript ? { transcript, error: null, audio, heardBy } : { ...result, audio });
       };
       if (recorder && recorder.state !== 'inactive') {
         recorder.onstop = done;
@@ -154,6 +159,7 @@ function play(blob: Blob | null) {
 
 export const browserVoice: Voice = {
   canListen: () => Boolean(recognitionClass()),
+  canRecord,
   listen,
   recordClip,
   speak,

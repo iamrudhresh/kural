@@ -77,6 +77,7 @@ function phone(
   const deps: Deps = {
     voice: {
       canListen: () => speaks,
+      canRecord: () => speaks,
       listen: async (lang, mode) => { listenCalls.push({ lang, mode }); return heard.shift() || { error: 'no-speech' }; },
       recordClip: async () => new Blob(['maistry']),
       speak: async () => true,

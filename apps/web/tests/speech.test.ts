@@ -52,3 +52,13 @@ test('the server transcript wins, unless only the browser one can be understood'
   assert.equal(bestHearing('mumble mumble', 'full day today'), 'full day today');
   assert.equal(bestHearing(null, undefined), undefined);
 });
+
+test('the engine that heard the sentence is reported, so the screen can say who heard it', async () => {
+  const { hearClip } = await import('../src/lib/transcribe-client.ts');
+  const clip = new Blob(['x'], { type: 'audio/webm' });
+  const heard = await hearClip(clip, 'ta-IN', async () => Response.json({ text: ' Murugan 300 ', engine: 'sarvam' }));
+  assert.deepEqual(heard, { text: 'Murugan 300', engine: 'sarvam' });
+  // An older server that sends no engine name is still believed, under a neutral name.
+  assert.deepEqual(await hearClip(clip, 'ta-IN', async () => Response.json({ text: 'hi' })), { text: 'hi', engine: 'server' });
+  assert.equal(await hearClip(clip, 'ta-IN', async () => Response.json({ text: '  ' })), null);
+});

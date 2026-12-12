@@ -26,6 +26,17 @@ export async function transcribeClip(
   timeoutMs = 6000,
   mode?: 'codemix',
 ): Promise<string | null> {
+  return (await hearClip(audio, lang, fetcher, timeoutMs, mode))?.text ?? null;
+}
+
+/** What the server heard and which engine heard it (sarvam, bhashini), or null. */
+export async function hearClip(
+  audio: Blob,
+  lang: string,
+  fetcher: Fetcher = fetch,
+  timeoutMs = 6000,
+  mode?: 'codemix',
+): Promise<{ text: string; engine: string } | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -41,8 +52,9 @@ export async function transcribeClip(
       signal: controller.signal,
     });
     if (!res.ok) return null;
-    const { text } = (await res.json()) as { text?: unknown };
-    return typeof text === 'string' && text.trim() ? text.trim() : null;
+    const { text, engine } = (await res.json()) as { text?: unknown; engine?: unknown };
+    if (typeof text !== 'string' || !text.trim()) return null;
+    return { text: text.trim(), engine: typeof engine === 'string' && engine ? engine : 'server' };
   } catch {
     return null;
   } finally {
