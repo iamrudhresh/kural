@@ -244,3 +244,32 @@ test('studio: a damaged stored skill is skipped and the built-ins keep working',
   p.setProfile({ readbackLang: 'en' });
   assert.strictEqual(p.say('Selvi kadan 300 rupees')?.result.skill?.id, 'khata');
 });
+
+test('hands-free: spoken() waits for the read-back to finish, then a spoken Tamil yes saves', async () => {
+  let finishSpeaking: () => void = () => {};
+  const p = createPlatform({
+    kv: memoryKV(),
+    speak: () => new Promise<void>((r) => { finishSpeaking = r; }),
+    now: () => Date.parse('2026-12-13T10:00:00+05:30'),
+  });
+  const turn = p.say('Murugan 2 kilo arisi, 340 rupees, Friday tharuvaan');
+  assert.equal(turn?.phase, 'readback');
+
+  let done = false;
+  const waiting = p.spoken().then(() => { done = true; });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(done, false, 'must not listen while the phone is still talking');
+  finishSpeaking();
+  await waiting;
+  assert.equal(done, true);
+
+  const saved = p.say('ஆமாங்க');
+  assert.equal(saved?.phase, 'saved');
+  assert.equal(p.getState().data.activity.length, 1);
+});
+
+test('hands-free: a voice that fails to speak never blocks listening', async () => {
+  const p = createPlatform({ kv: memoryKV(), speak: () => Promise.reject(new Error('no Tamil voice')), now: () => NOW });
+  p.say('Murugan 2 kilo arisi, 340 rupees, Friday tharuvaan');
+  await p.spoken(); // resolves, does not throw
+});

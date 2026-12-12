@@ -70,8 +70,11 @@ export function createPlatform(deps: PlatformDeps) {
     saveFlow(deps.kv, data);
     set({ data });
   }
+  // The read-back being spoken now. Hands-free listening waits for it, so the phone never
+  // hears its own voice and takes it for the person's answer.
+  let speaking: Promise<unknown> = Promise.resolve();
   function speak(text: string, lang: string) {
-    if (text) void deps.speak?.(text, SPEECH[lang] ?? 'en-IN');
+    speaking = text && deps.speak ? Promise.resolve(deps.speak(text, SPEECH[lang] ?? 'en-IN')).catch(() => undefined) : Promise.resolve();
   }
 
   const customSkills = () => customSkillsOf(state.data);
@@ -143,6 +146,8 @@ export function createPlatform(deps: PlatformDeps) {
 
   return {
     getState: () => state,
+    /** Resolves when the last read-back, question or reply has finished speaking. */
+    spoken: () => speaking,
     subscribe(fn: () => void) {
       listeners.add(fn);
       return () => { listeners.delete(fn); };

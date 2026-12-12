@@ -32,6 +32,17 @@ const TRY: Record<string, { say: string; note: string }[]> = {
 
 const LISTEN: Record<string, string> = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' };
 
+/** Who heard the sentence, said plainly. Shown because "which engine" is a fair question. */
+const HEARD_BY: Record<string, string> = {
+  sarvam: 'Heard by Sarvam (Indian-language speech)',
+  bhashini: 'Heard by Bhashini (Indian-language speech)',
+  server: 'Heard by the speech server',
+  browser: 'Heard by this browser',
+};
+
+/** How many times one tap of the mic listens again: a yes/no, or a missing detail then a yes/no. */
+const FOLLOW_UPS = 3;
+
 function ValueRows({ turn }: { turn: Turn }) {
   const fields = Object.entries(turn.result.values);
   if (!fields.length) return null;
@@ -53,8 +64,10 @@ function ValueRows({ turn }: { turn: Turn }) {
 export function Runner() {
   const [state, platform] = usePlatform();
   const [text, setText] = useState('');
-  const [listening, setListening] = useState(false);
+  // What the mic is waiting for: a sentence, or the answer to a read-back or a question.
+  const [listening, setListening] = useState<null | 'sentence' | 'answer' | 'detail'>(null);
   const [note, setNote] = useState('');
+  const [heardBy, setHeardBy] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   const turn = state.turn;
   const lang = state.data.profile.readbackLang;
@@ -66,17 +79,43 @@ export function Runner() {
     setNote('');
   }
 
+  /** Listen once. Returns what was heard, or null after saying why not. */
+  async function hear(waitingFor: 'sentence' | 'answer' | 'detail'): Promise<string | null> {
+    setListening(waitingFor);
+    const heard = await browserVoice.listen(LISTEN[lang] ?? 'en-IN', 'codemix');
+    setListening(null);
+    if (heard.transcript) {
+      setHeardBy(HEARD_BY[heard.heardBy ?? ''] ?? '');
+      return heard.transcript;
+    }
+    if (heard.error === 'not-allowed') setNote('The microphone is blocked for this site.');
+    else if (waitingFor === 'sentence') setNote('Nothing was heard. Try again, or type.');
+    else setNote(waitingFor === 'answer' ? 'Tap Yes or No, or tap the mic and say it.' : 'Answer in the box, or tap the mic.');
+    return null;
+  }
+
+  // One tap, hands-free: say the sentence, hear it read back, say "aamaa". The phone waits for
+  // its own voice to finish before listening, and anything tapped or typed meanwhile wins.
   async function mic() {
-    if (!browserVoice.canListen()) {
-      setNote('This browser cannot listen. Dictate into the box with Wispr Flow instead.');
+    if (!platform || listening) return;
+    if (!browserVoice.canListen() && !browserVoice.canRecord()) {
+      setNote('This browser cannot use the microphone. Dictate into the box with Wispr Flow instead.');
       box.current?.focus();
       return;
     }
-    setListening(true);
-    const heard = await browserVoice.listen(LISTEN[lang] ?? 'en-IN', 'codemix');
-    setListening(false);
-    if (heard.transcript) send(heard.transcript);
-    else setNote(heard.error === 'not-allowed' ? 'The microphone is blocked for this site.' : 'Nothing was heard. Try again, or type.');
+    setNote('');
+    const first = await hear('sentence');
+    if (!first) return;
+    let turn = platform.say(first);
+    setText('');
+    for (let i = 0; i < FOLLOW_UPS && turn && (turn.phase === 'readback' || turn.phase === 'asking'); i++) {
+      await platform.spoken();
+      if (platform.getState().turn !== turn) return; // answered by a tap meanwhile
+      await new Promise((r) => setTimeout(r, 250)); // let the speaker fall quiet
+      const reply = await hear(turn.phase === 'readback' ? 'answer' : 'detail');
+      if (!reply || platform.getState().turn !== turn) return;
+      turn = platform.say(reply);
+    }
   }
 
   const installed = state.data.installed;
@@ -113,10 +152,12 @@ export function Runner() {
             <Button size="lg" onClick={() => send()} disabled={!text.trim()} className="h-11 px-4">
               <Send aria-hidden /> Send
             </Button>
-            <Button size="lg" variant="voice" onClick={mic} aria-pressed={listening} className="h-11 px-4">
-              {listening ? <Wave live className="h-5" /> : <Mic aria-hidden />} {listening ? 'Listening' : 'Mic'}
+            <Button size="lg" variant="voice" onClick={mic} aria-pressed={Boolean(listening)} className="h-11 px-4">
+              {listening ? <Wave live className="h-5" /> : <Mic aria-hidden />}{' '}
+              {listening === 'answer' ? 'Say yes or no' : listening === 'detail' ? 'Say the missing part' : listening ? 'Listening' : 'Mic'}
             </Button>
             {note && <span className="text-sm text-muted-foreground" role="status">{note}</span>}
+            {!note && heardBy && <span className="text-xs text-muted-foreground" role="status">{heardBy}</span>}
           </div>
           {tries.length > 0 && (
             <div className="mt-4">
@@ -210,7 +251,7 @@ function TurnCard({ turn }: { turn: Turn }) {
               <X aria-hidden /> No · இல்லை
             </Button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Or just say “yes” / “aamaa” / “haan” in the box.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Or say “yes” / “aamaa” / “haan”: after the mic, Flow listens for it by itself.</p>
         </>
       )}
 
