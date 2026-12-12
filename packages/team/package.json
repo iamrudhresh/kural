@@ -1,0 +1,17 @@
+{
+  "name": "@kural/team",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Flow for Business teams: the settings a team shares across phones and desktops (skills, connectors, instructions, webhooks), and the one check every app runs on them. Never the books.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@kural/skills": "*"
+  }
+}

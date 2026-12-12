@@ -5,7 +5,8 @@
 import {
   CHANNELS, CONNECTORS, DEFAULT_INSTALLED, DEFAULT_PROFILE, answer, libraryFile, libraryMetas, loadLibrarySkill, runTurn,
 } from '@kural/skills';
-import type { Lang, PageField, Profile } from '@kural/skills';
+import type { PageField } from '@kural/skills';
+import { cleanProfile } from '@kural/team';
 
 export const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -41,24 +42,9 @@ export function skillDetail(id: string) {
   return { skill: loadLibrarySkill(id), file: file?.file, sha256: file?.sha256, text: file?.text };
 }
 
-const LANGS: Lang[] = ['ta', 'hi', 'en'];
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
-function profileFrom(v: unknown): Profile {
-  const p = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-  return {
-    ...DEFAULT_PROFILE,
-    name: str(p.name, 40),
-    place: str(p.place, 60),
-    business: str(p.business, 60),
-    readbackLang: LANGS.includes(p.readbackLang as Lang) ? (p.readbackLang as Lang) : DEFAULT_PROFILE.readbackLang,
-    honorific: p.honorific === 'friendly' ? 'friendly' : 'respect',
-    codeMix: p.codeMix === undefined ? DEFAULT_PROFILE.codeMix : p.codeMix === true,
-    length: p.length === 'short' ? 'short' : 'full',
-    names: Array.isArray(p.names) ? p.names.slice(0, 200).map((n) => str(n, 40)).filter(Boolean) : [],
-    ...(str(p.gstin, 15) ? { gstin: str(p.gstin, 15) } : {}),
-  };
-}
+const profileFrom = cleanProfile;
 
 function fieldsFrom(v: unknown): PageField[] | undefined {
   if (!Array.isArray(v)) return undefined;

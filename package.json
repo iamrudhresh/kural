@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"tests/*.test.ts\" \"packages/*/test/*.test.ts\"",
+    "test": "node --test \"tests/*.test.ts\" \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
     "accuracy": "node --experimental-strip-types eval/run.ts",
     "skills": "node packages/skills/scripts/build-library.ts"
   },
@@ -21,6 +21,7 @@
     "@kural/core": "*",
     "@kural/evidence": "*",
     "@kural/skills": "*",
+    "@kural/team": "*",
     "barcode-detector": "^3.2.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -50,6 +51,7 @@
     "node": ">=22.18"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ]
 }

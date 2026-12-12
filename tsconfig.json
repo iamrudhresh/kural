@@ -34,6 +34,9 @@
       ],
       "@kural/skills": [
         "./packages/skills/src/index.ts"
+      ],
+      "@kural/team": [
+        "./packages/team/src/index.ts"
       ]
     },
     "allowImportingTsExtensions": true
@@ -47,6 +50,7 @@
     "**/*.mts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "apps"
   ]
 }
