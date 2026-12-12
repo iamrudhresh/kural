@@ -4,6 +4,7 @@
 
 import { CONNECTORS, DEFAULT_INSTALLED, DEFAULT_PROFILE } from '@kural/skills';
 import type { Bill, KhataEntry, Profile, Value } from '@kural/skills';
+import type { Role, Webhook } from '@kural/team';
 
 /** A confirmed record from a skill that has no book of its own (complaint, intake card, quiz answer). */
 export interface FlowRecord {
@@ -32,6 +33,27 @@ export interface FlowData {
   custom: string[];
   /** App connectors the user connected, with what they gave to connect them. */
   connections: Record<string, Connection>;
+  /** Set when this device is in a team: its settings come from the team and sync through the cloud. */
+  team?: TeamLink;
+  /** Custom connectors the team admin added: confirmed entries from the chosen skills are posted there. */
+  webhooks: Webhook[];
+}
+
+/**
+ * This device's place in a team. The token was given to this device once, when
+ * it created or joined the team; the server keeps only its hash.
+ */
+export interface TeamLink {
+  api: string;
+  token: string;
+  teamId: string;
+  teamName: string;
+  memberId: string;
+  memberName: string;
+  role: Role;
+  /** The team settings version this device last applied. */
+  version: number;
+  syncedAt: number;
 }
 
 export interface Connection {
@@ -55,6 +77,7 @@ export const emptyFlowData = (): FlowData => ({
   activity: [],
   custom: [],
   connections: defaultConnections(),
+  webhooks: [],
 });
 
 /** The storage the store needs: localStorage in the browser, a Map in tests. */
@@ -82,6 +105,8 @@ export function loadFlow(kv: KeyValue | null): FlowData {
       activity: Array.isArray(d.activity) ? d.activity.slice(0, 50) : [],
       custom: Array.isArray(d.custom) ? d.custom.filter((t) => typeof t === 'string').slice(0, 20) : [],
       connections: d.connections && typeof d.connections === 'object' && !Array.isArray(d.connections) ? d.connections : base.connections,
+      webhooks: Array.isArray(d.webhooks) ? d.webhooks : [],
+      ...(d.team && typeof d.team === 'object' && typeof d.team.token === 'string' ? { team: d.team } : {}),
     };
   } catch {
     // A damaged entry must not lock the shopkeeper out; start clean and keep going.

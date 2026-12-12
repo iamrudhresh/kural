@@ -1,9 +1,10 @@
 'use client';
 
-import { BookOpen, LayoutGrid, Mic, Plug, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, LayoutGrid, Mic, Plug, SlidersHorizontal, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { usePlatform } from './use-platform';
 
 const NAV = [
   { href: '/flow', label: 'Speak', ta: 'பேசு', icon: Mic, also: [] as string[] },
@@ -17,6 +18,9 @@ const isHere = (path: string, n: (typeof NAV)[number]) => path === n.href || n.a
 
 export function FlowShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const [state] = usePlatform();
+  const team = state.data.team;
+  const onTeam = path.startsWith('/flow/team');
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-3 pb-24 sm:pb-8">
       <header className="sticky top-0 z-20 pt-3">
@@ -26,8 +30,8 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
               F
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-heading text-lg font-bold">Flow for Small Business</span>
-              <span className="block truncate text-xs text-muted-foreground">Skills, instructions and connectors for Wispr Flow</span>
+              <span className="block truncate font-heading text-lg font-bold">Flow for Business</span>
+              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : 'Skills, connectors and your team, on Wispr Flow'}</span>
             </span>
           </Link>
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Flow">
@@ -36,12 +40,22 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
                 key={n.href}
                 href={n.href}
                 aria-current={isHere(path, n) ? 'page' : undefined}
-                className={cn('rounded-xl px-3 py-2 text-sm font-semibold hover:bg-lavender', isHere(path, n) && 'bg-foreground text-background hover:bg-foreground')}
+                className={cn('inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-semibold hover:bg-lavender', isHere(path, n) && 'bg-foreground text-background hover:bg-foreground')}
               >
+                <n.icon className="size-4" aria-hidden />
                 {n.label}
               </Link>
             ))}
           </nav>
+          <Link
+            href="/flow/team"
+            aria-current={onTeam ? 'page' : undefined}
+            className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-foreground px-2.5 py-1.5 text-sm font-semibold hover:bg-lavender', onTeam && 'bg-foreground text-background hover:bg-foreground')}
+          >
+            <Users className="size-4" aria-hidden />
+            <span className="hidden lg:inline">{team ? 'Team' : 'Invite your team'}</span>
+            <span className="sr-only lg:hidden">Team</span>
+          </Link>
         </div>
       </header>
       <main className="flex-1 pt-5">{children}</main>

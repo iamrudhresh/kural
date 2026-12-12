@@ -11,8 +11,8 @@ export type Effect =
   | { type: 'share'; url: string; label: string; app?: string }
   /** A UPI payment request, shown as a QR for the customer to scan. */
   | { type: 'qr'; text: string; label: string; app: 'upi' }
-  /** One row for the user's own Google Sheet; the UI posts it. */
-  | { type: 'post'; url: string; row: SheetRow; app: 'google-sheets' }
+  /** One row for the user's own Google Sheet, or a team webhook; the UI posts it. */
+  | { type: 'post'; url: string; row: SheetRow; app: 'google-sheets' | 'webhook'; name?: string }
   | { type: 'fill'; values: Record<string, Value> }
   | { type: 'handoff'; url: string }
   | { type: 'download'; filename: string; text: string };
@@ -163,17 +163,20 @@ export function commit(data: FlowData, result: RunResult, heard: string, now = D
   if (date && result.connectors.includes('google-calendar')) {
     effects.push({ type: 'share', app: 'google-calendar', url: calendarUrl({ title: v.customer === undefined ? skill.name : `${String(v.customer)} · ${skill.name}`, date, details: `${summary}\nSaid: ${heard}` }), label: 'Add to Google Calendar' });
   }
+  // One row describes the entry for every place that takes rows: the user's sheet
+  // and any webhook the team admin added for this skill.
+  const row: SheetRow = {
+    date: new Date(now).toISOString(), skill: skill.name,
+    customer: v.customer === undefined ? '' : String(v.customer),
+    amount: typeof v.total === 'number' ? v.total : typeof v.amount === 'number' ? v.amount : '',
+    details: summary, heard,
+  };
   const sheet = data.connections['google-sheets']?.url;
   if (sheet && result.connectors.includes('google-sheets') && skill.engine === 'fields') {
-    effects.push({
-      type: 'post', app: 'google-sheets', url: sheet,
-      row: {
-        date: new Date(now).toISOString(), skill: skill.name,
-        customer: v.customer === undefined ? '' : String(v.customer),
-        amount: typeof v.total === 'number' ? v.total : typeof v.amount === 'number' ? v.amount : '',
-        details: summary, heard,
-      },
-    });
+    effects.push({ type: 'post', app: 'google-sheets', url: sheet, row });
+  }
+  for (const w of data.webhooks) {
+    if (w.skills.includes(skill.id)) effects.push({ type: 'post', app: 'webhook', url: w.url, row, name: w.name });
   }
   next = { ...next, activity: [{ at: now, skill: skill.id, summary }, ...next.activity].slice(0, 50) };
   return { data: next, message, effects };

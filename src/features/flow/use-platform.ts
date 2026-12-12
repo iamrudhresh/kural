@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { browserVoice } from '@/lib/voice';
 import { createPlatform, type Platform, type PlatformState } from '@/lib/flow/platform';
 import { browserKV, emptyFlowData } from '@/lib/flow/store';
+import { startTeamSync } from './team-sync';
 
 // One platform per tab, shared by every Flow page, so the store, the hub and the
 // khata see the same installed skills and the same book.
@@ -17,6 +18,7 @@ export function getPlatform(): Platform {
     });
     // Another tab saved: pick it up, so two open tabs never overwrite each other's book.
     if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === 'flow.v1') platform?.reload(); });
+    if (typeof window !== 'undefined') startTeamSync(platform);
   }
   return platform;
 }

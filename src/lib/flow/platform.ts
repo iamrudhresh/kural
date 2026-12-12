@@ -5,6 +5,8 @@ import { answer, checkSkill, connector, libraryMetas, loadLibrarySkill, loadSkil
 import type { PageField, Profile, RunResult, Skill, SkillMeta } from '@kural/skills';
 import { answerQuery, commit, demoKhata, knownNames, type Effect } from './actions.ts';
 import { loadFlow, saveFlow, type Connection, type FlowData, type KeyValue } from './store.ts';
+import type { SyncPayload } from '@kural/team';
+import { applyTeam } from './team.ts';
 
 export type Phase = 'idle' | 'readback' | 'asking' | 'answered' | 'saved' | 'choose' | 'none';
 
@@ -175,6 +177,15 @@ export function createPlatform(deps: PlatformDeps) {
       }
       setData({ ...state.data, connections: { ...state.data.connections, [id]: conn } });
       return { ok: true };
+    },
+    /** Applies settings pulled from the team (or the team just created or joined). The books are untouched. */
+    applyTeam(payload: SyncPayload, api: string, token: string) {
+      setData(applyTeam(state.data, payload, api, token, now()));
+    },
+    /** Leaves the team on this device only; the settings it had stay as they are. */
+    leaveTeam() {
+      const { team: _gone, ...rest } = state.data;
+      setData({ ...rest, webhooks: [] });
     },
     disconnect(id: string) {
       const { [id]: _gone, ...rest } = state.data.connections;
