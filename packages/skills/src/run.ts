@@ -129,7 +129,10 @@ export function runTurn(input: RunInput): RunResult {
   // offer the installed shop skills that write money down, and let the person pick. Nothing
   // is guessed: the pick is theirs, and the read-back and yes still follow.
   if (!r.chosen && !r.candidates.length && MONEY.test(text)) {
-    const offer = installed.filter((m) => m.track === 'small-business' && m.engine === 'fields');
+    // Everyday tasks first: a GST invoice is normally asked for by name ("GST bill").
+    const offer = installed
+      .filter((m) => m.track === 'small-business' && m.engine === 'fields')
+      .sort((a, b) => Number(a.id === 'gst-invoice') - Number(b.id === 'gst-invoice'));
     if (offer.length) {
       r.candidates = offer.map((meta) => ({ meta, score: 0, reasons: ['a rupee amount was said'] }));
       r.ambiguous = true;
