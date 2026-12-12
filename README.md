@@ -19,9 +19,9 @@ the widely repeated numbers that do not survive checking.
 
 See **/about** (http://localhost:3000/about) for a visual walkthrough.
 
-## Flow for Small Business (finale build)
+## Flow for Business (finale build)
 
-Kural Saatchi is now skill #1 of a wider layer: **Flow for Small Business**, at **/flow**.
+Kural Saatchi is now skill #1 of a wider layer: **Flow for Business**, at **/flow**.
 Wispr Flow turns speech into words; Flow turns the words into work. A kirana owner says one
 sentence and the right *skill* fills the khata, the bill or the form, reads it back the way the
 owner speaks, and writes it only after a yes.
@@ -51,6 +51,35 @@ its check character is right. HSN codes, place of supply and the buyer's GSTIN a
 - Write a skill: copy a file in `packages/skills/library/`, run `npm run skills`, then `npm test`.
 - Skill Studio (`/flow/studio`): write a skill on the phone; it is checked as you type and installs only when its examples pass.
 - Chrome side panel: see [extension/README.md](extension/README.md).
+
+### Teams and the admin panel
+
+A shop can run Flow on the counter computer and on every staff phone with the same skills,
+connectors and instructions. **Settings sync through the cloud; the books do not.** The khata,
+bills, invoices, customers and what was said stay on each device, and the database has no
+table that could hold them.
+
+```
+apps/api/      @kural/api   Express team API on Neon Postgres: teams, invites, settings, usage counts
+apps/admin/    @kural/admin Next admin panel: members, skills, connectors, custom connectors, instructions, usage
+packages/team/ @kural/team  the team settings type and the one validator the API, admin and phone all use
+packages/brand/@kural/brand brand marks shared by the app and the admin panel
+```
+
+Run it locally:
+
+```bash
+cp apps/api/.env.example apps/api/.env      # paste a Neon DATABASE_URL; without it, teams live in memory
+npm run migrate -w @kural/api               # creates the five tables (safe to repeat)
+npm run dev:api                             # http://localhost:4000
+npm run dev                                 # the app, http://localhost:3000/flow/team
+npm run dev:admin                           # the admin panel, http://localhost:3002
+```
+
+On the owner's phone: Team → Start a team → New invite code. On a staff phone: Team → Join, type the
+code. Open admin panel signs in with the owner's admin key, carried in the URL fragment so it never
+reaches a server log. Devices are authenticated by a random token whose SHA-256 is all the API keeps;
+it proves a device was let in, not who is holding it.
 
 ## Run it
 

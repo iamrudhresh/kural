@@ -10,12 +10,15 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # node --test over tests/ and packages/*/test/ — 310 tests
+npm test          # node --test over tests/, packages/*/test/ and apps/*/test/ — 323 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
-npm run typecheck # tsc --noEmit
+npm run typecheck # tsc --noEmit for the app, apps/api and apps/admin
 npm run build     # next build
 npm run dev       # next dev
 npm run accuracy  # parser accuracy against eval/testset.json (34 cases)
+npm run dev:api   # team API on :4000 (apps/api/.env holds DATABASE_URL; memory without it)
+npm run dev:admin # admin panel on :3002
+npm run migrate -w @kural/api   # apply apps/api/src/schema.sql to Neon
 ```
 
 Run `npm test` and `npm run typecheck` before any commit. `npm run accuracy` too if you touched the
@@ -33,7 +36,11 @@ packages/evidence/        @kural/evidence — canonical encoding, SHA-256, hash 
                           DER codec, RFC 3161 timestamping
 packages/skills/          @kural/skills — Flow skill files (library/*.skill.md), YAML subset, router,
                           extractor, read-back, khata maths. Pure, like core.
-src/features/flow/, src/lib/flow/  /flow screens, on-phone store, connectors, API helpers
+packages/team/            @kural/team — team settings type + cleanConfigPatch(), used by API, admin and phone
+packages/brand/           @kural/brand — Simple Icons brand marks for connector logos
+src/features/flow/, src/lib/flow/  /flow screens, on-phone store, connectors, team sync, API helpers
+apps/api/                 @kural/api — Express team API on Neon (node runs the .ts directly; no build)
+apps/admin/               @kural/admin — Next admin panel on :3002; talks only to apps/api
 extension/                Chrome side panel (plain JS, not type-checked)
 tests/                    app-level tests
 eval/                     accuracy harness and the 34-case test set
@@ -92,6 +99,22 @@ Anything needing a platform API belongs in `src/lib/`.
   mark, so they get a plain wordmark tile, not a look-alike logo.
 - `extension/page-form.js` mirrors `src/lib/flow/dom-form.ts`; change both together.
 - API routes under `src/app/api/flow/` import with relative `.ts` paths so `node --test` can load them.
+
+## Teams, the API and the admin panel
+
+- **Settings sync; the books never do.** `apps/api/src/schema.sql` has no table or column for an
+  entry, amount, customer or what was said, and a test fails if the schema mentions them. Usage is a
+  count per skill per member per day. Do not add a route or column that carries an entry.
+- **One validator.** Every team setting goes through `cleanConfigPatch()` in `@kural/team`, on the API.
+  The admin panel and the phone never write settings any other way.
+- **Device tokens, not identity.** `flw_` tokens are shown once and stored as SHA-256. Owner-only routes
+  check the role. The admin key reaches the admin panel in the URL fragment, never in a query string.
+- **Optimistic versions.** `PUT /v1/config` needs the version last pulled and returns 409 if it moved;
+  the phone then pulls. `team-sync.ts` treats settings that arrived from the team (new token or
+  version) as already synced, so it does not push them back.
+- The app stays at the repo root (Vercel). New apps go in `apps/*`; the Dockerfile copies `apps` before
+  `npm ci`, and `.dockerignore` excludes `**/.env*`. Neon tests: `npm run test:neon -w @kural/api`
+  (adds test teams to that database; use a Neon branch).
 
 ## The evidence layer
 
