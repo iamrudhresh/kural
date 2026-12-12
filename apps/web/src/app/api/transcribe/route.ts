@@ -1,4 +1,9 @@
 import { chooseEngine, sttAvailable, transcribe } from '@/lib/stt';
+import { callerOf, fixedWindow } from '@/lib/rate-limit';
+
+// About 20 sentences with their yes/no answers in ten minutes, per caller. Enough for a
+// busy shop or a demo; not enough to drain the key from a public link.
+const limiter = fixedWindow(60, 10 * 60 * 1000);
 
 // Credentials are read per request, never at build time.
 export const dynamic = 'force-dynamic';
@@ -13,6 +18,11 @@ export async function POST(request: Request) {
       { error: 'Speech recognition is not configured on this server.' },
       { status: 503 },
     );
+  }
+
+  if (!limiter.take(callerOf(request))) {
+    // The phone treats this like any failure and uses the browser's recognition instead.
+    return Response.json({ error: 'Too many recordings just now. Try again in a few minutes.' }, { status: 429 });
   }
 
   const raw = await request.text();
