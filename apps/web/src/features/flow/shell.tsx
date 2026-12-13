@@ -1,6 +1,6 @@
 'use client';
 
-import { Users } from 'lucide-react';
+import { AudioLines, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -18,12 +18,12 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-20 pt-3">
         <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-foreground bg-card px-3 py-2 shadow-hard-sm">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender font-heading text-lg font-bold" aria-hidden>
-              க
+            <span className="hidden size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender sm:grid" aria-hidden>
+              <AudioLines className="size-6" />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-heading text-lg font-bold">Kural · குரல்</span>
-              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : 'skills · connectors · instructions'}</span>
+              <span className="block truncate font-heading text-lg font-bold">குரல் சாட்சி</span>
+              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : <>Kural Saatchi<span className="hidden sm:inline"> · on Kural</span></>}</span>
             </span>
           </Link>
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Flow">

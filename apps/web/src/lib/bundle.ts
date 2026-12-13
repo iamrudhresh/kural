@@ -123,3 +123,26 @@ export function parsePrintedSeal(fragment: string): PrintedSeal | null {
 /** Later entries are fine: the copy only has to still contain that record. */
 export const holdsSeal = (bundle: Bundle, seal: PrintedSeal): boolean =>
   bundle.data.chain?.find((r) => r.seq === seal.seq)?.hash === seal.hash;
+
+// ---------- A practice tamper, for people learning to read the check ----------
+//
+// Works on a copy in memory: the worker's stored record is never touched. It
+// does what a forger without the worker's key would do: raise one day's advance
+// both in the entry and in its sealed record. The hash no longer matches, and
+// because verification advances on the stored hash, exactly that one record
+// fails, not every record after it.
+
+export function tamperedCopy(bundle: Bundle): { bundle: Bundle; entryId: string } | null {
+  const copy = JSON.parse(JSON.stringify(bundle)) as Bundle;
+  const candidates = copy.data.entries
+    .filter((e) => e.status !== 'replaced' && typeof e.seq === 'number' && copy.data.chain?.[e.seq])
+    .sort((a, b) => a.at - b.at);
+  // A day in the middle: shows that the days before and after it still check.
+  const target = candidates[Math.floor(candidates.length / 2)];
+  if (!target) return null;
+  const record = copy.data.chain![target.seq!];
+  const advance = (target.advance ?? 0) + 500;
+  target.advance = advance;
+  record.payload = { ...(record.payload as Record<string, unknown>), advance };
+  return { bundle: copy, entryId: target.id };
+}
