@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { BottomNav } from '@/features/flow/app-nav';
 import { useFlow } from '../use-flow';
 import { AppHeader } from './app-header';
 import { CountersignCard } from './countersign-card';
@@ -29,6 +30,7 @@ export function KuralApp() {
         </div>
       )}
       {state.view === 'statement' && <StatementScreen state={state} lang={lang} flow={flow} />}
+      <BottomNav always />
     </>
   );
 }

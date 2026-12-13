@@ -1,7 +1,8 @@
 'use client';
 
 import { Dialog } from '@base-ui/react/dialog';
-import { Check, Copy, ExternalLink, Plug, ShieldCheck, X } from 'lucide-react';
+import { Check, Clock, Copy, ExternalLink, FileText, MessageCircle, Phone, Plug, QrCode, ShieldCheck, X } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { CONNECTORS, SHEETS_SCRIPT, libraryMetas, validSheetUrl, validVpa } from '@kural/skills';
 import type { ConnectorMeta } from '@kural/skills';
@@ -10,6 +11,15 @@ import { Input } from '@/components/ui/input';
 import { ConnectorLogo } from '@/features/flow/connector-logo';
 import { usePlatform } from '@/features/flow/use-platform';
 import { cn } from '@/lib/utils';
+
+const WAGE = [
+  { name: 'WhatsApp', icon: MessageCircle, href: '/', what: 'Sends the amount due, the days, and the UPI link to the maistry, the family or a union contact. You pick the chat.' },
+  { name: 'UPI: pay my dues', icon: QrCode, href: '/', what: 'A QR for the exact amount due, paid to the worker\'s own UPI ID. The maistry approves in GPay, PhonePe, Paytm or BHIM.' },
+  { name: 'Wage slip and statement (PDF)', icon: FileText, href: '/', what: 'Prints the day-by-day statement with its hashes: the slip the Code on Wages (s.50) says the worker should get.' },
+  { name: 'Maistry phone check (OTP)', icon: Phone, href: '/', what: 'Binds the maistry\'s phone number to the job with a one-time code. It binds a number, not a person.' },
+  { name: 'Public time-stamp (RFC 3161)', icon: Clock, href: '/about', what: 'A time-stamp authority dates the seal, so nobody can claim the record was written later.' },
+  { name: 'Verify', icon: ShieldCheck, href: '/verify', what: 'Anyone, such as a labour officer, opens the record file and sees which day, if any, was changed.' },
+];
 
 /** Which skills can send to a connector: read from skill headers only. */
 function usedBy(id: string): string[] {
@@ -28,22 +38,34 @@ export default function ConnectorsPage() {
       <section>
         <h1 className="font-serif text-4xl">Connectors</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">
-          Connect the apps your shop already uses. A skill sends to a connected app only after you hear the read-back and say yes,
-          and nothing is ever sent without you pressing send.
+          Where a sealed wage record goes. Every one of these works today, and none sends or pays by itself: you press send,
+          the maistry approves the payment in his own app.
         </p>
       </section>
 
+      <Grid title="For the worker's wage" note="On the Today screen and the statement. Always on.">
+        {WAGE.map((w) => (
+          <Link key={w.name} href={w.href} className="flex gap-3 rounded-2xl border-2 border-foreground bg-card p-4 hover:bg-lavender">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lavender"><w.icon className="size-5" aria-hidden /></span>
+            <span className="min-w-0">
+              <span className="block font-heading font-bold">{w.name}</span>
+              <span className="block text-sm text-muted-foreground">{w.what}</span>
+            </span>
+          </Link>
+        ))}
+      </Grid>
+
       {connected.length > 0 && (
-        <Grid title="Connected" note={`${connected.length} app${connected.length === 1 ? '' : 's'} your skills can send to.`}>
+        <Grid title="Optional add-ons: connected" note={`${connected.length} app${connected.length === 1 ? '' : 's'} your skills can send to.`}>
           {connected.map((c) => <AppCard key={c.id} c={c} />)}
         </Grid>
       )}
       {available.length > 0 && (
-        <Grid title="Available" note="Each one is free to connect and can be disconnected at any time.">
+        <Grid title="Optional add-ons for a shop" note="For the employer who also keeps a shop. Free to connect, and can be disconnected at any time.">
           {available.map((c) => <AppCard key={c.id} c={c} />)}
         </Grid>
       )}
-      <Grid title="Built into Flow" note="Always on. These keep everything on this phone.">
+      <Grid title="Built in" note="Always on. These keep everything on this phone.">
         {builtIn.map((c) => (
           <article key={c.id} className="flex gap-3 rounded-2xl border-2 border-dashed border-foreground/40 bg-card/60 p-4">
             <ConnectorLogo id={c.id} />

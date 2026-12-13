@@ -21,9 +21,9 @@ export function InstallButton() {
     <button
       type="button"
       onClick={() => { void ask.prompt(); void ask.userChoice.finally(() => setAsk(null)); }}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-2.5 py-1.5 text-sm font-semibold text-primary-foreground"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary p-2 sm:px-2.5 sm:py-1.5 text-sm font-semibold text-primary-foreground"
     >
-      <Download className="size-4" aria-hidden /> <span>Install</span>
+      <Download className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Install</span>
     </button>
   );
 }

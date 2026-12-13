@@ -11,6 +11,7 @@ import { totals } from '@kural/core';
 import type { AppData, Lang } from '@kural/core';
 import { rupees, type Flow } from '../controller';
 import { nativeRupees } from '@/lib/flow/native-num';
+import { DuesPanel } from './dues-panel';
 import { L } from './label';
 
 /** The current job and what is owed on it. */
@@ -136,6 +137,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
           ))}
         </div>
       </div>
+      <DuesPanel lang={lang} due={t.due} days={t.days} maistry={job.maistry ?? ""} site={job.site ?? ""} />
     </>
   );
 }

@@ -28,8 +28,9 @@ export default function SkillsPage() {
   const shown = (m: SkillMeta) => m.track === 'small-business' && (track === 'all' || m.track === track);
   const later = library.filter((m) => m.track !== 'small-business');
 
-  const official = library.filter((m) => publisherOf(m).kind === 'official' && shown(m));
-  const partner = library.filter((m) => publisherOf(m).kind === 'partner' && shown(m));
+  // The wage witness is the product. The shop skills are optional add-ons for the employer.
+  const official = library.filter((m) => m.id === 'wage-witness');
+  const partner = library.filter((m) => m.id !== 'wage-witness' && shown(m));
   const yours = mine.filter((s) => shown(s.meta));
 
   const card = (meta: SkillMeta, custom?: { skill: (typeof mine)[number]; text: string }) => {
@@ -74,7 +75,7 @@ export default function SkillsPage() {
         <div>
           <h1 className="font-serif text-4xl">Skills</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            A skill teaches Kural Saatchi one shop job: what to listen for, which boxes to fill, and how to read it back.
+            A skill teaches Kural Saatchi one job: what to listen for, which boxes to fill, and how to read it back.
             Turn on the ones we publish, add a partner&apos;s, or write your own.
           </p>
         </div>
@@ -85,16 +86,16 @@ export default function SkillsPage() {
 
 
       {official.length > 0 && (
-        <Section title="Official skills" note="The small-shop pack: credit khata, sale bills, GST invoices. Published and tested by Kural Saatchi.">
+        <Section title="The main skill" note="The wage witness: one spoken sentence a day, read back, sealed on the worker's phone. On for every new phone.">
           {official.map((m) => card(m))}
         </Section>
       )}
       {partner.length > 0 && (
-        <Section title="Partner skills" note="Published by other teams. Kural Saatchi seals wage records on the worker's phone.">
+        <Section title="Optional add-ons" note="Off unless you switch them on. For the employer who also keeps a shop: credit khata, sale bills, GST invoices. Saved entries show under Books.">
           {partner.map((m) => card(m))}
         </Section>
       )}
-      <Section title="Coming next · same engine, other places" note="The engine reads any skill file, so other forms are a file away. Not part of this product yet: shown, not switched on.">
+      <Section title="Coming later · same engine, other places" note="The engine reads any skill file, so other forms are a file away. Not part of this product yet: shown, not switched on.">
         {later.map((m) => (
           <article key={m.id} className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-foreground/40 bg-card/60 p-4">
             <div className="flex items-start gap-3">

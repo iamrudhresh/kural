@@ -8,10 +8,19 @@ import { createPlatform } from '../src/lib/flow/platform.ts';
 import { memoryKV } from '../src/lib/flow/store.ts';
 import { applyTeam, configOf, settingsKey } from '../src/lib/flow/team.ts';
 
+// The shop skills are optional add-ons now (only the wage witness is on for a new phone).
+// These tests cover them, so each test phone has them switched on.
+const SHOP = ['khata', 'sale-bill', 'gst-invoice', 'wage-witness', 'any-form'];
+function shopKV() {
+  const kv = memoryKV();
+  kv.setItem('flow.v1', JSON.stringify({ installed: SHOP }));
+  return kv;
+}
+
 const NOW = new Date(2026, 11, 13, 10).getTime();
 
 function phone() {
-  const p = createPlatform({ kv: memoryKV(), now: () => NOW });
+  const p = createPlatform({ kv: shopKV(), now: () => NOW });
   p.setProfile({ readbackLang: 'en', codeMix: false });
   return p;
 }

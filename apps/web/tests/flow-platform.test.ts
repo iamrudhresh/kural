@@ -4,10 +4,19 @@ import { createPlatform } from '../src/lib/flow/platform.ts';
 import { commit, exportCsv, kuralHandoffUrl } from '../src/lib/flow/actions.ts';
 import { loadFlow, memoryKV, saveFlow, emptyFlowData } from '../src/lib/flow/store.ts';
 
+// The shop skills are optional add-ons now (only the wage witness is on for a new phone).
+// These tests cover them, so each test phone has them switched on.
+const SHOP = ['khata', 'sale-bill', 'gst-invoice', 'wage-witness', 'any-form'];
+function shopKV() {
+  const kv = memoryKV();
+  kv.setItem('flow.v1', JSON.stringify({ installed: SHOP }));
+  return kv;
+}
+
 const NOW = new Date(2026, 11, 13, 10).getTime();
 
 function phone() {
-  const kv = memoryKV();
+  const kv = shopKV();
   const spoken: string[] = [];
   const p = createPlatform({ kv, speak: (t) => { spoken.push(t); }, now: () => NOW });
   p.setProfile({ readbackLang: 'en', codeMix: false });
@@ -126,7 +135,7 @@ test('actions: commit refuses anything that was not a confirmed read-back', () =
 });
 
 test('store: a damaged saved copy does not lock the shop out', () => {
-  const kv = memoryKV();
+  const kv = shopKV();
   kv.setItem('flow.v1', '{not json');
   assert.deepStrictEqual(loadFlow(kv).khata, []);
   saveFlow(kv, { ...emptyFlowData(), installed: ['khata'] });
@@ -203,7 +212,7 @@ test('connectors: UPI, Gmail, Calendar and Sheets act only once connected, and W
 });
 
 test('connectors: an old phone without connections keeps WhatsApp and CSV', () => {
-  const kv = memoryKV();
+  const kv = shopKV();
   kv.setItem('flow.v1', JSON.stringify({ installed: ['khata'], khata: [] }));
   assert.deepStrictEqual(Object.keys(loadFlow(kv).connections).sort(), ['csv-export', 'whatsapp-share']);
 });
@@ -238,8 +247,8 @@ test('studio: a skill written on the phone is installed only when its examples p
 });
 
 test('studio: a damaged stored skill is skipped and the built-ins keep working', () => {
-  const kv = memoryKV();
-  saveFlow(kv, { ...emptyFlowData(), custom: ['not a skill'] });
+  const kv = shopKV();
+  saveFlow(kv, { ...emptyFlowData(), installed: SHOP, custom: ['not a skill'] });
   const p = createPlatform({ kv, now: () => NOW });
   p.setProfile({ readbackLang: 'en' });
   assert.strictEqual(p.say('Selvi kadan 300 rupees')?.result.skill?.id, 'khata');
@@ -248,7 +257,7 @@ test('studio: a damaged stored skill is skipped and the built-ins keep working',
 test('hands-free: spoken() waits for the read-back to finish, then a spoken Tamil yes saves', async () => {
   let finishSpeaking: () => void = () => {};
   const p = createPlatform({
-    kv: memoryKV(),
+    kv: shopKV(),
     speak: () => new Promise<void>((r) => { finishSpeaking = r; }),
     now: () => Date.parse('2026-12-13T10:00:00+05:30'),
   });
@@ -269,13 +278,13 @@ test('hands-free: spoken() waits for the read-back to finish, then a spoken Tami
 });
 
 test('hands-free: a voice that fails to speak never blocks listening', async () => {
-  const p = createPlatform({ kv: memoryKV(), speak: () => Promise.reject(new Error('no Tamil voice')), now: () => NOW });
+  const p = createPlatform({ kv: shopKV(), speak: () => Promise.reject(new Error('no Tamil voice')), now: () => NOW });
   p.say('Murugan 2 kilo arisi, 340 rupees, Friday tharuvaan');
   await p.spoken(); // resolves, does not throw
 });
 
 test('off-script: money with no task word asks which task, and the pick then reads back', () => {
-  const p = createPlatform({ kv: memoryKV(), now: () => NOW });
+  const p = createPlatform({ kv: shopKV(), now: () => NOW });
   const asked = p.say('Ravi 2 kilo dal 260 rupees');
   assert.equal(asked?.phase, 'choose');
   const ids = asked!.result.route.candidates.map((c) => c.meta.id);

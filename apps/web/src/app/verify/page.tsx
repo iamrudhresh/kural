@@ -1,5 +1,7 @@
 'use client';
 
+import { BottomNav } from '@/features/flow/app-nav';
+
 // Check a saved copy of a record on any device. The file is read here in the
 // browser and is not uploaded.
 
@@ -85,6 +87,7 @@ export default function VerifyPage() {
           ))}
         </>
       )}
+    <BottomNav always />
     </main>
   );
 }

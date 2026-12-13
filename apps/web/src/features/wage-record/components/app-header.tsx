@@ -1,9 +1,12 @@
+'use client';
+
 import { AudioLines, Info } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { I18N } from '@kural/core';
 import type { Lang } from '@kural/core';
 import { cn } from '@/lib/utils';
+import { InstallButton } from '@/features/flow/install-button';
 
 export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: Lang) => void }) {
   return (
@@ -19,6 +22,7 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+          <InstallButton />
           <div className="flex rounded-xl border-2 border-foreground p-0.5" role="group" aria-label="Language">
             {(['ta', 'hi', 'en'] as const).map((code) => (
               <Button
