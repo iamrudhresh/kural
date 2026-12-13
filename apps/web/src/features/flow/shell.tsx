@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { usePlatform } from './use-platform';
+import { InstallButton } from './install-button';
 
 const NAV = [
   { href: '/flow', label: 'Speak', ta: 'பேசு', icon: Mic, also: [] as string[] },
@@ -27,11 +28,11 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-foreground bg-card px-3 py-2 shadow-hard-sm">
           <Link href="/flow" className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender font-heading text-lg font-bold" aria-hidden>
-              F
+              க
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-heading text-lg font-bold">Flow for Business</span>
-              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : 'Skills, connectors and your team, on Wispr Flow'}</span>
+              <span className="block truncate font-heading text-lg font-bold">Kural Saatchi</span>
+              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : 'குரல் சாட்சி · wage witness'}</span>
             </span>
           </Link>
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Flow">
@@ -47,6 +48,8 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
+          <span className="flex shrink-0 items-center gap-2">
+          <InstallButton />
           <Link
             href="/flow/team"
             aria-current={onTeam ? 'page' : undefined}
@@ -56,6 +59,7 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
             <span className="hidden lg:inline">{team ? 'Team' : 'Invite your team'}</span>
             <span className="sr-only lg:hidden">Team</span>
           </Link>
+          </span>
         </div>
       </header>
       <main className="flex-1 pt-5">{children}</main>

@@ -63,7 +63,7 @@ export function checkSkill(text: string, others: SkillMeta[] = libraryMetas(), n
 export const STUDIO_TEMPLATE = `---
 id: tailor-order
 name: Tailor order
-pack: Flow for Small Business
+pack: Shop pack
 track: small-business
 version: 0.1.0
 author: You

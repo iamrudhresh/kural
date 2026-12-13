@@ -23,7 +23,10 @@ export default function SkillsPage() {
   const rank = (m: SkillMeta) => TRACKS.indexOf(m.track) * 100 + (ORDER.includes(m.id) ? ORDER.indexOf(m.id) : 50);
   const library = [...libraryMetas()].sort((a, b) => rank(a) - rank(b));
   const mine = customSkillsOf(state.data);
-  const shown = (m: SkillMeta) => track === 'all' || m.track === track;
+  // One problem, one product: the shop's pack is the product. Other tracks are a "coming next"
+  // shelf to show the engine travels, never switched on from here.
+  const shown = (m: SkillMeta) => m.track === 'small-business' && (track === 'all' || m.track === track);
+  const later = library.filter((m) => m.track !== 'small-business');
 
   const official = library.filter((m) => publisherOf(m).kind === 'official' && shown(m));
   const partner = library.filter((m) => publisherOf(m).kind === 'partner' && shown(m));
@@ -71,8 +74,8 @@ export default function SkillsPage() {
         <div>
           <h1 className="font-serif text-4xl">Skills</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            A skill teaches Wispr Flow one job: what to listen for, which boxes to fill, and how to read it back.
-            Turn on the ones Wispr Flow publishes, add a partner&apos;s, or write your own.
+            A skill teaches Kural Saatchi one shop job: what to listen for, which boxes to fill, and how to read it back.
+            Turn on the ones we publish, add a partner&apos;s, or write your own.
           </p>
         </div>
         <Link href="/flow/studio" className="inline-flex items-center gap-1.5 rounded-xl border-2 border-foreground bg-foreground px-4 py-2 font-semibold text-background shadow-hard-sm">
@@ -80,22 +83,9 @@ export default function SkillsPage() {
         </Link>
       </section>
 
-      <div role="group" aria-label="Filter by track" className="flex flex-wrap gap-2">
-        {(['all', ...TRACKS] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={track === t}
-            onClick={() => setTrack(t)}
-            className={cn('rounded-full border-2 border-foreground px-3 py-1 text-sm font-semibold', track === t ? 'bg-foreground text-background' : 'bg-card hover:bg-lavender')}
-          >
-            {t === 'all' ? 'All' : TRACK_NAMES[t].en}
-          </button>
-        ))}
-      </div>
 
       {official.length > 0 && (
-        <Section title="Official skills" note="Published and maintained by Wispr Flow. Small business is the full pack; civic, health and education are previews.">
+        <Section title="Official skills" note="The small-shop pack: credit khata, sale bills, GST invoices. Published and tested by Kural Saatchi.">
           {official.map((m) => card(m))}
         </Section>
       )}
@@ -104,6 +94,21 @@ export default function SkillsPage() {
           {partner.map((m) => card(m))}
         </Section>
       )}
+      <Section title="Coming next · same engine, other places" note="The engine reads any skill file, so other forms are a file away. Not part of this product yet: shown, not switched on.">
+        {later.map((m) => (
+          <article key={m.id} className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-foreground/40 bg-card/60 p-4">
+            <div className="flex items-start gap-3">
+              <TrackIcon track={m.track} />
+              <div className="min-w-0 flex-1">
+                <h3 className="font-heading text-lg leading-tight font-bold">{m.name}</h3>
+                <p className="text-xs text-muted-foreground">{TRACK_NAMES[m.track].en}</p>
+              </div>
+              <span className="shrink-0 rounded-md border-2 border-dashed border-border px-1.5 py-0.5 text-xs font-semibold">Coming</span>
+            </div>
+            <p className="text-sm text-muted-foreground">{m.description}</p>
+          </article>
+        ))}
+      </Section>
       <Section title="Your skills" note="Written in the Skill Studio on this phone. Each one installs only when its own examples pass.">
         {yours.map((s) => card(s.meta, { skill: s, text: state.data.custom.find((x) => x.includes(`\nid: ${s.meta.id}\n`)) ?? '' }))}
         <Link

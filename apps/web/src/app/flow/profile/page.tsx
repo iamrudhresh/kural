@@ -121,7 +121,7 @@ export default function Instructions() {
         </div>
         <p className="text-sm text-muted-foreground">{describeProfile(p)}</p>
         <p className="text-xs text-muted-foreground">
-          Wispr Flow&apos;s styles change punctuation and capitals. These change the words the shop hears back: language, respect and length.
+          These change the words the shop hears back: language, respect and length.
         </p>
       </aside>
     </div>

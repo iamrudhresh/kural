@@ -1,6 +1,6 @@
 // Offline shell. Records are not here: they live in localStorage and IndexedDB.
-const CACHE = 'kural-saatchi-v1';
-const PAGES = ['/', '/sign', '/verify', '/about'];
+const CACHE = 'kural-saatchi-v2';
+const PAGES = ['/', '/sign', '/verify', '/about', '/flow', '/flow/khata', '/flow/store'];
 const FILES = ['/zxing_reader.wasm', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 async function precache() {

@@ -1,10 +1,10 @@
 ---
 id: any-form
 name: Fill this form
-pack: Flow for Everyone
+pack: Everyday (coming)
 track: everyday
 version: 0.4.0
-author: Wispr Flow
+author: Kural Saatchi
 description: For any open form with no skill of its own - name each box as you speak, and it fills them after a read-back.
 languages: [ta, hi, en]
 triggers:

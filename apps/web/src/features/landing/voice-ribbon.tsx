@@ -29,7 +29,7 @@ export function VoiceRibbon() {
     <figure className="relative h-60 overflow-hidden" aria-label={`A worker says: ${SPOKEN.trim()} The app reads back: ${SAVED.trim()}`}>
       <svg viewBox="0 0 1200 240" aria-hidden className="absolute top-0 left-1/2 h-full w-[max(100%,56rem)] -translate-x-1/2">
         <path id="spokenPath" d="M -60 50 C 150 0, 290 235, 600 120" fill="none" />
-        <path id="savedPath" d="M 600 120 C 860 25, 990 235, 1260 150" fill="none" stroke="#f0d7ff" strokeWidth="46" strokeLinecap="round" />
+        <path id="savedPath" d="M 600 120 C 860 25, 990 235, 1260 150" fill="none" stroke="#cdeee6" strokeWidth="46" strokeLinecap="round" />
         <text className="fill-muted-foreground font-serif text-[27px]">
           <textPath ref={spoken} href="#spokenPath">{SPOKEN.repeat(4)}</textPath>
         </text>

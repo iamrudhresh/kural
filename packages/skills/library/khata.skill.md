@@ -1,10 +1,10 @@
 ---
 id: khata
 name: Khata
-pack: Flow for Small Business
+pack: Shop extras (optional)
 track: small-business
 version: 1.0.0
-author: Wispr Flow
+author: Kural Saatchi
 description: Write credit and repayments into the shop's khata by voice, and ask who owes what.
 languages: [ta, hi, en]
 triggers:

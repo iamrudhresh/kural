@@ -10,6 +10,7 @@ import { maskPhone } from '@kural/evidence';
 import { totals } from '@kural/core';
 import type { AppData, Lang } from '@kural/core';
 import { rupees, type Flow } from '../controller';
+import { nativeRupees } from '@/lib/flow/native-num';
 import { L } from './label';
 
 /** The current job and what is owed on it. */
@@ -123,6 +124,7 @@ export function JobSummary({ data, lang, flow, canAttest = false }: {
       <div id="totals" className="overflow-hidden rounded-3xl border-2 border-foreground bg-card shadow-hard">
         <div className="total due bg-forest px-3 py-5 text-center text-cream">
           <div className="num font-serif text-6xl tabular-nums">{rupees(t.due)}</div>
+          {nativeRupees(t.due, lang) && <div className="mt-1 font-heading text-2xl" lang={lang}>{nativeRupees(t.due, lang)}</div>}
           <L k="due" lang={lang} className="mt-1 text-lg text-lavender" />
         </div>
         <div className="grid grid-cols-3 divide-x-2 divide-foreground border-t-2 border-foreground">

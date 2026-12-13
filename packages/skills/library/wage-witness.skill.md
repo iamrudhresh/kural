@@ -1,7 +1,7 @@
 ---
 id: wage-witness
 name: Wage witness (Kural Saatchi)
-pack: Flow for Small Business
+pack: Wage witness
 track: small-business
 version: 2.0.0
 author: Kural Saatchi

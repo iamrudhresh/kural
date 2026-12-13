@@ -129,8 +129,47 @@ async function recordClip(seconds: number): Promise<Blob | null> {
   }
 }
 
-/** Speak a reply. Resolves when finished, or at once if no voice is available. */
-function speak(text: string, lang: string): Promise<boolean> {
+// One reply at a time: a new reply stops the one still playing.
+let playing: HTMLAudioElement | null = null;
+let serverVoice = true; // turned off after the server says it has no voice, to stop asking
+
+/** Speak through the server's Indian-language voice (Sarvam Bulbul). False if unavailable. */
+async function speakServer(text: string, lang: string): Promise<boolean> {
+  if (!serverVoice || typeof window === 'undefined' || typeof Audio === 'undefined') return false;
+  try {
+    const res = await fetch('/api/speak', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, lang }),
+      signal: AbortSignal.timeout(9000),
+    });
+    if (res.status === 503) serverVoice = false;
+    if (!res.ok) return false;
+    const { audio } = (await res.json()) as { audio?: string };
+    if (!audio) return false;
+    playing?.pause();
+    window.speechSynthesis?.cancel();
+    const el = new Audio(`data:audio/wav;base64,${audio}`);
+    playing = el;
+    return await new Promise<boolean>((resolve) => {
+      el.onended = () => resolve(true);
+      el.onerror = () => resolve(false);
+      el.play().catch(() => resolve(false));
+      setTimeout(() => resolve(true), 20000); // never hang the flow
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** Speak a reply: an Indian voice from the server first, then the browser's own voice. */
+async function speak(text: string, lang: string): Promise<boolean> {
+  if (await speakServer(text, lang)) return true;
+  return speakBrowser(text, lang);
+}
+
+/** Speak with the browser's voice. Resolves when finished, or at once if no voice is available. */
+function speakBrowser(text: string, lang: string): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return resolve(false);
     const prefix = lang.slice(0, 2);

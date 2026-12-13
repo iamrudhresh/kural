@@ -6,21 +6,21 @@ import type { ChannelMeta, ConnectorMeta } from './types.ts';
 export const CONNECTORS: ConnectorMeta[] = [
   // ---------- Built into Flow: always on, keep everything on this phone ----------
   {
-    id: 'ledger', kind: 'built-in', by: 'Flow',
+    id: 'ledger', kind: 'built-in', by: 'Kural Saatchi',
     name: 'Khata book',
     description: 'Keeps credit and payments per customer on this phone, and answers "how much does he owe?".',
     permissions: ['Saves entries on this device only'],
     status: 'built',
   },
   {
-    id: 'bill', kind: 'built-in', by: 'Flow',
+    id: 'bill', kind: 'built-in', by: 'Kural Saatchi',
     name: 'Bills and GST invoices',
     description: 'Turns a sale into a numbered bill, or a GST invoice numbered by financial year.',
     permissions: ['Saves bills on this device only'],
     status: 'built',
   },
   {
-    id: 'fill-form', kind: 'built-in', by: 'Flow',
+    id: 'fill-form', kind: 'built-in', by: 'Kural Saatchi',
     name: 'Form filler',
     description: 'Types the confirmed values into the boxes of the form that is open. Never presses Submit.',
     permissions: ['Fills fields on the page you are on, only after you say yes'],
@@ -77,7 +77,7 @@ export const CONNECTORS: ConnectorMeta[] = [
     status: 'built',
   },
   {
-    id: 'csv-export', kind: 'app', by: 'Flow', defaultOn: true,
+    id: 'csv-export', kind: 'app', by: 'Kural Saatchi', defaultOn: true,
     name: 'Excel and CSV',
     description: 'Downloads every record as a CSV file that opens in Excel, Google Sheets or any accounting tool.',
     permissions: ['Downloads a file to this device'],

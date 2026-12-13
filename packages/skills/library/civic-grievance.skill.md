@@ -1,10 +1,10 @@
 ---
 id: civic-grievance
 name: Ward complaint
-pack: Flow for Civic
+pack: Civic (coming)
 track: civic
 version: 0.3.0
-author: Wispr Flow
+author: Kural Saatchi
 description: Report a water, road, garbage, streetlight or drainage problem in one sentence; it fills the complaint form.
 languages: [ta, hi, en]
 triggers:

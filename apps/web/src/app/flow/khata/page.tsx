@@ -8,6 +8,7 @@ import { exportCsv, whatsapp } from '@/lib/flow/actions';
 import { ConnectorLogo } from '@/features/flow/connector-logo';
 import { usePlatform } from '@/features/flow/use-platform';
 import { cn } from '@/lib/utils';
+import { nativeRupees } from '@/lib/flow/native-num';
 
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -51,7 +52,7 @@ export default function Books() {
       </section>
 
       <section className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat label="Owed to you" ta="வரவேண்டியது" value={rupees(total)} big />
+        <Stat label="Owed to you" ta="வரவேண்டியது" value={rupees(total)} native={nativeRupees(total, profile.readbackLang)} big />
         <Stat label="Customers" ta="வாடிக்கையாளர்" value={String(owed.length)} />
         <Stat label="Bills" ta="பில்கள்" value={String(bills.length)} />
       </section>
@@ -72,7 +73,10 @@ export default function Books() {
                       took {rupees(b.credit)} · paid {rupees(b.paid)}{b.nextDue ? ` · pays ${day(new Date(`${b.nextDue}T00:00`).getTime())}` : ''}
                     </span>
                   </span>
-                  <span className={cn('font-heading text-2xl font-bold', b.due > 0 ? 'text-destructive' : 'text-forest')}>{rupees(b.due)}</span>
+                  <span className="grid text-right">
+                    <span className={cn('font-heading text-2xl font-bold', b.due > 0 ? 'text-destructive' : 'text-forest')}>{rupees(b.due)}</span>
+                    {nativeRupees(b.due, profile.readbackLang) && <span className="text-sm text-muted-foreground" lang={profile.readbackLang}>{nativeRupees(b.due, profile.readbackLang)}</span>}
+                  </span>
                 </button>
                 {open === b.customer && (
                   <div className="border-t-2 border-foreground p-4">
@@ -144,11 +148,12 @@ export default function Books() {
   );
 }
 
-function Stat({ label, ta, value, big }: { label: string; ta: string; value: string; big?: boolean }) {
+function Stat({ label, ta, value, native, big }: { label: string; ta: string; value: string; native?: string | null; big?: boolean }) {
   return (
     <div className={cn('min-w-0 rounded-2xl border-2 border-foreground p-3 sm:p-4', big ? 'bg-lavender shadow-hard-sm' : 'bg-card')}>
       <div className="text-xs font-semibold sm:text-sm">{label} <span className="block font-normal text-muted-foreground sm:inline">{ta}</span></div>
       <div className={cn('mt-1 truncate font-heading font-bold', big ? 'text-2xl sm:text-4xl' : 'text-2xl sm:text-3xl')}>{value}</div>
+      {native && <div className="truncate text-sm text-muted-foreground">{native}</div>}
     </div>
   );
 }

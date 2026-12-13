@@ -43,9 +43,9 @@ export function bodiesLoaded(): { count: number; ids: string[] } {
 }
 
 export const TRACK_NAMES: Record<Track, { en: string; ta: string; hi: string; pack: string }> = {
-  'small-business': { en: 'Small business', ta: 'சிறு வணிகம்', hi: 'छोटा व्यापार', pack: 'Flow for Small Business' },
-  civic: { en: 'Civic services', ta: 'குடிமைச் சேவைகள்', hi: 'नागरिक सेवाएँ', pack: 'Flow for Civic' },
-  healthcare: { en: 'Healthcare', ta: 'சுகாதாரம்', hi: 'स्वास्थ्य', pack: 'Flow for Health' },
-  education: { en: 'Education', ta: 'கல்வி', hi: 'शिक्षा', pack: 'Flow for Education' },
-  everyday: { en: 'Everyday access', ta: 'அன்றாட அணுகல்', hi: 'रोज़मर्रा की पहुँच', pack: 'Flow for Everyone' },
+  'small-business': { en: 'Small business', ta: 'சிறு வணிகம்', hi: 'छोटा व्यापार', pack: 'Wage witness' },
+  civic: { en: 'Civic services', ta: 'குடிமைச் சேவைகள்', hi: 'नागरिक सेवाएँ', pack: 'Civic (coming)' },
+  healthcare: { en: 'Healthcare', ta: 'சுகாதாரம்', hi: 'स्वास्थ्य', pack: 'Health (coming)' },
+  education: { en: 'Education', ta: 'கல்வி', hi: 'शिक्षा', pack: 'Education (coming)' },
+  everyday: { en: 'Everyday access', ta: 'அன்றாட அணுகல்', hi: 'रोज़मर्रा की पहुँच', pack: 'Everyday (coming)' },
 };

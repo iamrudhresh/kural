@@ -70,7 +70,7 @@ export default function About() {
             <a href="#try" className="hidden hover:underline md:inline">Try a sentence</a>
             <a href="#how" className="hidden hover:underline md:inline">How it works</a>
             <a href={REPO} className="hidden hover:underline md:inline">Code</a>
-            <Link href="/flow" className="hover:underline">Flow for Business</Link>
+            <Link href="/flow" className="hover:underline">Kural Saatchi</Link>
             <Link href="/" className={cn(cta, 'px-4 py-1.5 text-base')}>Open the app</Link>
           </nav>
         </div>

@@ -12,15 +12,15 @@
   /* Latin comes from the first face; Tamil and Devanagari fall through to Anek. */
   --font-sans: "Plus Jakarta Sans Variable", "Anek Tamil Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "DM Sans Variable", "Anek Tamil Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "DM Serif Display", "Anek Tamil Variable", "Anek Devanagari Variable", ui-serif, Georgia, serif;
+  --font-serif: "DM Sans Variable", "Anek Tamil Variable", "Anek Devanagari Variable", ui-serif, Georgia, serif;
   --font-mono: ui-monospace, monospace;
-  --color-lavender: #f0d7ff;
-  --color-forest: #034f46;
-  --color-marigold: #ffa946;
+  --color-lavender: #cdeee6; /* "voice" tint: mint, our own, not the host's lavender */
+  --color-forest: #0a6b5a;
+  --color-marigold: #f2b705;
   --color-coral: #ff6c4c;
-  --color-cream: #ffffeb;
-  --shadow-hard: 5px 5px 0 var(--foreground);
-  --shadow-hard-sm: 3px 3px 0 var(--foreground);
+  --color-cream: #f3f5f7;
+  --shadow-hard: 0 10px 30px -12px rgb(15 35 45 / 0.28), 0 2px 6px rgb(15 35 45 / 0.08);
+  --shadow-hard-sm: 0 4px 14px -6px rgb(15 35 45 / 0.25);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -46,26 +46,26 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Cream paper, ink outlines, and lavender for anything to do with the voice. */
+/* Kural Saatchi: cool paper, deep-teal ink, mint for anything to do with the voice, turmeric for money owed. */
 :root {
-  --background: #ffffeb;
-  --foreground: #1a1a1a;
-  --card: #fffffa;
-  --card-foreground: #1a1a1a;
-  --popover: #fffffa;
-  --popover-foreground: #1a1a1a;
-  --primary: #1a1a1a;
-  --primary-foreground: #ffffeb;
-  --secondary: #f0d7ff;
-  --secondary-foreground: #1a1a1a;
-  --muted: #f6f6e0;
-  --muted-foreground: #55554b;
-  --accent: #f0d7ff;
-  --accent-foreground: #1a1a1a;
-  --destructive: #a62d17;
-  --border: #dcdcc6;
-  --input: #1a1a1a;
-  --ring: #6d3a9c;
+  --background: #f3f5f7;
+  --foreground: #102a33;
+  --card: #ffffff;
+  --card-foreground: #102a33;
+  --popover: #ffffff;
+  --popover-foreground: #102a33;
+  --primary: #0a6b5a;
+  --primary-foreground: #ffffff;
+  --secondary: #cdeee6;
+  --secondary-foreground: #102a33;
+  --muted: #e8edf0;
+  --muted-foreground: #4f6470;
+  --accent: #cdeee6;
+  --accent-foreground: #102a33;
+  --destructive: #b3261e;
+  --border: #d3dde2;
+  --input: #9fb2bb;
+  --ring: #0a6b5a;
   --radius: 0.75rem;
 }
 
@@ -121,3 +121,7 @@
   html { scroll-behavior: auto; }
   .wave[data-live] i { animation: none; }
 }
+
+/* Our own look: soft cards with hairline borders, not ink outlines. */
+.border-foreground { border-color: #c4d2d8; }
+.border-2 { border-width: 1.5px; }

@@ -139,7 +139,7 @@ function InTeam() {
     void navigator.clipboard.writeText(text).then(() => { setCopied(what); setTimeout(() => setCopied(''), 1500); });
   };
   const inviteText = invite
-    ? `Join ${team.teamName} on Flow for Business. Open Flow, tap Team, choose Join, and type this code: ${invite.code} (works once, for 7 days).`
+    ? `Join ${team.teamName} on Kural Saatchi. Open Kural Saatchi, tap Team, choose Join, and type this code: ${invite.code} (works once, for 7 days).`
     : '';
   // The admin key travels in the URL fragment, which the browser never sends to any server.
   const adminLink = `${ADMIN_URL}/#key=${encodeURIComponent(team.token)}&api=${encodeURIComponent(team.api)}`;

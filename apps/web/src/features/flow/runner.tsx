@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Wave } from '@/components/wave';
 import { cn } from '@/lib/utils';
 import { customSkillsOf } from '@/lib/flow/platform';
+import { nativeRupees } from '@/lib/flow/native-num';
 import { Effects } from './effects';
 import { WhatHappened } from './layers';
 import { usePlatform } from './use-platform';
@@ -43,7 +44,7 @@ const HEARD_BY: Record<string, string> = {
 /** How many times one tap of the mic listens again: a yes/no, or a missing detail then a yes/no. */
 const FOLLOW_UPS = 3;
 
-function ValueRows({ turn }: { turn: Turn }) {
+function ValueRows({ turn, lang }: { turn: Turn; lang: string }) {
   const fields = Object.entries(turn.result.values);
   if (!fields.length) return null;
   return (
@@ -52,7 +53,12 @@ function ValueRows({ turn }: { turn: Turn }) {
         <div key={k} className="contents">
           <dt className="text-muted-foreground">{k.replace(/_/g, ' ')}</dt>
           <dd className="font-semibold">
-            {typeof v === 'number' && /amount|advance|rate/.test(k) ? rupees(v) : String(v)}
+            {typeof v === 'number' && /amount|advance|rate|total|tax/.test(k) ? (
+              <>
+                {rupees(v)}
+                {nativeRupees(v, lang) && <span className="ml-2 font-heading text-base" lang={lang}>{nativeRupees(v, lang)}</span>}
+              </>
+            ) : String(v)}
             {turn.result.sources[k] && <span className="ml-2 text-xs font-normal text-muted-foreground">· {turn.result.sources[k]}</span>}
           </dd>
         </div>
@@ -99,7 +105,7 @@ export function Runner() {
   async function mic() {
     if (!platform || listening) return;
     if (!browserVoice.canListen() && !browserVoice.canRecord()) {
-      setNote('This browser cannot use the microphone. Dictate into the box with Wispr Flow instead.');
+      setNote('This browser cannot use the microphone. Dictate into the box with the phone voice keyboard instead.');
       box.current?.focus();
       return;
     }
@@ -121,7 +127,8 @@ export function Runner() {
   const installed = state.data.installed;
   // Skills written in the Studio are already loaded on this phone; their first example is the hint.
   const custom = customSkillsOf(state.data);
-  const tries = installed.flatMap((id) => {
+  // The wage witness is the product; its sentence comes first.
+  const tries = [...installed].sort((a, b) => Number(b === 'wage-witness') - Number(a === 'wage-witness')).flatMap((id) => {
     const own = custom.find((c) => c.meta.id === id);
     if (own) return own.examples.slice(0, 1).map((e) => ({ say: e.say, note: `${own.meta.name}, yours`, id }));
     return (TRY[id] ?? []).map((t) => ({ ...t, id }));
@@ -136,7 +143,7 @@ export function Runner() {
             <span className="ml-2 text-sm font-normal text-muted-foreground">ஒரு முறை சொல்லுங்கள் · एक बार बोलिए</span>
           </label>
           <p className="mt-1 text-sm text-muted-foreground">
-            Click the box and dictate with <strong>Wispr Flow</strong> (hold your Flow key), tap the mic, or type. Any language, mixed is fine.
+            Tap the mic and speak, dictate with any voice keyboard (Wispr Flow works too), or type. Tamil, Hindi, English or mixed.
           </p>
           <textarea
             id="flow-say"
@@ -206,7 +213,7 @@ export function Runner() {
 
       <section aria-label="How it was handled" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-heading text-lg font-bold">What Flow did</h2>
+          <h2 className="font-heading text-lg font-bold">What happened</h2>
           {turn && (
             <span className="text-xs text-muted-foreground">
               looked at {turn.result.loaded.headers} skills · opened {turn.result.loaded.bodies.length || 'none'}
@@ -220,7 +227,7 @@ export function Runner() {
 }
 
 function TurnCard({ turn }: { turn: Turn }) {
-  const [, platform] = usePlatform();
+  const [state, platform] = usePlatform();
   const r = turn.result;
   const card = useRef<HTMLElement>(null);
   // The read-back is the moment that matters; on a laptop it starts below the fold.
@@ -242,7 +249,7 @@ function TurnCard({ turn }: { turn: Turn }) {
 
       {turn.phase === 'readback' && (
         <>
-          <div className="mt-3"><ValueRows turn={turn} /></div>
+          <div className="mt-3"><ValueRows turn={turn} lang={state.data.profile.readbackLang} /></div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button size="lg" className="h-12 text-base" onClick={() => platform?.confirm()}>
               <Check aria-hidden /> Yes, save · ஆமா
@@ -251,7 +258,7 @@ function TurnCard({ turn }: { turn: Turn }) {
               <X aria-hidden /> No · இல்லை
             </Button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Or say “yes” / “aamaa” / “haan”: after the mic, Flow listens for it by itself.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Or say “yes” / “aamaa” / “haan”: after the mic, the app listens for it by itself.</p>
         </>
       )}
 

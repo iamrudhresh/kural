@@ -1,10 +1,10 @@
 ---
 id: spoken-quiz
 name: Spoken quiz answer
-pack: Flow for Education
+pack: Education (coming)
 track: education
 version: 0.2.0
-author: Wispr Flow
+author: Kural Saatchi
 description: A student answers a maths question aloud in their own language; the teacher's sheet gets the mark.
 languages: [ta, hi, en]
 triggers:

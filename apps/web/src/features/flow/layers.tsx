@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 // The engine records each turn in five steps (see TraceStep). The screen says them
 // in plain words: a shopkeeper needs to see what happened, not our architecture.
 const STEPS: { id: TraceStep['layer']; name: string; icon: typeof Ear; idle: string }[] = [
-  { id: 'channel', name: 'Heard you', icon: Ear, idle: 'Dictate with Wispr Flow, tap the mic, or type.' },
+  { id: 'channel', name: 'Heard you', icon: Ear, idle: 'Tap the mic, dictate with any voice keyboard, or type.' },
   { id: 'instructions', name: 'Spoke your way', icon: MessageSquareText, idle: 'Your language, respect and length from Instructions.' },
   { id: 'skill', name: 'Knew the job', icon: ListChecks, idle: 'The right skill is picked from what you said.' },
   { id: 'connector', name: 'Where it goes', icon: Send, idle: 'Your books, WhatsApp, a sheet or the open form.' },

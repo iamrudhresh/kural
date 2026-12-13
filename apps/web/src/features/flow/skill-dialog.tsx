@@ -16,10 +16,10 @@ import { TRACK_ICON } from './track-icons';
 
 export type Publisher = { kind: 'official' | 'partner' | 'yours'; by: string };
 
-/** Official skills are published by Wispr Flow; partners publish their own; Studio skills are yours. */
+/** Official skills are published by Kural Saatchi; partners publish their own; Studio skills are yours. */
 export function publisherOf(meta: SkillMeta): Publisher {
   if (!meta.builtin) return { kind: 'yours', by: 'You' };
-  if (meta.author === 'Wispr Flow') return { kind: 'official', by: 'Wispr Flow' };
+  if (meta.author === 'Kural Saatchi') return { kind: 'official', by: 'Kural Saatchi' };
   return { kind: 'partner', by: meta.author };
 }
 
