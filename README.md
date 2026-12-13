@@ -76,7 +76,7 @@ Live (deployed from `main`):
 |---|---|---|
 | App | https://kural-saatchi.vercel.app (also kural-voice.vercel.app) | `flow-for-business`, `apps/web` |
 | Admin panel | https://kural-admin.vercel.app | `flow-for-business-admin`, `apps/admin` |
-| Team API | https://kural-saatchi-api.vercel.app/health | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
+| Team API | https://kural-voice-api.vercel.app/health (also kural-saatchi-api) | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
 
 All three are connected to this GitHub repo with **`main` as their production branch**:
 a push there redeploys whichever apps it changed (Vercel skips an app whose folder and packages did
