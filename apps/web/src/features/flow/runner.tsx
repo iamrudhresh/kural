@@ -3,7 +3,7 @@
 import { Check, Mic, RotateCcw, Send, ShieldCheck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { rupees } from '@kural/skills';
+import { CONNECTORS, describeProfile, rupees } from '@kural/skills';
 import type { Turn } from '@/lib/flow/platform';
 import { browserVoice } from '@/lib/voice';
 import { Button } from '@/components/ui/button';
@@ -218,6 +218,7 @@ export function Runner() {
       </section>
 
       <section aria-label="How it was handled" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3">
+        <LoadedNow />
         <div className="flex items-baseline justify-between">
           <h2 className="font-heading text-lg font-bold">What happened</h2>
           {turn && (
@@ -282,7 +283,8 @@ function TurnCard({ turn }: { turn: Turn }) {
 
       {turn.phase === 'none' && (
         <p className="mt-2 text-sm">
-          No installed skill knows this. <Link href="/flow/store" className="font-semibold underline">Add one from the Skill Store</Link>.
+          No skill that is switched on knows this: {r.loaded.headers} skill {r.loaded.headers === 1 ? 'header was' : 'headers were'} read and none matched.
+          Shop sentences (khata, bills) need an add-on: <Link href="/flow/store" className="font-semibold underline">switch one on in the Skill Store</Link>.
         </p>
       )}
 
@@ -294,5 +296,36 @@ function TurnCard({ turn }: { turn: Turn }) {
         </Button>
       )}
     </article>
+  );
+}
+
+/** What this phone has switched on right now: the three layers every sentence goes through. */
+function LoadedNow() {
+  const [state, platform] = usePlatform();
+  if (!platform) return null;
+  const skills = platform.installedMetas();
+  const connected = Object.keys(state.data.connections)
+    .map((id) => CONNECTORS.find((c) => c.id === id)?.name ?? id);
+  const row = 'grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-1.5';
+  return (
+    <div className="rounded-2xl border-2 border-foreground bg-card p-3 text-sm">
+      <h2 className="font-heading text-base font-bold">Loaded on this phone</h2>
+      <div className="divide-y divide-border">
+        <div className={row}>
+          <Link href="/flow/store" className="font-semibold underline">Skills</Link>
+          <span>{skills.length ? skills.map((m) => m.name).join(' · ') : 'none switched on'}
+            <span className="block text-xs text-muted-foreground">Only these headers are read to choose; one body loads.</span></span>
+        </div>
+        <div className={row}>
+          <Link href="/flow/connectors" className="font-semibold underline">Connectors</Link>
+          <span>{connected.length ? connected.join(' · ') : 'none connected'}
+            <span className="block text-xs text-muted-foreground">Wage seal, statement, UPI dues QR and WhatsApp are built into Today.</span></span>
+        </div>
+        <div className={row}>
+          <Link href="/flow/profile" className="font-semibold underline">Instructions</Link>
+          <span>{describeProfile(state.data.profile)}</span>
+        </div>
+      </div>
+    </div>
   );
 }
