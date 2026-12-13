@@ -308,7 +308,9 @@ export function createFlow(deps: Deps) {
 
   // ---------- Listening ----------
   async function micTap() {
-    if (state.mode === 'listening' || state.mode === 'maistry') return;
+    // A second tap while listening ends the sentence now.
+    if (state.mode === 'listening') return voice.stop?.();
+    if (state.mode === 'maistry') return;
     if (!voice.canListen()) return set({ speechNotice: true, typeOpen: true });
     typed = false;
     const before: Mode = state.mode;

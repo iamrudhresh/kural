@@ -7,10 +7,11 @@ import { I18N } from '@kural/core';
 import type { Lang } from '@kural/core';
 import { cn } from '@/lib/utils';
 import { InstallButton } from '@/features/flow/install-button';
+import { TopNav } from '@/features/flow/app-nav';
 
 export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: Lang) => void }) {
   return (
-    <header className="sticky top-0 z-20 mx-auto w-full max-w-xl px-3 pt-3 print:hidden">
+    <header className="sticky top-0 z-20 mx-auto w-full max-w-xl px-3 pt-3 md:max-w-5xl print:hidden">
       <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-foreground bg-card py-2 pr-2 pl-2 shadow-hard-sm">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="hidden size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender sm:grid">
@@ -21,6 +22,7 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
             <div className="truncate text-xs text-muted-foreground">Kural Saatchi<span className="hidden sm:inline"> · on Kural</span></div>
           </div>
         </div>
+        <TopNav />
         <div className="flex shrink-0 items-center gap-1.5">
           <InstallButton />
           <div className="flex rounded-xl border-2 border-foreground p-0.5" role="group" aria-label="Language · மொழி">

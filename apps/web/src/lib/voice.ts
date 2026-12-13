@@ -1,6 +1,8 @@
 // Voice in and out.
-// The recording is also sent to our server for Indian-language recognition; the
-// browser's result is the fallback, and its end-of-speech detection stops the mic.
+// When the server can recognise speech (Sarvam), the app records by itself and
+// stops on its own silence detection or a second tap; the browser's recognition
+// is not started, because on Android it takes the microphone and ends at once,
+// leaving an empty clip. Without server recognition the browser's own is used.
 // Listening: the browser's speech recognition (Chrome supports locale-specific input, no key needed),
 // while the same microphone is recorded so the worker's own voice is kept as evidence.
 // Speaking: the browser's text-to-speech; if no Tamil/Hindi voice is installed, text only.
@@ -21,6 +23,8 @@ export interface Voice {
   /** The microphone can be recorded, so a server engine can hear it even without browser recognition. */
   canRecord(): boolean;
   listen(lang: string, mode?: 'codemix'): Promise<ListenResult>;
+  /** End the current listen now (a second tap on the mic). */
+  stop?(): void;
   recordClip(seconds: number): Promise<Blob | null>;
   speak(text: string, lang: string): Promise<boolean>;
   play(blob: Blob | null): void;
@@ -50,8 +54,102 @@ function toBlob(chunks: Blob[], recorder: MediaRecorder | null) {
   return chunks.length ? new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' }) : null;
 }
 
+// ---------- Recording with our own end-of-speech detection ----------
+
+let stopCurrent: (() => void) | null = null;
+function stop() { stopCurrent?.(); }
+
+let sttCheck: Promise<boolean> | null = null;
+/** Does this server recognise speech? Asked once; a failed check means use the browser. */
+function serverHears(): Promise<boolean> {
+  sttCheck ??= fetch('/api/config', { signal: AbortSignal.timeout(4000) })
+    .then((r) => r.json())
+    .then((c: { stt?: unknown }) => typeof c.stt === 'string' && c.stt !== 'none' && c.stt !== '')
+    .catch(() => { sttCheck = null; return false; });
+  return sttCheck;
+}
+
+const SILENCE_MS = 1300; // this long quiet after speech ends the sentence
+const NO_SPEECH_MS = 8000; // nothing said at all
+const MAX_MS = 15000; // one sentence, however long
+
+async function listenRecorded(lang: string, mode?: 'codemix'): Promise<ListenResult | null> {
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    if ((e as Error).name === 'NotAllowedError') return { error: 'not-allowed' };
+    return null;
+  }
+  const recorder = new MediaRecorder(stream);
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+
+  // Loudness, to hear when the sentence ends. Without it, the time limits and the second tap still end it.
+  let ctx: AudioContext | null = null;
+  let analyser: AnalyserNode | null = null;
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    ctx = new AC();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+  } catch {
+    analyser = null;
+  }
+
+  recorder.start(250);
+  const started = performance.now();
+  await new Promise<void>((resolve) => {
+    const samples = new Float32Array(1024);
+    let floor = 0.004;
+    let ticks = 0;
+    let spoke = false;
+    let lastLoud = started;
+    const end = () => { clearInterval(timer); stopCurrent = null; resolve(); };
+    const timer = setInterval(() => {
+      const now = performance.now();
+      if (analyser) {
+        analyser.getFloatTimeDomainData(samples);
+        let sum = 0;
+        for (const v of samples) sum += v * v;
+        const rms = Math.sqrt(sum / samples.length);
+        // The first 300 ms tell us how loud the room is.
+        if (ticks++ < 3) floor = Math.max(floor, rms);
+        else if (rms > Math.max(0.012, floor * 2.5)) { spoke = true; lastLoud = now; }
+      }
+      const elapsed = now - started;
+      if ((spoke && now - lastLoud > SILENCE_MS) || (!spoke && analyser && elapsed > NO_SPEECH_MS) || elapsed > MAX_MS) end();
+    }, 100);
+    stopCurrent = end;
+  });
+
+  await new Promise<void>((resolve) => {
+    if (recorder.state === 'inactive') return resolve();
+    recorder.onstop = () => resolve();
+    recorder.stop();
+  });
+  stream.getTracks().forEach((t) => t.stop());
+  void ctx?.close().catch(() => {});
+
+  const audio = toBlob(chunks, recorder);
+  if (!audio) return { error: 'no-speech', audio: null };
+  const server = await hearClip(audio, lang, fetch, 15000, mode);
+  if (server) return { transcript: server.text, error: null, audio, heardBy: server.engine };
+  return { error: typeof navigator !== 'undefined' && navigator.onLine === false ? 'network' : 'no-speech', audio };
+}
+
 /** Listen once and return what was heard together with the recording. */
 async function listen(lang: string, mode?: 'codemix'): Promise<ListenResult> {
+  if (canRecord() && (await serverHears())) {
+    const recorded = await listenRecorded(lang, mode);
+    if (recorded) return recorded;
+  }
+  return listenBrowser(lang, mode);
+}
+
+/** The browser's recognition, recording the same microphone as evidence. */
+async function listenBrowser(lang: string, mode?: 'codemix'): Promise<ListenResult> {
   let stream: MediaStream | null = null;
   let recorder: MediaRecorder | null = null;
   const chunks: Blob[] = [];
@@ -91,6 +189,7 @@ async function listen(lang: string, mode?: 'codemix'): Promise<ListenResult> {
     }
 
     const rec = new Speech();
+    stopCurrent = () => { stopCurrent = null; try { (rec as unknown as { stop(): void }).stop(); } catch { /* already ended */ } };
     rec.lang = lang;
     rec.interimResults = false;
     rec.maxAlternatives = 3;
@@ -197,9 +296,11 @@ function play(blob: Blob | null) {
 }
 
 export const browserVoice: Voice = {
-  canListen: () => Boolean(recognitionClass()),
+  // Either recognition works here: the browser's, or recording sent to the server.
+  canListen: () => Boolean(recognitionClass()) || canRecord(),
   canRecord,
   listen,
+  stop,
   recordClip,
   speak,
   play,

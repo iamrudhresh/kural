@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { usePlatform } from './use-platform';
 import { InstallButton } from './install-button';
-import { BottomNav, NAV, isHere } from './app-nav';
+import { BottomNav, TopNav } from './app-nav';
 
 export function FlowShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -26,19 +26,7 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
               <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : <>Kural Saatchi<span className="hidden sm:inline"> · on Kural</span></>}</span>
             </span>
           </Link>
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Flow">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={isHere(path, n) ? 'page' : undefined}
-                className={cn('inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-semibold hover:bg-lavender', isHere(path, n) && 'bg-foreground text-background hover:bg-foreground')}
-              >
-                <n.icon className="size-4" aria-hidden />
-                {n.label}
-              </Link>
-            ))}
-          </nav>
+          <TopNav />
           <span className="flex shrink-0 items-center gap-2">
           <InstallButton />
           {/* Teams are for an employer's staff phones, not the worker's core task: shown only once a team exists.

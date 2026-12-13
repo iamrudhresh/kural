@@ -18,14 +18,37 @@ export const NAV = [
 export const isHere = (path: string, n: (typeof NAV)[number]) =>
   path === n.href || n.also.some((a) => path.startsWith(a));
 
-/** The thumb bar. On / and /verify it shows at every width; inside /flow the header carries it on wide screens. */
-export function BottomNav({ always = false }: { always?: boolean }) {
+/** The same five places in the header, for wide screens (md and up). Phones get BottomNav instead. */
+export function TopNav() {
+  const path = usePathname();
+  return (
+    <nav className="hidden items-center gap-1 md:flex" aria-label="App">
+      {NAV.map((n) => {
+        const here = isHere(path, n);
+        return (
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={here ? 'page' : undefined}
+            className={cn('inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-semibold hover:bg-lavender', here && 'bg-foreground text-background hover:bg-foreground')}
+          >
+            <n.icon className="size-4" aria-hidden />
+            {n.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** The thumb bar, on phones and small tablets only. From md up the header carries the same places (TopNav). */
+export function BottomNav() {
   const path = usePathname();
   return (
     <>
-      <div className={cn('h-20 print:hidden', !always && 'sm:hidden')} aria-hidden />
+      <div className="h-20 md:hidden print:hidden" aria-hidden />
       <nav
-        className={cn('fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden', !always && 'sm:hidden')}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
         aria-label="App"
       >
         <div className="mx-auto grid max-w-md grid-cols-5">

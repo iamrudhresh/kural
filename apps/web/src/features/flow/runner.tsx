@@ -103,7 +103,9 @@ export function Runner() {
   // One tap, hands-free: say the sentence, hear it read back, say "aamaa". The phone waits for
   // its own voice to finish before listening, and anything tapped or typed meanwhile wins.
   async function mic() {
-    if (!platform || listening) return;
+    if (!platform) return;
+    // A second tap ends the sentence now.
+    if (listening) return browserVoice.stop?.();
     if (!browserVoice.canListen() && !browserVoice.canRecord()) {
       setNote('This browser cannot use the microphone. Dictate into the box with the phone voice keyboard instead.');
       box.current?.focus();
@@ -112,6 +114,10 @@ export function Runner() {
     setNote('');
     const first = await hear('sentence');
     if (!first) return;
+    // Show what was heard in the box first, so the person sees their own words.
+    setText(first);
+    setNote(`Heard: “${first}”`);
+    await new Promise((r) => setTimeout(r, 350));
     let turn = platform.say(first);
     setText('');
     for (let i = 0; i < FOLLOW_UPS && turn && (turn.phase === 'readback' || turn.phase === 'asking'); i++) {

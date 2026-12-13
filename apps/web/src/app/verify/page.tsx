@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, FileSearch, GitCompare, ShieldCheck, Smartphone, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BottomNav } from '@/features/flow/app-nav';
+import { FlowShell } from '@/features/flow/shell';
 import { entryProblems, statementRows, totals } from '@kural/core';
 import {
   buildBundle, checkBundle, fromBase64, holdsSeal, parsePrintedSeal, readBundle, tamperedCopy,
@@ -222,7 +222,8 @@ export default function VerifyPage() {
   const fileInput = 'block w-full max-w-full text-sm file:mr-3 file:rounded-lg file:border-2 file:border-foreground file:bg-card file:px-3 file:py-1.5 file:font-semibold';
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 p-4 pb-28">
+    <FlowShell>
+    <div className="mx-auto w-full max-w-2xl space-y-4 pb-8">
       <div>
         <p className="text-sm font-semibold text-muted-foreground">Verify · சரிபார்</p>
         <h1 className="font-serif text-3xl font-bold leading-tight">Check that nobody changed a day</h1>
@@ -264,7 +265,7 @@ export default function VerifyPage() {
         {comparison && <CompareView c={comparison} />}
       </Card>
 
-      <BottomNav always />
-    </main>
+    </div>
+    </FlowShell>
   );
 }

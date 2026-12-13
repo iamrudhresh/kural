@@ -30,7 +30,7 @@ export function KuralApp() {
         </div>
       )}
       {state.view === 'statement' && <StatementScreen state={state} lang={lang} flow={flow} />}
-      <BottomNav always />
+      <BottomNav />
     </>
   );
 }
