@@ -412,6 +412,8 @@ export function createFlow(deps: Deps) {
         return say(T().notUnderstood);
       default:
         failCount++;
+        // Put what was heard in the type box, so one word can be fixed instead of saying it all again.
+        if (audio) set({ typeOpen: true });
         await keepUnclearAudio(audio);
         if (failCount >= 2) return openFallback(T().useButtons);
         return say(T().notUnderstood);

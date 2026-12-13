@@ -47,9 +47,14 @@ One app, one bottom bar: **Today** (`/`, the wage recorder) · **Skills** (`/flo
 are read to choose a skill and its body loads when chosen. The wage witness is the one skill switched on.
 Khata, quick bill and GST invoice are **optional add-ons** for an employer who also keeps a shop (off by
 default). Civic, health, education and "fill any form" are **coming later**: same engine, new files. Shop
-connectors (Google Sheets via the user's own Apps Script, Calendar, Gmail, Tally XML, CSV) belong to the
-add-ons. Every connector opens a link, shows a QR or downloads a file for the user to send; none sends or
-pays by itself.
+connectors that work today: WhatsApp (opens the message, you press send), UPI QR, Tally XML and CSV.
+Google Sheets, Calendar, Gmail and the form filler are **coming soon**. Every connector opens a link,
+shows a QR or downloads a file for the user to send; none sends or pays by itself.
+
+**Understanding a sentence.** Sarvam saaras:v4 turns the voice into text. Our rules read it first,
+instantly and offline. When they are unsure, Sarvam's chat model sarvam-105b reads it, but an amount is
+kept only if that number was spoken, the reply is our own template, and nothing is saved before the
+worker's yes. Sarvam bulbul:v3 speaks the reply.
 
 - `GET /api/flow/skills` lists skill headers with SHA-256 digests; `POST /api/flow/turn` runs one stateless
   turn. Nothing is stored on the server.

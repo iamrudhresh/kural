@@ -1,5 +1,12 @@
 import { chooseEngine, sttAvailable, transcribe } from '@/lib/stt';
 import { callerOf, fixedWindow } from '@/lib/rate-limit';
+import { appendFileSync } from 'node:fs';
+
+// Local development only: one line per recording, to see what Sarvam actually returned.
+function devLog(entry: Record<string, unknown>) {
+  if (process.env.NODE_ENV === 'production') return;
+  try { appendFileSync('voice-debug.log', JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\n'); } catch { /* best effort */ }
+}
 
 // About 20 sentences with their yes/no answers in ten minutes, per caller. Enough for a
 // busy shop or a demo; not enough to drain the key from a public link.
@@ -22,6 +29,7 @@ export async function POST(request: Request) {
 
   if (!limiter.take(callerOf(request))) {
     // The phone treats this like any failure and uses the browser's recognition instead.
+    devLog({ error: 'rate limited' });
     return Response.json({ error: 'Too many recordings just now. Try again in a few minutes.' }, { status: 429 });
   }
 
@@ -53,6 +61,7 @@ export async function POST(request: Request) {
       samplingRate: typeof body.samplingRate === 'number' ? body.samplingRate : undefined,
       mode,
     });
+    devLog({ lang, mode, format: body.audioFormat, audioKB: Math.round(audio.length * 0.75 / 1024), engine: result.engine, text: result.text });
     return Response.json(
       { text: result.text, engine: result.engine, detail: result.detail },
       { headers: { 'Cache-Control': 'no-store' } },
@@ -60,6 +69,7 @@ export async function POST(request: Request) {
   } catch (err) {
     // The worker's phone must never see a credential or a stack trace.
     console.error(`Transcription failed (${chooseEngine()}):`, (err as Error).message);
+    devLog({ lang, mode, error: (err as Error).message });
     return Response.json({ error: 'Could not transcribe the audio.' }, { status: 502 });
   }
 }

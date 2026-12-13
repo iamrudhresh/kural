@@ -4,6 +4,9 @@
 
 import type { Lang, Warning } from './types.ts';
 
+/** Rupees as people write them: 11,800 and 1,20,000. Spoken replies read the same. */
+const n = (v: number | string) => (typeof v === 'number' ? v.toLocaleString('en-IN') : v);
+
 type Parts = { overtime_hours?: number; advance?: number };
 
 export interface Pack {
@@ -47,7 +50,7 @@ export const I18N: Record<Lang, Pack> = {
     speechLang: 'ta-IN',
     name: 'குரல் சாட்சி',
     day: { 1: 'ஃபுல் டே', 0.5: 'அரை நாள்', 0: 'வேலை இல்லை' },
-    confirmJob: (j) => `மேஸ்திரி ${j.maistry || '?'}${j.site ? `, ${j.site} சைட்` : ''}, ஒரு நாளைக்கு ${j.rate ?? '?'} ரூபாய். சரியா?`,
+    confirmJob: (j) => `மேஸ்திரி ${j.maistry || '?'}${j.site ? `, ${j.site} சைட்` : ''}, ஒரு நாளைக்கு ${j.rate == null ? '?' : n(j.rate)} ரூபாய். சரியா?`,
     savedJob: 'சேமிச்சாச்சு. இப்போ மேஸ்திரிகிட்ட போனை குடுங்க. அவர் சம்பளத்தை சொல்லி உறுதி செய்யட்டும்.',
     maistrySaved: 'மேஸ்திரி குரல் சேமிச்சாச்சு.',
     cannotSeal: 'இந்த போன்ல இப்போ சீல் போட முடியல. எதுவும் மாறல.',
@@ -58,12 +61,12 @@ export const I18N: Record<Lang, Pack> = {
     entryParts: (e, dayText, today = true) => [
       dayText ? (today ? `இன்னைக்கு ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} மணி நேரம் ஓவர்டைம்` : '',
-      e.advance ? `${e.advance} ரூபாய் அட்வான்ஸ்` : '',
+      e.advance ? `${n(e.advance)} ரூபாய் அட்வான்ஸ்` : '',
     ].filter(Boolean).join(', '),
     confirmEntry: (text) => `${text}. சரியா?`,
-    confirmPayment: (m, amt) => `${m} கிட்ட இருந்து ${amt} ரூபாய் வாங்கினீங்க. சரியா?`,
-    savedEntry: (m, due) => `சேமிச்சாச்சு. ${m} உங்களுக்கு ${due} ரூபாய் தரணும்.`,
-    balance: (t) => `${t.days} நாள், ${t.earned} சம்பாதிச்சது, ${t.received} வாங்கினது, ${t.due} ரூபாய் பாக்கி.`,
+    confirmPayment: (m, amt) => `${m} கிட்ட இருந்து ${n(amt)} ரூபாய் வாங்கினீங்க. சரியா?`,
+    savedEntry: (m, due) => `சேமிச்சாச்சு. ${m} உங்களுக்கு ${n(due)} ரூபாய் தரணும்.`,
+    balance: (t) => `${t.days} நாள், ${n(t.earned)} சம்பாதிச்சது, ${n(t.received)} வாங்கினது, ${n(t.due)} ரூபாய் பாக்கி.`,
     didYouMean: (m) => `${m} தானே? அவர் கணக்கு:`,
     statement: 'உங்க கணக்கு திரையில இருக்கு.',
     undoConfirm: (d) => `கடைசி பதிவு: ${d}. இதை நீக்கவா?`,
@@ -90,7 +93,7 @@ export const I18N: Record<Lang, Pack> = {
     speechLang: 'hi-IN',
     name: 'कुरल साक्षी',
     day: { 1: 'पूरा दिन', 0.5: 'आधा दिन', 0: 'काम नहीं' },
-    confirmJob: (j) => `ठेकेदार ${j.maistry || '?'}${j.site ? `, ${j.site} साइट` : ''}, रोज ${j.rate ?? '?'} रुपये। सही है?`,
+    confirmJob: (j) => `ठेकेदार ${j.maistry || '?'}${j.site ? `, ${j.site} साइट` : ''}, रोज ${j.rate == null ? '?' : n(j.rate)} रुपये। सही है?`,
     savedJob: 'सेव हो गया। अब फ़ोन ठेकेदार को दीजिए। वो मज़दूरी बोलकर पक्का करें।',
     maistrySaved: 'ठेकेदार की आवाज़ सेव हो गई।',
     cannotSeal: 'इस फ़ोन पर अभी सील नहीं लग सकती। कुछ नहीं बदला।',
@@ -101,12 +104,12 @@ export const I18N: Record<Lang, Pack> = {
     entryParts: (e, dayText, today = true) => [
       dayText ? (today ? `आज ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} घंटे ओवरटाइम` : '',
-      e.advance ? `${e.advance} रुपये एडवांस` : '',
+      e.advance ? `${n(e.advance)} रुपये एडवांस` : '',
     ].filter(Boolean).join(', '),
     confirmEntry: (text) => `${text}। सही है?`,
-    confirmPayment: (m, amt) => `${m} से ${amt} रुपये मिले। सही है?`,
-    savedEntry: (m, due) => `सेव हो गया। ${m} पर आपके ${due} रुपये बाकी हैं।`,
-    balance: (t) => `${t.days} दिन, ${t.earned} कमाए, ${t.received} मिले, ${t.due} रुपये बाकी।`,
+    confirmPayment: (m, amt) => `${m} से ${n(amt)} रुपये मिले। सही है?`,
+    savedEntry: (m, due) => `सेव हो गया। ${m} पर आपके ${n(due)} रुपये बाकी हैं।`,
+    balance: (t) => `${t.days} दिन, ${n(t.earned)} कमाए, ${n(t.received)} मिले, ${n(t.due)} रुपये बाकी।`,
     didYouMean: (m) => `${m}? उनका हिसाब यह है।`,
     statement: 'आपका हिसाब स्क्रीन पर है।',
     undoConfirm: (d) => `आखिरी एंट्री: ${d}। हटा दें?`,
@@ -133,7 +136,7 @@ export const I18N: Record<Lang, Pack> = {
     speechLang: 'en-IN',
     name: 'Kural Saatchi',
     day: { 1: 'full day', 0.5: 'half day', 0: 'no work' },
-    confirmJob: (j) => `Contractor ${j.maistry || '?'}${j.site ? `, ${j.site}` : ''}, ${j.rate ?? '?'} rupees per day. Is that right?`,
+    confirmJob: (j) => `Contractor ${j.maistry || '?'}${j.site ? `, ${j.site}` : ''}, ${j.rate == null ? '?' : n(j.rate)} rupees per day. Is that right?`,
     savedJob: 'Saved. Please give the phone to the contractor so they can confirm the rate in their own voice.',
     maistrySaved: 'The contractor’s voice was saved.',
     signAgreed: 'The other device signed these terms.',
@@ -144,12 +147,12 @@ export const I18N: Record<Lang, Pack> = {
     entryParts: (e, dayText, today = true) => [
       dayText ? (today ? `today ${dayText}` : dayText) : '',
       e.overtime_hours ? `${e.overtime_hours} hours overtime` : '',
-      e.advance ? `${e.advance} rupees advance` : '',
+      e.advance ? `${n(e.advance)} rupees advance` : '',
     ].filter(Boolean).join(', '),
     confirmEntry: (text) => `${text}. Is that right?`,
-    confirmPayment: (m, amount) => `You received ${amount} rupees from ${m}. Is that right?`,
-    savedEntry: (m, due) => `Saved. ${m} owes you ${due} rupees.`,
-    balance: (t) => `${t.days} days, ${t.earned} earned, ${t.received} received, ${t.due} rupees still due.`,
+    confirmPayment: (m, amount) => `You received ${n(amount)} rupees from ${m}. Is that right?`,
+    savedEntry: (m, due) => `Saved. ${m} owes you ${n(due)} rupees.`,
+    balance: (t) => `${t.days} days, ${n(t.earned)} earned, ${n(t.received)} received, ${n(t.due)} rupees still due.`,
     didYouMean: (m) => `You mean ${m}? Their account is:`,
     statement: 'Your statement is on the screen.',
     undoConfirm: (description) => `Last entry: ${description}. Remove it?`,

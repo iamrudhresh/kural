@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # every workspace's tests (packages/*, apps/api, apps/web) — 334 tests
+npm test          # every workspace's tests (packages/*, apps/api, apps/web) — 338 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
 npm run typecheck # packages, then each workspace's own tsc
 npm run build     # next build of apps/web
@@ -73,8 +73,9 @@ reaches `main` and is deployed before its Root Directory is changed to `apps/web
 manifest present to resolve, so copying only `package*.json` fails.
 
 **Nothing in the money path may need a network call or a model.** The parser is rule-based on
-purpose: `packages/core/src/parser.ts`. There is an optional LLM fallback (`src/lib/llm.ts`), it is
-off on the live site, and it must stay unable to change rupees or days on its own.
+purpose: `packages/core/src/parser.ts`. The LLM fallback (`src/lib/llm.ts`, Sarvam sarvam-105b
+on the same key, from 13 Dec 2026) runs only when the rules are unsure; `understand.ts` keeps an AI amount
+only if that number was spoken, and the read-back plus yes still gates every save.
 
 **`packages/core` must stay free of `window`, `process`, `fetch` and `crypto`.** It imports two
 *types* from `@kural/evidence` (which strips to nothing, so the dependency edge stays acyclic).

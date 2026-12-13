@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs';
 import { understand } from '@/lib/understand';
 
 const LIMIT = 50 * 1024;
@@ -12,5 +13,11 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Send JSON: {"text": "..."}' }, { status: 400 });
   }
   const object = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  return Response.json(await understand(object), { headers: { 'Cache-Control': 'no-store' } });
+  const answer = await understand(object);
+  if (process.env.NODE_ENV !== 'production') {
+    // Local development only: what each sentence was understood as.
+    const a = answer as unknown as Record<string, unknown>;
+    try { appendFileSync('voice-debug.log', JSON.stringify({ at: new Date().toISOString(), parse: object.text, lang: object.lang, intent: a.intent, day: a.day, advance: a.advance }) + '\n'); } catch { /* best effort */ }
+  }
+  return Response.json(answer, { headers: { 'Cache-Control': 'no-store' } });
 }

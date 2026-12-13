@@ -28,8 +28,11 @@ function usedBy(id: string): string[] {
 
 export default function ConnectorsPage() {
   const [state] = usePlatform();
-  const apps = CONNECTORS.filter((c) => c.kind === 'app');
-  const builtIn = CONNECTORS.filter((c) => c.kind === 'built-in');
+  // Google and the form filler are not wired to a real account yet: shown as coming soon, never connectable.
+  const SOON = new Set(['google-sheets', 'google-calendar', 'gmail', 'fill-form']);
+  const soon = CONNECTORS.filter((c) => SOON.has(c.id));
+  const apps = CONNECTORS.filter((c) => c.kind === 'app' && !SOON.has(c.id));
+  const builtIn = CONNECTORS.filter((c) => c.kind === 'built-in' && !SOON.has(c.id));
   const connected = apps.filter((c) => state.data.connections[c.id]);
   const available = apps.filter((c) => !state.data.connections[c.id]);
 
@@ -38,7 +41,7 @@ export default function ConnectorsPage() {
       <section>
         <h1 className="font-serif text-4xl">Connectors</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">
-          Where a sealed wage record goes. Every one of these works today, and none sends or pays by itself: you press send,
+          Where a sealed wage record goes. Every one marked here works today, and none sends or pays by itself: you press send,
           the maistry approves the payment in his own app.
         </p>
       </section>
@@ -65,6 +68,18 @@ export default function ConnectorsPage() {
           {available.map((c) => <AppCard key={c.id} c={c} />)}
         </Grid>
       )}
+      <Grid title="Coming soon" note="Planned, not connected to a real account yet.">
+        {soon.map((c) => (
+          <article key={c.id} className="flex gap-3 rounded-2xl border-2 border-dashed border-foreground/40 bg-card/60 p-4 opacity-80">
+            <ConnectorLogo id={c.id} />
+            <div className="min-w-0">
+              <h3 className="font-heading font-bold">{c.name}</h3>
+              <p className="text-xs text-muted-foreground">by {c.by} · coming soon</p>
+              <p className="mt-1 text-sm text-muted-foreground">{c.description}</p>
+            </div>
+          </article>
+        ))}
+      </Grid>
       <Grid title="Built in" note="Always on. These keep everything on this phone.">
         {builtIn.map((c) => (
           <article key={c.id} className="flex gap-3 rounded-2xl border-2 border-dashed border-foreground/40 bg-card/60 p-4">

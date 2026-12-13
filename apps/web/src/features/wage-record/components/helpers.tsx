@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, Minus, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -85,6 +85,8 @@ export function FallbackPad({ state, lang, flow }: { state: FlowState; lang: Lan
 /** Typing works wherever voice does not. */
 export function TypeBox({ state, lang, flow }: { state: FlowState; lang: Lang; flow: Flow }) {
   const [text, setText] = useState('');
+  // A sentence that was heard but not understood lands here to be corrected.
+  useEffect(() => { if (state.typeOpen && state.heard) setText(state.heard); }, [state.heard, state.typeOpen]);
   return (
     <Collapsible open={state.typeOpen} onOpenChange={flow.setTypeOpen}>
       <CollapsibleTrigger id="typeToggle" className="flex items-center gap-2 font-bold">

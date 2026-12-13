@@ -134,13 +134,16 @@ async function listenRecorded(lang: string, mode?: 'codemix'): Promise<ListenRes
 
   const audio = toBlob(chunks, recorder);
   if (!audio) return { error: 'no-speech', audio: null };
-  const server = await hearClip(audio, lang, fetch, 15000, mode);
+  // Plain English mode still lets Sarvam detect the language: a Tamil speaker on an English
+  // screen is otherwise romanised ("muzhunaal velai") instead of written in Tamil.
+  const server = await hearClip(audio, lang === 'en-IN' ? 'unknown' : lang, fetch, 15000, mode);
   if (server) return { transcript: server.text, error: null, audio, heardBy: server.engine };
   return { error: typeof navigator !== 'undefined' && navigator.onLine === false ? 'network' : 'no-speech', audio };
 }
 
 /** Listen once and return what was heard together with the recording. */
 async function listen(lang: string, mode?: 'codemix'): Promise<ListenResult> {
+  unlockAudio(); // still inside the tap that started listening
   if (canRecord() && (await serverHears())) {
     const recorded = await listenRecorded(lang, mode);
     if (recorded) return recorded;
@@ -233,6 +236,25 @@ let playing: HTMLAudioElement | null = null;
 let serverVoice = true; // turned off after the server says it has no voice, to stop asking
 
 /** Speak through the server's Indian-language voice (Sarvam Bulbul). False if unavailable. */
+// One audio element, started inside the worker's tap, so later replies are allowed to play.
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let shared: HTMLAudioElement | null = null;
+function player(): HTMLAudioElement {
+  shared ??= new Audio();
+  return shared;
+}
+/** Call inside a tap. */
+function unlockAudio() {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+  try {
+    const el = player();
+    if (el.src && !el.paused) return;
+    el.src = SILENT;
+    void el.play().catch(() => {});
+    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(''));
+  } catch { /* nothing to unlock */ }
+}
+
 async function speakServer(text: string, lang: string): Promise<boolean> {
   if (!serverVoice || typeof window === 'undefined' || typeof Audio === 'undefined') return false;
   try {
@@ -248,7 +270,9 @@ async function speakServer(text: string, lang: string): Promise<boolean> {
     if (!audio) return false;
     playing?.pause();
     window.speechSynthesis?.cancel();
-    const el = new Audio(`data:audio/wav;base64,${audio}`);
+    // Reuse the element unlocked by the tap: phones refuse to start a new one after a network wait.
+    const el = player();
+    el.src = `data:audio/wav;base64,${audio}`;
     playing = el;
     return await new Promise<boolean>((resolve) => {
       el.onended = () => resolve(true);
@@ -307,4 +331,8 @@ export const browserVoice: Voice = {
 };
 
 // Ask the browser to load its voices early, so the first reply can be spoken.
-if (typeof window !== 'undefined') window.speechSynthesis?.getVoices();
+if (typeof window !== 'undefined') {
+  window.speechSynthesis?.getVoices();
+  // Any first tap (Yes, No, the example) also unlocks spoken replies.
+  window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+}

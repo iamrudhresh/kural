@@ -21,7 +21,7 @@ export const understandWith = (send: typeof fetch) => async (body: Body): Promis
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       // A venue network that is connected but dead must not freeze the screen.
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(15000), // the AI reader can take a few seconds
     });
     if (res.ok) {
       const answer = (await res.json()) as Understanding;
