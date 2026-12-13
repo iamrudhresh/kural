@@ -4,7 +4,7 @@ name: Khata
 pack: Shop extras (optional)
 track: small-business
 version: 1.0.0
-author: Kural Saatchi
+author: Kural
 description: Write credit and repayments into the shop's khata by voice, and ask who owes what.
 languages: [ta, hi, en]
 triggers:

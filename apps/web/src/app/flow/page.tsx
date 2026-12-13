@@ -5,10 +5,14 @@ export default function FlowHub() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <section className="grid gap-2">
-        <p className="text-sm font-semibold text-muted-foreground">Skills · திறன்கள் · the engine behind Today</p>
+        <p className="text-sm font-semibold text-muted-foreground">Kural · the platform under Kural Saatchi</p>
         <h1 className="max-w-3xl font-serif text-3xl leading-tight font-bold sm:text-4xl">
-          Every job is a skill file. The wage witness is the one switched on.
+          Every spoken job is a skill file. Kural Saatchi, the wage witness, is the first.
         </h1>
+        <p className="max-w-2xl text-muted-foreground">
+          <strong>Skills</strong> say what to listen for, <strong>connectors</strong> say where it goes, <strong>instructions</strong> say how to speak back.
+          Civic, health and education are next: new files, same engine.
+        </p>
         <p className="max-w-2xl text-muted-foreground">
           Say a sentence here and watch each step on the right: which skill was chosen, how the rupees were read by rules (no AI sets money),
           the read-back, your yes, and where it goes. A wage sentence opens <strong>Today</strong>, where it is sealed.

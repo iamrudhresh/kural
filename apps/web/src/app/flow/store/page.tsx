@@ -75,7 +75,7 @@ export default function SkillsPage() {
         <div>
           <h1 className="font-serif text-4xl">Skills</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            A skill teaches Kural Saatchi one job: what to listen for, which boxes to fill, and how to read it back.
+            A skill teaches Kural one job: what to listen for, which boxes to fill, and how to read it back.
             Turn on the ones we publish, add a partner&apos;s, or write your own.
           </p>
         </div>

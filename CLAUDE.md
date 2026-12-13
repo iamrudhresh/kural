@@ -10,7 +10,7 @@ it — including us.** Most decisions below exist to keep that true.
 ## Commands
 
 ```bash
-npm test          # every workspace's tests (packages/*, apps/api, apps/web) — 332 tests
+npm test          # every workspace's tests (packages/*, apps/api, apps/web) — 334 tests
 npm run skills    # regenerate packages/skills/src/library.generated.ts after editing a .skill.md
 npm run typecheck # packages, then each workspace's own tsc
 npm run build     # next build of apps/web

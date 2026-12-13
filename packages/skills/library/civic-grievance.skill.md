@@ -4,7 +4,7 @@ name: Ward complaint
 pack: Civic (coming)
 track: civic
 version: 0.3.0
-author: Kural Saatchi
+author: Kural
 description: Report a water, road, garbage, streetlight or drainage problem in one sentence; it fills the complaint form.
 languages: [ta, hi, en]
 triggers:

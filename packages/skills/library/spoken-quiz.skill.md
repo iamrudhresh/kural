@@ -4,7 +4,7 @@ name: Spoken quiz answer
 pack: Education (coming)
 track: education
 version: 0.2.0
-author: Kural Saatchi
+author: Kural
 description: A student answers a maths question aloud in their own language; the teacher's sheet gets the mark.
 languages: [ta, hi, en]
 triggers:

@@ -4,7 +4,7 @@ name: Symptom intake
 pack: Health (coming)
 track: healthcare
 version: 0.3.0
-author: Kural Saatchi
+author: Kural
 description: The patient describes the problem in their own language; the doctor gets a short English intake card.
 languages: [ta, hi, en]
 triggers:

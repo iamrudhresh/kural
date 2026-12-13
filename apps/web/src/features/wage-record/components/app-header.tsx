@@ -18,7 +18,7 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
           </span>
           <div className="min-w-0 leading-tight">
             <div className="truncate font-heading text-lg font-bold">{I18N[lang || 'ta'].name}</div>
-            <div className="truncate text-xs text-muted-foreground">Kural Saatchi<span className="hidden sm:inline">, voice wage record</span></div>
+            <div className="truncate text-xs text-muted-foreground">Kural Saatchi<span className="hidden sm:inline"> · on Kural</span></div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

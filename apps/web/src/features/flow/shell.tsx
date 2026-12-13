@@ -22,8 +22,8 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
               க
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-heading text-lg font-bold">Kural Saatchi</span>
-              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : 'குரல் சாட்சி · wage witness'}</span>
+              <span className="block truncate font-heading text-lg font-bold">Kural · குரல்</span>
+              <span className="block truncate text-xs text-muted-foreground">{team ? team.teamName : 'skills · connectors · instructions'}</span>
             </span>
           </Link>
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Flow">
@@ -41,7 +41,9 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
           </nav>
           <span className="flex shrink-0 items-center gap-2">
           <InstallButton />
-          <Link
+          {/* Teams are for an employer's staff phones, not the worker's core task: shown only once a team exists.
+              A new phone reaches it from Settings. */}
+          {(team || onTeam) && <Link
             href="/flow/team"
             aria-current={onTeam ? 'page' : undefined}
             className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-foreground px-2.5 py-1.5 text-sm font-semibold hover:bg-lavender', onTeam && 'bg-foreground text-background hover:bg-foreground')}
@@ -49,7 +51,7 @@ export function FlowShell({ children }: { children: React.ReactNode }) {
             <Users className="size-4" aria-hidden />
             <span className="hidden lg:inline">{team ? 'Team' : 'Invite your team'}</span>
             <span className="sr-only lg:hidden">Team</span>
-          </Link>
+          </Link>}
           </span>
         </div>
       </header>

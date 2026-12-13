@@ -19,38 +19,42 @@ the widely repeated numbers that do not survive checking.
 
 See **/about** (http://localhost:3000/about) for a visual walkthrough.
 
-## Flow for Business (finale build)
+## Finale build (13 Dec 2026): one problem, one solution
 
-Kural Saatchi is now skill #1 of a wider layer: **Flow for Business**, at **/flow**.
-Wispr Flow turns speech into words; Flow turns the words into work. A kirana owner says one
-sentence and the right *skill* fills the khata, the bill or the form, reads it back the way the
-owner speaks, and writes it only after a yes.
+**Live: https://flow-for-business.vercel.app** · installable as an app (PWA), works offline.
 
-Five connected layers, each visible on screen for every sentence:
+**User:** a daily-wage construction worker in Tamil Nadu, hired each morning by a maistry and paid in cash.
+**Problem:** since 21 Nov 2025 the Code on Wages promises a wage slip (s.50) and three years to claim unpaid
+wages (s.45), but the worker has no slip and no proof. **Solution:** he says the day once, in Tamil, Hindi or
+mixed; it is spoken back in his language; it is saved only after he says *aamaa / haan / yes*; and it is sealed
+on his own phone so nobody can rewrite it, not even us.
 
-| Layer | What it is | Where |
+The core task, end to end by voice:
+
+| Step | What happens | Built by us / called |
 |---|---|---|
-| **Channels** | where words arrive: this app (dictate with Wispr Flow, or the mic), the Chrome side panel | `/flow`, `apps/extension/` |
-| **Instructions** | how read-backs speak to you: language, code-mix, respect, length, names | `/flow/profile` |
-| **Skills** | one Markdown file per task; only headers are read to choose, the body loads when chosen | `packages/skills/library/*.skill.md`, `/flow/store` |
-| **Connectors** | where a confirmed entry goes. Built in: khata, bills, form filler, Kural Saatchi's seal. Apps the user connects on `/flow/connectors`: WhatsApp, UPI (scan-to-pay QR), Google Sheets (a row via the user's own Apps Script), Google Calendar, Gmail, Tally (sales-voucher XML), Excel/CSV | `apps/web/src/lib/flow/actions.ts`, `packages/skills/src/connect.ts` |
-| **Proof** | nothing is saved before the read-back and yes; wages are also sealed by Kural Saatchi | everywhere |
+| Speak | "இன்னைக்கு முழு நாள், 200 அட்வான்ஸ்" | Sarvam speech-to-text (`/api/transcribe`), browser fallback |
+| Read by rules | days, rupees, dates parsed by rules; no AI sets money | ours: `packages/core/src/parser.ts`, 34-case eval |
+| Spoken back | read aloud in the worker's language; amounts also in Tamil or Devanagari digits | Sarvam Bulbul v3 (`/api/speak`), browser fallback |
+| Yes, by voice | hands-free: the app listens for the yes by itself | ours |
+| Sealed | non-extractable device key, hash chain that locates an altered day, RFC 3161 time-stamp | ours: `packages/evidence` |
+| Used | statement and wage slip (print/PDF), WhatsApp, UPI "pay my dues" QR, Verify | ours: `apps/web/src/features/wage-record` |
 
-Eight skills ship: `khata`, `sale-bill`, `gst-invoice` and `wage-witness` (small business, the deep
-track), plus one prototype each for civic, health, education and any open form. Every skill carries its
-own examples, and `npm test` runs them. Money, dates and phone numbers are read by rules; no model may set them.
+One app, one bottom bar: **Today** (`/`, the wage recorder) · **Skills** (`/flow`) · **Connectors** ·
+**Verify** · **Settings**.
 
-`gst-invoice` works out tax with a code-reviewed rule (`packages/skills/src/gst.ts`), declared in the
-skill file as computed fields (`from: computed`, `rule: gst.total`). It handles the post-September-2025
-slabs (0, 3, 5, 18, 40%), prices including or plus GST, and CGST + SGST or IGST, exact to the paisa.
-Invoices are numbered per financial year, and the shop's GSTIN (set in Instructions) is printed only if
-its check character is right. HSN codes, place of supply and the buyer's GSTIN are not handled yet.
+**Under it, a skill engine.** Every job is a Markdown skill file (`packages/skills/library/`); only headers
+are read to choose a skill and its body loads when chosen. The wage witness is the one skill switched on.
+Khata, quick bill and GST invoice are **optional add-ons** for an employer who also keeps a shop (off by
+default). Civic, health, education and "fill any form" are **coming later**: same engine, new files. Shop
+connectors (Google Sheets via the user's own Apps Script, Calendar, Gmail, Tally XML, CSV) belong to the
+add-ons. Every connector opens a link, shows a QR or downloads a file for the user to send; none sends or
+pays by itself.
 
-- `GET /api/flow/skills` lists skill headers with SHA-256 digests; `GET /api/flow/skills/:id` returns one
-  body; `POST /api/flow/turn` runs one stateless turn. Nothing is stored on the server.
-- Write a skill: copy a file in `packages/skills/library/`, run `npm run skills`, then `npm test`.
-- Skill Studio (`/flow/studio`): write a skill on the phone; it is checked as you type and installs only when its examples pass.
-- Chrome side panel: see [apps/extension/README.md](apps/extension/README.md).
+- `GET /api/flow/skills` lists skill headers with SHA-256 digests; `POST /api/flow/turn` runs one stateless
+  turn. Nothing is stored on the server.
+- Write a skill: copy a file in `packages/skills/library/`, run `npm run skills`, then `npm test`; or use the
+  Skill Studio at `/flow/studio`, which installs a skill only when its own examples pass.
 
 ### Teams and the admin panel
 
@@ -66,17 +70,17 @@ packages/team/ @kural/team  the team settings type and the one validator the API
 packages/brand/@kural/brand brand marks shared by the app and the admin panel
 ```
 
-Live (deployed from `feat/flow-skills`, 12 Dec 2026):
+Live (deployed from `main`):
 
 | | URL | Vercel project, root directory |
 |---|---|---|
-| App | https://flow-for-business.vercel.app/flow | `flow-for-business`, `apps/web` |
+| App | https://flow-for-business.vercel.app | `flow-for-business`, `apps/web` |
 | Admin panel | https://flow-for-business-admin.vercel.app | `flow-for-business-admin`, `apps/admin` |
 | Team API | https://flow-for-business-api.vercel.app/health | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
 
-All three are connected to this GitHub repo with **`feat/flow-skills` as their production branch**:
+All three are connected to this GitHub repo with **`main` as their production branch**:
 a push there redeploys whichever apps it changed (Vercel skips an app whose folder and packages did
-not change). Other branches get private preview builds. `main` deploys nothing here. To deploy by hand
+not change). Other branches get private preview builds. To deploy by hand
 instead, run from the repo root (never from inside `apps/`, or the shared packages are left out):
 `VERCEL_ORG_ID=<team> VERCEL_PROJECT_ID=<project> vercel deploy --prod --yes`. The API bundles itself
 with esbuild into one function (`apps/api/scripts/vercel-build.ts`) because Vercel cannot load our
@@ -178,7 +182,7 @@ Next.js (App Router), React, TypeScript, Tailwind CSS and shadcn/ui.
 A monorepo of npm workspaces: what people open lives in `apps/`, shared code in `packages/`.
 
 ```
-apps/web/        the app people use (Next.js): Kural Saatchi at /, Flow for Business at /flow
+apps/web/        the app people use (Next.js): Kural Saatchi (Today) at /, the skill engine at /flow
   src/app/                 pages (/, /about, /sign, /verify, /flow/*) and API routes (parse, transcribe, timestamp, otp, config, health, flow/*)
   src/features/            the wage voice flow, and the Flow screens, connectors and team sync
   src/lib/                 speech, storage, sealing, saved copies and server adapters

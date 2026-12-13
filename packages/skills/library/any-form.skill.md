@@ -4,7 +4,7 @@ name: Fill this form
 pack: Everyday (coming)
 track: everyday
 version: 0.4.0
-author: Kural Saatchi
+author: Kural
 description: For any open form with no skill of its own - name each box as you speak, and it fills them after a read-back.
 languages: [ta, hi, en]
 triggers:

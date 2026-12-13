@@ -4,7 +4,7 @@ name: Wage witness (Kural Saatchi)
 pack: Wage witness
 track: small-business
 version: 2.0.0
-author: Kural Saatchi
+author: Kural
 description: A daily-wage worker's day, advance and overtime, sealed as evidence the maistry cannot rewrite.
 languages: [ta, hi, en]
 triggers:

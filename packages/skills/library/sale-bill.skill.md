@@ -4,7 +4,7 @@ name: Quick bill
 pack: Shop extras (optional)
 track: small-business
 version: 1.0.0
-author: Kural Saatchi
+author: Kural
 description: Say what you sold and for how much; get a numbered bill to print or send on WhatsApp.
 languages: [ta, hi, en]
 triggers:
