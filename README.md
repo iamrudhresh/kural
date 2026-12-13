@@ -21,7 +21,7 @@ See **/about** (http://localhost:3000/about) for a visual walkthrough.
 
 ## Finale build (13 Dec 2026): one problem, one solution
 
-**Live: https://flow-for-business.vercel.app** · installable as an app (PWA), works offline.
+**Live: https://kural-saatchi.vercel.app** (also https://kural-voice.vercel.app) · installable as an app (PWA), works offline.
 
 **User:** a daily-wage construction worker in Tamil Nadu, hired each morning by a maistry and paid in cash.
 **Problem:** since 21 Nov 2025 the Code on Wages promises a wage slip (s.50) and three years to claim unpaid
@@ -74,9 +74,9 @@ Live (deployed from `main`):
 
 | | URL | Vercel project, root directory |
 |---|---|---|
-| App | https://flow-for-business.vercel.app | `flow-for-business`, `apps/web` |
-| Admin panel | https://flow-for-business-admin.vercel.app | `flow-for-business-admin`, `apps/admin` |
-| Team API | https://flow-for-business-api.vercel.app/health | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
+| App | https://kural-saatchi.vercel.app (also kural-voice.vercel.app) | `flow-for-business`, `apps/web` |
+| Admin panel | https://kural-admin.vercel.app | `flow-for-business-admin`, `apps/admin` |
+| Team API | https://kural-saatchi-api.vercel.app/health | `flow-for-business-api`, `apps/api` (Neon, Singapore) |
 
 All three are connected to this GitHub repo with **`main` as their production branch**:
 a push there redeploys whichever apps it changed (Vercel skips an app whose folder and packages did
