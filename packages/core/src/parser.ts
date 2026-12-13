@@ -164,14 +164,14 @@ const numVal = (t: Token): number | null => (typeof t === 'number' ? t : typeof 
 // ---------- Keyword lists ----------
 
 const KW = {
-  newJob: ['new work', 'new job', 'puthu velai', 'pudhu velai', 'புது வேலை', 'புதிய வேலை', 'naya kaam', 'नया काम', 'नई नौकरी'],
+  newJob: ['new work', 'new job', 'puthu velai', 'pudhu velai', 'புது வேலை', 'புதுவேலை', 'புதிய வேலை', 'naya kaam', 'नया काम', 'नई नौकरी'],
   maistry: ['maistry', 'maistri', 'mestri', 'mesthiri', 'mestiri', 'contractor', 'thekedar', 'thekedaar',
     'மேஸ்திரி', 'மேஸ்த்ரி', 'மேஸ்திரி', 'கான்ட்ராக்டர்', 'ठेकेदार', 'मिस्त्री'],
   site: ['site', 'சைட்', 'साइट'],
   perDay: ['a day', 'per day', 'daily', 'oru naalaikku', 'naalaikku', 'நாளைக்கு', 'நாளுக்கு', 'roj', 'roz', 'रोज', 'रोज़', 'प्रति दिन', 'दिन का', 'din ka'],
-  fullDay: ['full day', 'fullday', 'muzhu naal', 'முழு நாள்', 'ஃபுல் டே', 'புல் டே', 'फुल डे', 'पूरा दिन', 'poora din', 'pura din'],
-  halfDay: ['half day', 'halfday', 'arai naal', 'அரை நாள்', 'ஹாஃப் டே', 'ஹாப் டே', 'हाफ डे', 'आधा दिन', 'aadha din'],
-  noWork: ['no work', 'didn\'t work', 'did not work', 'velai illa', 'velai illai', 'வேலை இல்லை', 'வேலை இல்ல', 'काम नहीं', 'kaam nahi', 'chhutti', 'छुट्टी', 'leave'],
+  fullDay: ['full day', 'fullday', 'muzhu naal', 'முழு நாள்', 'முழுநாள்', 'ஃபுல் டே', 'புல் டே', 'फुल डे', 'पूरा दिन', 'poora din', 'pura din'],
+  halfDay: ['half day', 'halfday', 'arai naal', 'அரை நாள்', 'அரைநாள்', 'ஹாஃப் டே', 'ஹாப் டே', 'हाफ डे', 'आधा दिन', 'aadha din'],
+  noWork: ['no work', 'didn\'t work', 'did not work', 'velai illa', 'velai illai', 'வேலை இல்லை', 'வேலை இல்ல', 'லீவு', 'काम नहीं', 'kaam nahi', 'chhutti', 'छुट्टी', 'leave'],
   overtime: ['overtime', 'over time', 'ot', 'ஓவர்டைம்', 'ஓவர் டைம்', 'ஓடி', 'ओवरटाइम', 'ओवर टाइम', 'extra time', 'extra hours'],
   hours: ['hours', 'hour', 'hrs', 'mani', 'mani neram', 'மணி', 'மணி நேரம்', 'ghante', 'ghanta', 'घंटे', 'घंटा'],
   advance: ['advance', 'adv', 'அட்வான்ஸ்', 'அட்வான்', 'एडवांस', 'ऐडवांस', 'kharchi', 'खर्ची', 'batta', 'பேட்டா'],

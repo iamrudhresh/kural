@@ -208,3 +208,17 @@ test('short-vowel romanisations of Tamil thousands are understood', () => {
   assert.equal(parse('murugan aayiram rupaai kuduthaar').advance, 1000);
   assert.equal(parse('rendayiram advance vaanginen').advance, 2000);
 });
+
+// Sarvam writes "full day" and "half day" as one word (முழுநாள், அரைநாள்), not as typed.
+test('a spoken Tamil day is understood when the transcript joins the words', () => {
+  const full = parse('இன்னைக்கு முழுநாள் வேலை, 200 ரூபாய் அட்வான்ஸ் வாங்கினேன்.');
+  assert.equal(full.intent, 'daily_entry');
+  assert.equal(full.day, 1);
+  assert.equal(full.advance, 200);
+  const half = parse('இன்னைக்கு அரைநாள், 2 மணி நேரம் ஓவர் டைம்.');
+  assert.equal(half.day, 0.5);
+  assert.equal(half.overtime_hours, 2);
+  const leave = parse('இன்னைக்கு லீவு');
+  assert.equal(leave.intent, 'daily_entry');
+  assert.equal(leave.day, 0);
+});
