@@ -33,7 +33,7 @@ export default function AdminPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    // The Flow app opens this page with the key in the fragment, which browsers
+    // The Kural app opens this page with the key in the fragment, which browsers
     // never send to a server. Keep it here, then take it out of the address bar.
     const h = new URLSearchParams(location.hash.slice(1));
     const key = h.get('key');
@@ -66,9 +66,9 @@ export default function AdminPage() {
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender font-heading text-lg font-bold" aria-hidden>F</span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-forest bg-forest font-heading text-lg font-bold text-white" aria-hidden>K</span>
       <span className="leading-tight">
-        <span className="block font-heading text-lg font-bold">Flow for Business</span>
+        <span className="block font-heading text-lg font-bold">Kural</span>
         <span className="block text-xs text-muted">Admin</span>
       </span>
     </div>
@@ -103,7 +103,7 @@ function SignIn({ onSession }: { onSession: (s: Session) => void }) {
       >
         <h1 className="flex items-center gap-2 font-serif text-3xl"><KeyRound className="size-6" aria-hidden /> Sign in</h1>
         <p className="text-sm text-muted">
-          On the owner&apos;s phone, open Flow → Team → <em>Open admin panel</em>, or copy the admin key from there and paste it here.
+          On the owner&apos;s phone, open Kural → Team → <em>Open admin panel</em>, or copy the admin key from there and paste it here.
         </p>
         <label className="grid gap-1 text-sm font-semibold">Admin key
           <input value={key} onChange={(e) => setKey(e.target.value)} className="h-10 rounded-xl border-2 border-foreground bg-white px-3 font-mono text-sm" placeholder="flw_…" required />

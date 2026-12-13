@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
-/* The same paper and ink as the Flow app, so the admin panel reads as the same product. */
+/* The same paper and ink as the Kural app (apps/web), so the admin panel reads as the same product. */
 @theme inline {
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "DM Serif Display", ui-serif, Georgia, serif;
-  --color-background: #ffffeb;
-  --color-foreground: #1a1a1a;
-  --color-card: #fffffa;
-  --color-muted: #55554b;
-  --color-lavender: #f0d7ff;
-  --color-forest: #034f46;
+  --font-serif: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: #f3f5f7;
+  --color-foreground: #102a33;
+  --color-card: #ffffff;
+  --color-muted: #52646b;
+  --color-lavender: #cdeee6; /* "voice" tint: mint, our own */
+  --color-forest: #0a6b5a;
   --color-danger: #a62d17;
   --color-ok: #e3f4ea;
-  --shadow-hard: 5px 5px 0 #1a1a1a;
-  --shadow-hard-sm: 3px 3px 0 #1a1a1a;
+  --shadow-hard: 0 10px 30px -12px rgb(15 35 45 / 0.28), 0 2px 6px rgb(15 35 45 / 0.08);
+  --shadow-hard-sm: 0 4px 14px -6px rgb(15 35 45 / 0.25);
 }
 
 body {

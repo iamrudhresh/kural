@@ -161,7 +161,7 @@ export function MembersSection({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <Head title="Members" note="Everyone who uses Flow for this shop. Staff use the skills; only owners change settings.">
+      <Head title="Members" note="Everyone who uses Kural for this shop. Staff use the skills; only owners change settings.">
         <div className="flex gap-2">
           <button className={btnDark} onClick={() => act(a.invite('staff'))}><UserPlus className="size-4" aria-hidden /> Invite staff</button>
           <button className={btn} onClick={() => act(a.invite('owner'))}>Invite an owner</button>
@@ -170,7 +170,7 @@ export function MembersSection({ ctx }: { ctx: Ctx }) {
       {invites.length > 0 && (
         <section className={`${card} mb-4`}>
           <h2 className="font-heading font-bold">Open invite codes</h2>
-          <p className="text-sm text-muted">Each works once, for 7 days. On the phone: Flow → Team → Join.</p>
+          <p className="text-sm text-muted">Each works once, for 7 days. On the phone: Kural → Team → Join.</p>
           <ul className="mt-2 grid gap-2">
             {invites.map((i) => (
               <li key={i.code} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-dashed border-foreground px-3 py-2">
@@ -267,7 +267,7 @@ export function SkillsSection({ ctx }: { ctx: Ctx }) {
         }}
       >
         <h3 className="font-heading font-bold">Publish a skill to the team</h3>
-        <p className="text-sm text-muted">Write it in Flow → Skills → Create a skill, download the file, and paste it here. It is checked against its own examples before any phone gets it. Same id replaces the old version.</p>
+        <p className="text-sm text-muted">Write it in Kural → Skills → Create a skill, download the file, and paste it here. It is checked against its own examples before any phone gets it. Same id replaces the old version.</p>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} className="rounded-xl border-2 border-foreground bg-white p-3 font-mono text-xs" placeholder={'---\nid: tailor-order\nname: Tailor order\n…'} />
         <div><button className={btnDark} disabled={s.busy || !text.trim()}><Plus className="size-4" aria-hidden /> Check and publish</button></div>
       </form>
@@ -324,7 +324,7 @@ export function ConnectorsSection({ ctx }: { ctx: Ctx }) {
                   <input className={input} placeholder="https://script.google.com/macros/s/…/exec" value={draft[c.id]?.url ?? current(c.id)?.url ?? ''} onChange={(e) => setDraft({ ...draft, [c.id]: { url: e.target.value.trim() } })} />
                   <button className={btn} disabled={s.busy} onClick={() => void save(c.id, true)}>Save</button>
                 </span>
-                <span className="text-xs font-normal text-muted">Set up the script in your sheet from Flow → Connectors → Google Sheets.</span>
+                <span className="text-xs font-normal text-muted">Set up the script in your sheet from Kural → Connectors → Google Sheets.</span>
               </label>
             )}
           </article>
@@ -410,7 +410,7 @@ export function InstructionsSection({ ctx }: { ctx: Ctx }) {
   );
   return (
     <>
-      <Head title="Instructions" note="How Flow reads back to everyone in the shop, and the shop details printed on bills." />
+      <Head title="Instructions" note="How Kural reads back to everyone in the shop, and the shop details printed on bills." />
       <form
         className={`${card} grid max-w-2xl gap-4`}
         onSubmit={(e) => {
