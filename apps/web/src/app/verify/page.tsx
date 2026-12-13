@@ -41,7 +41,7 @@ export default function VerifyPage() {
     <main className="mx-auto w-full max-w-2xl space-y-4 p-4">
       <h1 className="font-serif text-3xl">Check a saved record</h1>
       <p className="text-sm text-muted-foreground">Choose the file saved with “Save a copy”. It stays on this device.</p>
-      <input id="bundleFile" type="file" accept="application/json,.json" onChange={(e) => void open(e.target.files?.[0])} />
+      <input id="bundleFile" className="block w-full max-w-full text-sm" type="file" accept="application/json,.json" onChange={(e) => void open(e.target.files?.[0])} />
       {printed && !result && <p className="text-sm font-semibold">Statement seal #{printed.seq} read. Now choose the saved copy.</p>}
       {printed && result && (
         <p className={`font-bold ${holdsSeal(result.bundle, printed) ? 'text-forest' : 'text-destructive'}`}>

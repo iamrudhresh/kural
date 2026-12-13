@@ -27,11 +27,28 @@ export function DuesPanel(p: { lang: Lang; due: number; days: number; maistry: s
   if (p.due <= 0) return null;
   const ok = validVpa(vpa);
   const amount = `₹${p.due.toLocaleString('en-IN')}`;
-  const message = [
-    `${p.maistry || 'Maistry'}: wages due ${amount} for ${p.days} days${p.site ? ` at ${p.site}` : ''}.`,
-    `Every day is recorded by voice and sealed on my phone (Kural Saatchi).`,
-    ok ? `Please pay by UPI: ${upiUrl({ vpa, name: 'Wages', amount: p.due, note: `Wages ${p.site || ''}`.trim() })}` : '',
-  ].filter(Boolean).join('\n');
+  const pay = ok ? upiUrl({ vpa, name: 'Wages', amount: p.due, note: `Wages ${p.site || ''}`.trim() }) : '';
+  const who = p.maistry || (p.lang === 'ta' ? 'மேஸ்திரி' : p.lang === 'hi' ? 'ठेकेदार जी' : 'Maistry');
+  const d = p.days;
+  const lines: Record<string, string[]> = {
+    ta: [
+      `${who}: ${d} நாள் கூலி பாக்கி ${amount}${p.site ? ` (${p.site})` : ''}.`,
+      'ஒவ்வொரு நாளும் குரலில் பதிவு செய்து என் போனில் முத்திரை இடப்பட்டது (Kural Saatchi).',
+      pay ? `UPI-ல் கொடுங்கள்: ${pay}` : '',
+    ],
+    hi: [
+      `${who}: ${d} दिन की मज़दूरी बाकी ${amount}${p.site ? ` (${p.site})` : ''}.`,
+      'हर दिन आवाज़ से दर्ज और मेरे फ़ोन पर सील किया गया है (Kural Saatchi).',
+      pay ? `UPI से भुगतान करें: ${pay}` : '',
+    ],
+    en: [
+      `${who}: wages due ${amount} for ${d} ${d === 1 ? 'day' : 'days'}${p.site ? ` at ${p.site}` : ''}.`,
+      'Every day is recorded by voice and sealed on my phone (Kural Saatchi).',
+      pay ? `Please pay by UPI: ${pay}` : '',
+    ],
+  };
+  const message = (lines[p.lang] ?? lines.en)
+    .filter(Boolean).join('\n');
 
   return (
     <section className="rounded-2xl border-2 border-foreground bg-card p-4 print:hidden" aria-label={t.ask}>

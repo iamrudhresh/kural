@@ -152,7 +152,7 @@ export function Runner() {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
             rows={3}
-            placeholder="Murugan 2 kilo arisi, 340 rupees, Friday tharuvaan"
+            placeholder="innaikku full day, 200 advance"
             className="mt-3 w-full resize-none rounded-xl border-2 border-foreground bg-background px-3 py-2 text-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <div className="mt-3 flex flex-wrap items-center gap-2">

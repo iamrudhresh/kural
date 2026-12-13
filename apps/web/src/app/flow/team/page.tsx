@@ -23,7 +23,7 @@ export default function TeamPage() {
       <section>
         <h1 className="flex items-center gap-2 font-serif text-4xl"><Users className="size-8" aria-hidden /> Team</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">
-          Use Flow on the counter computer and on everyone&apos;s phone, with the same skills, connectors and instructions.
+          Optional, for an employer or a union: run Kural on several phones with the same skills, connectors and instructions. Settings sync; entries never leave a phone.
         </p>
       </section>
       <Pledge />

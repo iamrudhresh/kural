@@ -760,3 +760,13 @@ test('a phone that has lost its key does not claim to have saved anything', asyn
   await keyless.flow.withdrawEntry(sealed.id);
   assert.equal(keyless.flow.getState().data.entries.find((e) => e.id === sealed.id)!.status, 'confirmed');
 });
+
+test('loading the example after real days keeps their seals', async () => {
+  const p = await sealedPhone('full day today');
+  await p.flow.loadDemo();
+  await p.flow.loadDemo(); // a second load opens the example again, it does not reseal it
+  const { entries, chain, jobs } = p.flow.getState().data;
+  assert.equal(jobs.length, 2);
+  assert.equal(checkEntries(entries, chain).ok, true);
+  assert.equal((await p.flow.verify())!.ok, true);
+});

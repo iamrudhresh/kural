@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { usePlatform } from '@/features/flow/use-platform';
 import { cn } from '@/lib/utils';
 
-const SAMPLE = { customer: 'Murugan', kind: 'credit', amount: 340, items: 'rice, oil' };
+const SAMPLE = { day: 'full', advance: 200 };
 
 function Choice<T extends string | boolean>({ label, value, options, onChange }: {
   label: string;
@@ -39,8 +39,8 @@ export default function Instructions() {
   const [state, platform] = usePlatform();
   const p = state.data.profile;
   const set = (patch: Partial<Profile>) => platform?.setProfile(patch);
-  // The khata body is loaded here on purpose: the preview has to use the real template.
-  const preview = useMemo(() => (libraryMetas().some((m) => m.id === 'khata') ? readBack(loadLibrarySkill('khata'), SAMPLE, p).text : ''), [p]);
+  // The wage skill's body is loaded here on purpose: the preview has to use the real template.
+  const preview = useMemo(() => (libraryMetas().some((m) => m.id === 'wage-witness') ? readBack(loadLibrarySkill('wage-witness'), SAMPLE, p).text : ''), [p]);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
@@ -79,6 +79,9 @@ export default function Instructions() {
           Call me
           <Input value={p.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} placeholder="Anbu" className="h-10 text-base" />
         </label>
+        <details className="rounded-xl border-2 border-foreground bg-card p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Shop add-ons (optional): shop name and GSTIN for bills</summary>
+          <div className="mt-3 grid gap-4">
         <label className="grid gap-1 text-sm font-semibold">
           My shop (goes on bills and reminders)
           <Input value={p.business} maxLength={60} onChange={(e) => set({ business: e.target.value })} placeholder="Anbu Stores, Madurai" className="h-10 text-base" />
@@ -102,6 +105,8 @@ export default function Instructions() {
                 : 'This does not pass the GSTIN check character, so it will not be printed. Check each letter.'}
           </span>
         </label>
+          </div>
+        </details>
         <label className="grid gap-1 text-sm font-semibold">
           Names I say often, spelled the way I want them
           <Input
@@ -115,13 +120,13 @@ export default function Instructions() {
 
       <aside className="grid content-start gap-3 lg:sticky lg:top-24">
         <div className="rounded-2xl border-2 border-foreground bg-lavender p-5 shadow-hard">
-          <div className="text-xs font-semibold text-muted-foreground">You say: “Murugan rice, oil, 340 rupees kadan”</div>
-          <div className="mt-1 text-xs font-semibold text-muted-foreground">Flow reads back:</div>
+          <div className="text-xs font-semibold text-muted-foreground">You say: “innaikku full day, 200 advance”</div>
+          <div className="mt-1 text-xs font-semibold text-muted-foreground">Kural reads back:</div>
           <p className="mt-2 font-heading text-2xl leading-snug font-bold" aria-live="polite">{preview}</p>
         </div>
         <p className="text-sm text-muted-foreground">{describeProfile(p)}</p>
         <p className="text-xs text-muted-foreground">
-          These change the words the shop hears back: language, respect and length.
+          These change the words you hear back: language, respect and length.
         </p>
       </aside>
     </div>

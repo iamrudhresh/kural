@@ -891,8 +891,20 @@ export function createFlow(deps: Deps) {
     }
 
     // A fresh chain: the example replaces itself rather than appending to
-    // whatever a previous load left behind.
-    const chain: Sealed[] = [];
+    // whatever a previous load left behind. But once the worker has sealed real
+    // days, replacing the chain would strip their seals and the statement would
+    // rightly say "counted but not sealed". Then the example is appended to the
+    // existing chain instead, once; a second load just opens it again.
+    const priorChain = state.data.chain ?? [];
+    const hasReal = kept.length > 0 && priorChain.length > 0;
+    if (hasReal) {
+      const existing = state.data.jobs.find((j) => j.maistry === DEMO_MAISTRY);
+      if (existing) {
+        persist({ activeJobId: existing.id });
+        return;
+      }
+    }
+    const chain: Sealed[] = hasReal ? [...priorChain] : [];
     const sealed: Entry[] = [];
 
     // The terms first, exactly as a real job records them: the rate is agreed
@@ -942,8 +954,8 @@ export function createFlow(deps: Deps) {
       entries: [...kept, ...sealed],
       activeJobId: job.id,
       chain,
-      keys: { [sealer.keyId]: sealer.publicKey },
-      anchors: [],
+      keys: hasReal ? { ...state.data.keys, [sealer.keyId]: sealer.publicKey } : { [sealer.keyId]: sealer.publicKey },
+      anchors: hasReal ? state.data.anchors : [],
     });
     void anchorLater();
   }

@@ -13,7 +13,7 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
     <header className="sticky top-0 z-20 mx-auto w-full max-w-xl px-3 pt-3 print:hidden">
       <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-foreground bg-card py-2 pr-2 pl-2 shadow-hard-sm">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender">
+          <span className="hidden size-10 shrink-0 place-items-center rounded-xl border-2 border-foreground bg-lavender sm:grid">
             <AudioLines className="size-6" aria-hidden />
           </span>
           <div className="min-w-0 leading-tight">
@@ -23,7 +23,7 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <InstallButton />
-          <div className="flex rounded-xl border-2 border-foreground p-0.5" role="group" aria-label="Language">
+          <div className="flex rounded-xl border-2 border-foreground p-0.5" role="group" aria-label="Language · மொழி">
             {(['ta', 'hi', 'en'] as const).map((code) => (
               <Button
                 key={code}
@@ -36,7 +36,8 @@ export function AppHeader({ lang, onLang }: { lang: Lang | null; onLang: (lang: 
                   lang === code && 'bg-foreground text-background hover:bg-foreground hover:text-background',
                 )}
               >
-                {code === 'ta' ? 'தமிழ்' : code === 'hi' ? 'हिंदी' : 'EN'}
+                <span className="sm:hidden">{code === 'ta' ? 'த' : code === 'hi' ? 'हि' : 'EN'}</span>
+                <span className="hidden sm:inline">{code === 'ta' ? 'தமிழ்' : code === 'hi' ? 'हिंदी' : 'EN'}</span>
               </Button>
             ))}
           </div>
