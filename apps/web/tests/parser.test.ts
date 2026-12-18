@@ -222,3 +222,11 @@ test('a spoken Tamil day is understood when the transcript joins the words', () 
   assert.equal(leave.intent, 'daily_entry');
   assert.equal(leave.day, 0);
 });
+
+test('yesterday, as the speech service spells it in Tamil, is not saved as today', () => {
+  for (const said of ['நேர்று பாதி நாள் தான் வேலை', 'நேத்திக்கு பாதி நாள்', 'netru half day']) {
+    const r = parse(said);
+    assert.equal(r.day_offset, -1, said);
+    assert.equal(r.day, 0.5, said);
+  }
+});

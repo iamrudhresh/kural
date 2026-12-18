@@ -170,7 +170,7 @@ const KW = {
   site: ['site', 'சைட்', 'साइट'],
   perDay: ['a day', 'per day', 'daily', 'oru naalaikku', 'naalaikku', 'நாளைக்கு', 'நாளுக்கு', 'roj', 'roz', 'रोज', 'रोज़', 'प्रति दिन', 'दिन का', 'din ka'],
   fullDay: ['full day', 'fullday', 'muzhu naal', 'muzhunaal', 'muzhu nal', 'muzhunal', 'mulu naal', 'mulunaal', 'muzhu naalum', 'முழு நாள்', 'முழுநாள்', 'ஃபுல் டே', 'புல் டே', 'फुल डे', 'पूरा दिन', 'poora din', 'pura din'],
-  halfDay: ['half day', 'halfday', 'arai naal', 'arainaal', 'arai nal', 'arainal', 'அரை நாள்', 'அரைநாள்', 'ஹாஃப் டே', 'ஹாப் டே', 'हाफ डे', 'आधा दिन', 'aadha din'],
+  halfDay: ['half day', 'halfday', 'arai naal', 'arainaal', 'arai nal', 'arainal', 'அரை நாள்', 'அரைநாள்', 'பாதி நாள்', 'பாதிநாள்', 'paadhi naal', 'paathi naal', 'pathi naal', 'ஹாஃப் டே', 'ஹாப் டே', 'हाफ डे', 'आधा दिन', 'aadha din'],
   noWork: ['no work', 'didn\'t work', 'did not work', 'velai illa', 'velai illai', 'வேலை இல்லை', 'வேலை இல்ல', 'லீவு', 'काम नहीं', 'kaam nahi', 'chhutti', 'छुट्टी', 'leave'],
   overtime: ['overtime', 'over time', 'ot', 'ஓவர்டைம்', 'ஓவர் டைம்', 'ஓடி', 'ओवरटाइम', 'ओवर टाइम', 'extra time', 'extra hours'],
   hours: ['hours', 'hour', 'hrs', 'mani', 'mani neram', 'மணி', 'மணி நேரம்', 'ghante', 'ghanta', 'घंटे', 'घंटा'],
@@ -183,7 +183,7 @@ const KW = {
   yes: ['yes', 'yeah', 'correct', 'right', 'ok', 'okay', 'aama', 'aamaa', 'aam', 'aamanga', 'aamaanga', 'seri', 'sari', 'saringa', 'ஆமா', 'ஆமாம்', 'ஆம்', 'ஆமாங்க', 'சரி', 'சரிங்க', 'எஸ்', 'ஓகே', 'ஓக்கே', 'கரெக்ட்',
     'haan', 'ha', 'han', 'theek hai', 'thik hai', 'हाँ', 'हां', 'हा', 'ठीक है', 'सही'],
   no: ['no', 'nope', 'wrong', 'illa', 'illai', 'venda', 'இல்லை', 'இல்ல', 'வேண்டாம்', 'nahi', 'nahin', 'नहीं', 'नही', 'गलत'],
-  yesterday: ['yesterday', 'nethu', 'nethru', 'nethikki', 'nethiki', 'நேற்று', 'நேத்து', 'நேத்திக்கி', 'kal', 'कल'],
+  yesterday: ['yesterday', 'nethu', 'nethru', 'nethikki', 'nethiki', 'நேற்று', 'நேத்து', 'நேத்திக்கி', 'நேர்று', 'நேத்திக்கு', 'நேத்தைக்கு', 'netru', 'nettru', 'nethikku', 'kal', 'कल'],
 };
 
 // ---------- Negation ----------
